@@ -392,6 +392,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        // Catch-up: a recorded programme of a live channel (TV guide).
+        path: '/catchup/:channelId',
+        builder: (_, state) => OfflinePlayerScreen(
+          id: state.pathParameters['channelId']!,
+          catchup: CatchupProgramme.fromQuery(state.uri.queryParameters),
+        ),
+      ),
+      GoRoute(
         path: '/offline/:id',
         builder: (_, state) =>
             OfflinePlayerScreen(id: state.pathParameters['id']!),

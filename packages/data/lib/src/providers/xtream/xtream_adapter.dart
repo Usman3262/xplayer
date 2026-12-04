@@ -13,7 +13,7 @@ import '../provider_models.dart';
 /// Parsing is tolerant: ids/numbers arrive as int or string, fields go missing,
 /// dates look like "2023-07-06 (country)", seasons may only exist as episode
 /// groups. Credentials only ever appear in request URLs, never in logs/errors.
-class XtreamAdapter implements ProviderAdapter {
+class XtreamAdapter implements ProviderAdapter, CatchupSource {
   XtreamAdapter(
     this.credentials, {
     ProviderHttp? http,
@@ -351,6 +351,79 @@ class XtreamAdapter implements ProviderAdapter {
     }
     out.sort((a, b) => a.start.compareTo(b.start));
     return out;
+  }
+
+  // ── Catch-up (TV archive) ────────────────────────────────────────────────
+
+  /// The whole guide of one channel (past days included) comes in one
+  /// `get_simple_data_table` reply; kept 10 min so moving between days asks
+  /// nothing more.
+  final _tables = <String, (DateTime, List<EpgEntry>)>{};
+
+  @override
+  Future<List<EpgEntry>> dayGuide(ProviderChannel channel, DateTime day) async {
+    final hit = _tables[channel.id];
+    List<EpgEntry> all;
+    if (hit != null && DateTime.now().difference(hit.$1) < const Duration(minutes: 10)) {
+      all = hit.$2;
+    } else {
+      all = parseDataTable(await _action('get_simple_data_table', {'stream_id': channel.id}, true),
+          catchupDays: channel.catchupDays, now: DateTime.now());
+      if (_tables.length > 30) _tables.remove(_tables.keys.first);
+      _tables[channel.id] = (DateTime.now(), all);
+    }
+    return [
+      for (final e in all)
+        if (_sameDay(e.start.toLocal(), day)) e,
+    ];
+  }
+
+  static bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+
+  /// `epg_listings` with `has_archive`; the `start` text (panel time zone)
+  /// becomes the timeshift start ("YYYY-MM-DD:HH-MM").
+  static List<EpgEntry> parseDataTable(Object? raw, {int catchupDays = 0, required DateTime now}) {
+    final out = <EpgEntry>[];
+    for (final e in _list(jsonMap(raw)['epg_listings'])) {
+      final start = _unix(e['start_timestamp']) ?? _parseTime(e['start']);
+      final end = _unix(e['stop_timestamp']) ?? _parseTime(e['end'] ?? e['stop']);
+      if (start == null || end == null || !end.isAfter(start)) continue;
+      final flag = jsonBool(e['has_archive']);
+      final inWindow = catchupDays > 0 && end.isBefore(now) && now.difference(start) < Duration(days: catchupDays);
+      final m = RegExp(r'^(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2})').firstMatch(jsonStr(e['start'])?.trim() ?? '');
+      out.add(EpgEntry(
+        title: _b64(e['title']) ?? '',
+        description: _b64(e['description']),
+        start: start,
+        end: end,
+        archived: end.isBefore(now) && (flag ?? inWindow),
+        ref: m == null ? null : '${m[1]}:${m[2]}-${m[3]}',
+      ));
+    }
+    out.sort((a, b) => a.start.compareTo(b.start));
+    return out;
+  }
+
+  @override
+  Future<ResolvedStream> resolveCatchup(ProviderChannel channel, EpgEntry programme) async =>
+      ResolvedStream(url: catchupUri(channel.id, programme));
+
+  /// `/timeshift/{user}/{pass}/{minutes}/{YYYY-MM-DD:HH-MM}/{id}.ts`.
+  Uri catchupUri(String streamId, EpgEntry p) {
+    final minutes = (p.end.difference(p.start).inSeconds / 60).ceil();
+    String two(int n) => n.toString().padLeft(2, '0');
+    final s = p.start.toUtc();
+    final start = p.ref ?? '${s.year}-${two(s.month)}-${two(s.day)}:${two(s.hour)}-${two(s.minute)}';
+    final prefix = _base.pathSegments.where((x) => x.isNotEmpty);
+    return _http.effective(_base).replace(pathSegments: [
+      ...prefix,
+      'timeshift',
+      credentials.username.trim(),
+      credentials.password,
+      '$minutes',
+      start,
+      '$streamId.ts',
+    ]);
   }
 
   // ── Playback ─────────────────────────────────────────────────────────────

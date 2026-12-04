@@ -592,6 +592,61 @@ class PanelCatalogRepository implements CatalogRepository {
     }
   }
 
+  // ── Catch-up (TV archive) ────────────────────────────────────────────────
+
+  /// Days back the panel keeps recordings of this channel (0 = none).
+  Future<int> catchupDays(String channelId) async => (await store.channel(panelId, channelId))?.catchupDays ?? 0;
+
+  final _dayGuides = <String, (DateTime, Future<List<EpgEntry>>)>{};
+
+  /// One local calendar day of a channel's guide, oldest first. Panels with
+  /// an archive flag recorded programmes; others give the stored guide.
+  /// Kept 5 min per channel and day (switching days back and forth asks
+  /// the panel once).
+  Future<List<EpgEntry>> dayGuide(String channelId, DateTime day) {
+    final key = '$channelId|${day.year}-${day.month}-${day.day}';
+    final hit = _dayGuides[key];
+    if (hit != null && _clock().difference(hit.$1) < const Duration(minutes: 5)) return hit.$2;
+    final f = _dayGuide(channelId, day);
+    if (_dayGuides.length > 40) _dayGuides.remove(_dayGuides.keys.first);
+    _dayGuides[key] = (_clock(), f);
+    f.catchError((Object _) {
+      _dayGuides.remove(key);
+      return const <EpgEntry>[];
+    });
+    return f;
+  }
+
+  Future<List<EpgEntry>> _dayGuide(String channelId, DateTime day) async {
+    final sw = Stopwatch()..start();
+    final c = await store.channel(panelId, channelId);
+    final a = await _adapter();
+    if (c == null || a == null) return const [];
+    if (a is CatchupSource) {
+      final list = await (a as CatchupSource).dayGuide(c, day).timeout(const Duration(seconds: 25));
+      final back = DateTime(_clock().year, _clock().month, _clock().day).difference(DateTime(day.year, day.month, day.day)).inDays;
+      Diag.event('PANEL', 'catch-up guide ${back == 0 ? 'today' : '$back days back'}: ${list.length} programmes, '
+          '${list.where((e) => e.archived).length} recorded (channel keeps ${c.catchupDays} days, ${sw.elapsedMilliseconds}ms)');
+      return list;
+    }
+    final from = DateTime(day.year, day.month, day.day);
+    final stored = await store.epg(panelId, channelId, from: from, limit: 60);
+    return [for (final e in stored) if (e.start.isBefore(from.add(const Duration(days: 1)))) e];
+  }
+
+  /// Link for a recorded programme, straight from the panel (never through
+  /// our backend). Null when the panel has no archive for it.
+  Future<ResolvedStream?> resolveCatchup(String channelId, EpgEntry programme) async {
+    final sw = Stopwatch()..start();
+    final c = await store.channel(panelId, channelId);
+    final a = await _adapter();
+    if (c == null || a is! CatchupSource) return null;
+    final s = await (a as CatchupSource).resolveCatchup(c, programme).timeout(const Duration(seconds: 20));
+    Diag.event('PLAY', 'panel: catch-up ${programme.end.difference(programme.start).inMinutes} min programme '
+        'link ready in ${sw.elapsedMilliseconds}ms (${s.url.scheme})');
+    return s;
+  }
+
   // ── Playback (7.6) ───────────────────────────────────────────────────────
 
   /// Play URL for a channel, movie or episode of this panel, resolved right

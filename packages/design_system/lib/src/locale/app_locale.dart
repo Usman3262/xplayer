@@ -1784,6 +1784,21 @@ class AppCopy {
   String get directorLabel => _t('Director', 'إخراج', 'ہدایت کار');
   String get epgNow => _t('Now', 'الآن', 'اب');
   String get epgNext => _t('Next', 'التالي', 'اگلا');
+  // Catch-up / TV guide (watch past programmes).
+  String get tvGuide => _t('TV guide', 'دليل البرامج', 'ٹی وی گائیڈ');
+  String get guideToday => _t('Today', 'اليوم', 'آج');
+  String get guideYesterday => _t('Yesterday', 'أمس', 'کل');
+  String get guideEmpty => _t('No programme guide for this day', 'لا يوجد دليل برامج لهذا اليوم', 'اس دن کی کوئی گائیڈ نہیں');
+  String get guideLoadFailed => _t('The guide could not be loaded. Try again.', 'تعذّر تحميل الدليل. حاول مرة أخرى.', 'گائیڈ لوڈ نہیں ہو سکی۔ دوبارہ کوشش کریں۔');
+  String get catchupWatch => _t('Watch again', 'شاهد مجددًا', 'دوبارہ دیکھیں');
+  String get catchupNotRecorded => _t('Not recorded', 'غير مسجّل', 'ریکارڈ نہیں');
+  String get catchupNone => _t('This channel keeps no recordings', 'هذه القناة لا تحتفظ بتسجيلات', 'یہ چینل ریکارڈنگ نہیں رکھتا');
+  String get catchupCannotPlay => _t('This recording could not be played', 'تعذّر تشغيل هذا التسجيل', 'یہ ریکارڈنگ نہیں چل سکی');
+  String catchupKeeps(int days) => _t(
+    days == 1 ? 'Recordings of the last day' : 'Recordings of the last $days days',
+    days == 1 ? 'تسجيلات آخر يوم' : 'تسجيلات آخر $days أيام',
+    'پچھلے $days دن کی ریکارڈنگ',
+  );
   String get remindProgram =>
       _t('Remind me', 'ذكّرني', 'یاد دلائیں');
   String get reminderSet =>

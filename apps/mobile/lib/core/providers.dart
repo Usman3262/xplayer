@@ -83,6 +83,29 @@ final vodInfoProvider = FutureProvider.autoDispose.family<VodInfoDto?, String>((
   }
 });
 
+/// Days back the panel keeps recordings of a channel (0 = no catch-up, or
+/// the admin switched catch-up off: Feature flags → Catch-up).
+final catchupDaysProvider = FutureProvider.autoDispose.family<int, String>((ref, channelId) async {
+  if (ref.watch(demoModeProvider)) return 0;
+  final repo = ref.watch(catalogRepositoryProvider);
+  if (repo is! PanelCatalogRepository || !ref.watch(featureEnabledProvider('catchup'))) return 0;
+  try {
+    return await repo.catchupDays(channelId);
+  } catch (_) {
+    return 0;
+  }
+});
+
+/// One day of a channel's guide for the TV guide sheet ([daysBack] 0 = today).
+final dayGuideProvider =
+    FutureProvider.autoDispose.family<List<EpgEntry>, ({String channelId, int daysBack})>((ref, k) async {
+  final repo = ref.watch(catalogRepositoryProvider);
+  if (repo is! PanelCatalogRepository) return const [];
+  final now = DateTime.now();
+  final day = DateTime(now.year, now.month, now.day).subtract(Duration(days: k.daysBack));
+  return repo.dayGuide(k.channelId, day);
+});
+
 /// What is on now on a channel, for its row in a channel list (null without
 /// a guide). Panel guide only, asked one channel at a time; a row scrolled
 /// away drops out of the queue.

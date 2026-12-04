@@ -824,6 +824,28 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-04 — **Catch-up (watch past programmes) + log privacy (implemented + unit-tested; not
+  verified on a device).** Device logs: the full Stalker download runs (~40 titles/s, 225/539 categories
+  in 4 min), channel logos are bare file names (fixed path), EPG 8/8 ok. Found: reply previews in
+  uploaded logs carried the Stalker session token and parental PIN → now masked (`ProviderHttp._peek`,
+  test `provider_http_peek_test`).
+  * **Catch-up:** optional adapter interface `CatchupSource` (`dayGuide`, `resolveCatchup`).
+    Xtream: `get_simple_data_table` (whole guide in one reply, cached 10 min; `has_archive`, else the
+    channel's archive window) → `/timeshift/{user}/{pass}/{min}/{YYYY-MM-DD:HH-MM}/{id}.ts`. Stalker:
+    `get_simple_data_table` per date (≤8 pages) with `mark_archive` → `tv_archive` `create_link`
+    `auto /media/<programme id>.mpg`. M3U: none. Repository `dayGuide` (5 min cache) /
+    `resolveCatchup`, logs "catch-up guide … N programmes, M recorded" and "catch-up … link ready /
+    playing after". Sync logs how many channels have catch-up.
+  * **App:** live player's now/next line has a TV guide button (also shown on recorded channels with
+    no now/next) → sheet: day chips (today … up to 7 days back, as far as the channel keeps), list
+    with now highlighted, recorded past programmes "Watch again" ▶ → `/catchup/:channelId` plays it in
+    the existing downloads player UI (same controls: seek, ±10 s, size), streamed straight from the
+    panel, one-stream arbiter respected. Admin control: existing feature flag **Catch-up**
+    (`catchup`) + EPG flag. Strings EN/AR/UR in `app_locale`.
+  * Tested: `flutter analyze --no-pub` (no new issues), data catalog + providers tests (203 pass, new
+    `catchup_test`: Xtream/Stalker day tables, archive window, timeshift URL), mobile `flutter test`
+    pass. **Untested on a real panel:** whether stream4k records channels — next "check logs" shows
+    `live: N channels with catch-up` and the guide/link lines.
 - 2026-12-04 — **Stalker full catalog in the app + live count + logos + EPG rows + faster VOD start
   (implemented + unit-tested; not verified on a device).** Device logs (OnePlus, stream4k) showed only
   2907 titles: the sync took a warm-up only and on-demand kinds loaded when opened (by design then).

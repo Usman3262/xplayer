@@ -107,3 +107,15 @@ abstract interface class PagedLists {
   Future<ProviderPage<ProviderMovie>> moviesPage(String categoryId, int page, {bool priority = true});
   Future<ProviderPage<ProviderSeries>> seriesPage(String categoryId, int page, {bool priority = true});
 }
+
+/// Panels that record channels (catch-up / TV archive). Optional: adapters
+/// without it simply have no catch-up.
+abstract interface class CatchupSource {
+  /// Programmes of one local calendar [day] for [channel], oldest first;
+  /// recorded ones have [EpgEntry.archived]. One or a few requests.
+  Future<List<EpgEntry>> dayGuide(ProviderChannel channel, DateTime day);
+
+  /// Link for a recorded programme (right before playback; holds
+  /// credentials: player only, never logged).
+  Future<ResolvedStream> resolveCatchup(ProviderChannel channel, EpgEntry programme);
+}

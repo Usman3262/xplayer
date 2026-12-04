@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:data/data.dart'
-    show Diag, OfflineDownloadPolicy, OfflineRefusal;
+    show Diag, EpgEntry, OfflineDownloadPolicy, OfflineRefusal, PanelCatalogRepository, PlaybackArbiter;
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
+import '../../core/providers.dart';
 import '../../core/screen_awake.dart';
 import '../../core/session_controller.dart';
 import '../player/video_screen_mode.dart';
@@ -23,9 +24,14 @@ import '../../core/orientation_policy.dart';
 /// the iPhone's system player cannot open ("This file cannot be played",
 /// 18 Oct iPhone test).
 class OfflinePlayerScreen extends ConsumerStatefulWidget {
-  const OfflinePlayerScreen({super.key, required this.id});
+  const OfflinePlayerScreen({super.key, required this.id, this.catchup});
 
+  /// Download id; for [catchup] the channel id.
   final String id;
+
+  /// A recorded programme of channel [id] (catch-up), streamed straight
+  /// from the panel with the same controls as a download.
+  final CatchupProgramme? catchup;
 
   @override
   ConsumerState<OfflinePlayerScreen> createState() =>
@@ -84,7 +90,54 @@ class _OfflinePlayerScreenState extends ConsumerState<OfflinePlayerScreen> {
         OfflineRefusal.clockChanged => copy.offlineClockChanged,
       };
 
+  Future<void> _openCatchup(CatchupProgramme c) async {
+    final copy = AppCopy.ofLanguage(ref.read(sessionProvider).language);
+    final repo = ref.read(catalogRepositoryProvider);
+    if (repo is! PanelCatalogRepository) {
+      setState(() => _error = copy.catchupCannotPlay);
+      return;
+    }
+    try {
+      final stream = await repo.resolveCatchup(widget.id, c.programme);
+      if (!mounted) return;
+      if (stream == null) {
+        setState(() => _error = copy.catchupCannotPlay);
+        return;
+      }
+      // One connection per line on most panels: a running download goes first.
+      await PlaybackArbiter.beforePlayback();
+      if (!mounted) return;
+      _arbiterTaken = true;
+      final player = Player();
+      final video = VideoController(player);
+      final sw = Stopwatch()..start();
+      _subs.add(player.stream.error.listen((e) {
+        Diag.pb('CATCHUP error');
+        if (mounted && !_ready) setState(() => _error = copy.catchupCannotPlay);
+      }));
+      _subs.add(player.stream.width.listen((w) {
+        if ((w ?? 0) > 0 && mounted && !_ready) {
+          Diag.event('PLAY', 'panel: catch-up playing after ${sw.elapsedMilliseconds}ms');
+          setState(() => _ready = true);
+          _bump();
+        }
+      }));
+      setState(() {
+        _player = player;
+        _video = video;
+      });
+      await player.open(Media(stream.url.toString(), httpHeaders: stream.headers));
+    } catch (e) {
+      Diag.event('PLAY', 'panel: catch-up failed: ${e.runtimeType}');
+      if (mounted) setState(() => _error = copy.catchupCannotPlay);
+    }
+  }
+
+  bool _arbiterTaken = false;
+
   Future<void> _open() async {
+    final c = widget.catchup;
+    if (c != null) return _openCatchup(c);
     final copy = AppCopy.ofLanguage(ref.read(sessionProvider).language);
     final ctl = ref.read(appDownloadsProvider.notifier);
     final d = ctl.byId(widget.id);
@@ -157,6 +210,7 @@ class _OfflinePlayerScreenState extends ConsumerState<OfflinePlayerScreen> {
       unawaited(s.cancel());
     }
     unawaited(_player?.dispose());
+    if (_arbiterTaken) PlaybackArbiter.afterPlayback();
     ScreenAwake.release(this);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     applyAppOrientations();
@@ -167,7 +221,7 @@ class _OfflinePlayerScreenState extends ConsumerState<OfflinePlayerScreen> {
   Widget build(BuildContext context) {
     final p = _player;
     final video = _video;
-    final title = ref.read(appDownloadsProvider.notifier).byId(widget.id)?.title;
+    final title = widget.catchup?.label ?? ref.read(appDownloadsProvider.notifier).byId(widget.id)?.title;
     return Scaffold(
       backgroundColor: Colors.black,
       body: GestureDetector(
@@ -372,6 +426,35 @@ class _OfflinePlayerScreenState extends ConsumerState<OfflinePlayerScreen> {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// A recorded programme to play (catch-up), from the TV guide.
+class CatchupProgramme {
+  const CatchupProgramme({required this.programme, this.channelName});
+
+  final EpgEntry programme;
+  final String? channelName;
+
+  String get label => [
+        if (channelName != null && channelName!.isNotEmpty) channelName!,
+        if (programme.title.isNotEmpty) programme.title,
+      ].join(' · ');
+
+  /// From the `/catchup/:channelId` query (see `catchupLocation`).
+  static CatchupProgramme? fromQuery(Map<String, String> q) {
+    final start = int.tryParse(q['start'] ?? ''), end = int.tryParse(q['end'] ?? '');
+    if (start == null || end == null || end <= start) return null;
+    return CatchupProgramme(
+      channelName: q['channel'],
+      programme: EpgEntry(
+        title: q['title'] ?? '',
+        start: DateTime.fromMillisecondsSinceEpoch(start * 1000, isUtc: true),
+        end: DateTime.fromMillisecondsSinceEpoch(end * 1000, isUtc: true),
+        archived: true,
+        ref: q['ref'],
       ),
     );
   }

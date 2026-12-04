@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data' show BytesBuilder;
 
-import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter/foundation.dart' show compute, visibleForTesting;
 import 'package:http/http.dart' as http;
 
 import '../backend/remote_config.dart';
@@ -268,11 +268,15 @@ class ProviderHttp {
   }
 
   /// First characters of a reply, one line, credentials masked (Xtream login
-  /// replies echo username/password, so those values are masked too).
+  /// replies echo username/password; Stalker handshake / profile replies carry
+  /// the session token and the parental PIN — all masked).
+  @visibleForTesting
+  static String peek(String text) => _peek(text);
+
   static String _peek(String text) {
     // Only the start: the regex below ran over whole 73 MB replies.
     var t = (text.length > 400 ? text.substring(0, 400) : text).replaceAll(RegExp(r'\s+'), ' ').trim();
-    t = t.replaceAllMapped(RegExp(r'"(username|password|mac)"\s*:\s*"[^"]*"'), (m) => '"${m[1]}":"***"');
+    t = t.replaceAllMapped(RegExp(r'"(username|password|mac|token|random|pass|parent_password|login|stb_sn|sn|device_id|device_id2|signature|serial_number|ls)"\s*:\s*"[^"]*"'), (m) => '"${m[1]}":"***"');
     return Diag.panelText(t.length > 90 ? '${t.substring(0, 90)}…' : t);
   }
 

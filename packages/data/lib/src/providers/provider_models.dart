@@ -543,12 +543,26 @@ class ProviderSeriesDetails {
 }
 
 class EpgEntry {
-  const EpgEntry({required this.title, required this.start, required this.end, this.description});
+  const EpgEntry({
+    required this.title,
+    required this.start,
+    required this.end,
+    this.description,
+    this.archived = false,
+    this.ref,
+  });
 
   final String title;
   final DateTime start;
   final DateTime end;
   final String? description;
+
+  /// The panel recorded it: can be watched again (catch-up) once it ended.
+  final bool archived;
+
+  /// The panel's own handle for this programme, for its catch-up link
+  /// (Stalker: programme id; Xtream: start in the panel's time zone).
+  final String? ref;
 
   bool isOnAt(DateTime t) => !t.isBefore(start) && t.isBefore(end);
 

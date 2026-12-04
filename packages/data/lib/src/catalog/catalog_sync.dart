@@ -509,6 +509,10 @@ class CatalogSyncer {
       // list (app sent to background while it was saved) is a finished run.
       if (interrupted) return _finish(emit, p, SyncPhase.stopped, sw);
 
+      if (kinds.contains(CatalogKind.live)) {
+        final rec = await store.catchupChannelCount(panelId);
+        Diag.event('SYNC', 'sync $panelId live: $rec channels with catch-up (recorded programmes)');
+      }
       await store.pruneEpg(panelId, _clock().subtract(policy.epgRetention));
       await store.clearSync(panelId, _cooldownScope);
       if (limit == null) await store.markSynced(panelId, _lastDoneScope, at: _clock());

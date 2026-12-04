@@ -20,7 +20,7 @@ import '../provider_models.dart';
 ///
 /// The MAC is a value sent in a cookie — not the device's network MAC — so a
 /// line keeps working on any Wi-Fi / mobile data.
-class StalkerAdapter implements ProviderAdapter, PagedLists {
+class StalkerAdapter implements ProviderAdapter, PagedLists, CatchupSource {
   StalkerAdapter(
     this.credentials, {
     ProviderHttp? http,
@@ -718,6 +718,64 @@ class StalkerAdapter implements ProviderAdapter, PagedLists {
     }
     out.sort((a, b) => a.start.compareTo(b.start));
     return out;
+  }
+
+  // ── Catch-up (TV archive) ────────────────────────────────────────────────
+
+  /// One day of a channel's guide (`get_simple_data_table`, 10 a page; a day
+  /// is 2–5 pages, read one after another, at most [_maxGuidePages]).
+  @override
+  Future<List<EpgEntry>> dayGuide(ProviderChannel channel, DateTime day) async {
+    String two(int n) => n.toString().padLeft(2, '0');
+    final date = '${day.year}-${two(day.month)}-${two(day.day)}';
+    final out = <EpgEntry>[];
+    var pages = 1;
+    for (var p = 1; p <= pages && p <= _maxGuidePages; p++) {
+      final js = jsonMap(await _call(
+          {'type': 'itv', 'action': 'get_simple_data_table', 'ch_id': channel.id, 'date': date, 'p': '$p'},
+          priority: true));
+      final items = jsonMapList(js['data']);
+      out.addAll(parseDataTable(items, now: DateTime.now()));
+      final total = jsonInt(js['total_items']) ?? items.length;
+      final per = jsonInt(js['max_page_items']) ?? (items.isEmpty ? 1 : items.length);
+      pages = per <= 0 ? 1 : (total / per).ceil();
+      if (items.isEmpty) break;
+    }
+    final seen = <String>{};
+    return [
+      for (final e in out..sort((a, b) => a.start.compareTo(b.start)))
+        if (seen.add('${e.start.millisecondsSinceEpoch}')) e,
+    ];
+  }
+
+  static const _maxGuidePages = 8;
+
+  static List<EpgEntry> parseDataTable(List<Map<String, dynamic>> items, {required DateTime now}) {
+    final out = <EpgEntry>[];
+    for (final e in items) {
+      final start = _unix(e['start_timestamp']);
+      final end = _unix(e['stop_timestamp']);
+      if (start == null || end == null || !end.isAfter(start)) continue;
+      out.add(EpgEntry(
+        title: (jsonStr(e['name']) ?? '').trim(),
+        description: _nonEmpty(e['descr']),
+        start: start,
+        end: end,
+        archived: end.isBefore(now) && (jsonBool(e['mark_archive']) ?? false),
+        ref: _id(e['id']),
+      ));
+    }
+    return out;
+  }
+
+  /// `tv_archive` link for the programme id ("auto /media/<id>.mpg").
+  @override
+  Future<ResolvedStream> resolveCatchup(ProviderChannel channel, EpgEntry programme) async {
+    final id = programme.ref;
+    if (id == null) throw const ProviderFailure(ProviderFailureKind.badResponse, 'no programme id');
+    final url = await _createLink('tv_archive', 'auto /media/$id.mpg');
+    if (url == null) throw const ProviderFailure(ProviderFailureKind.badResponse, 'no archive link');
+    return ResolvedStream(url: url, headers: {'User-Agent': _ua});
   }
 
   // ── Playback ─────────────────────────────────────────────────────────────

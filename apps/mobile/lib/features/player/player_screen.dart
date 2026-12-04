@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:video_player/video_player.dart' as native_video;
 import 'native_playback_view.dart';
+import 'live_guide_sheet.dart';
 import 'video_screen_mode.dart';
 import 'live_seek_window.dart';
 import 'playback_diagnostics_sheet.dart';
@@ -5667,9 +5668,23 @@ class _LiveGuideLine extends ConsumerWidget {
         next ??= p;
       }
     }
-    if (cur == null && next == null) return const SizedBox.shrink();
+    // Channels the panel records get the guide even without now / next.
+    final keeps = ref.watch(catchupDaysProvider(c.id)).valueOrNull ?? 0;
+    if (cur == null && next == null && keeps <= 0) return const SizedBox.shrink();
     final copy = AppCopy.ofLanguage(
       ref.watch(sessionProvider.select((s) => s.language)),
+    );
+    final guideButton = IconButton(
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+      visualDensity: VisualDensity.compact,
+      tooltip: copy.tvGuide,
+      onPressed: () => showLiveGuideSheet(context, c),
+      icon: Icon(
+        keeps > 0 ? Icons.history_rounded : Icons.view_list_rounded,
+        size: 18,
+        color: Colors.white70,
+      ),
     );
     final n = next;
     final set = n != null &&
@@ -5682,13 +5697,14 @@ class _LiveGuideLine extends ConsumerWidget {
       children: [
         Expanded(
           child: Text(
-            text,
+            text.isEmpty ? copy.tvGuide : text,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             softWrap: false,
             style: TextStyle(fontSize: 12, color: AppColors.cyan),
           ),
         ),
+        guideButton,
         if (n != null)
           IconButton(
             padding: EdgeInsets.zero,

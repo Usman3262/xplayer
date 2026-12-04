@@ -112,6 +112,15 @@ class CatalogStore {
         }
       });
 
+  /// Channels the panel records (catch-up), for the sync log.
+  Future<int> catchupChannelCount(String panelId) async {
+    final n = db.channels.id.count();
+    final q = db.selectOnly(db.channels)
+      ..addColumns([n])
+      ..where(db.channels.panelId.equals(panelId) & db.channels.catchupDays.isBiggerThanValue(0));
+    return (await q.getSingle()).read(n) ?? 0;
+  }
+
   /// After a full read of one category: removes its rows the panel no longer
   /// lists (titles moved or deleted). Returns the rows removed. Compared in
   /// Dart and deleted in chunks (a NOT IN of 30k ids breaks SQLite's limit).
