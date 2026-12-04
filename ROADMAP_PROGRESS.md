@@ -795,6 +795,13 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-04 — **Fix: Stalker "subscription expired" on stream4k (implemented + unit-tested; untested on a device).**
+  Device logs (LE2110, v6.0.36+145): profile OK (`status=0, blocked=0`), then `expired`. Cause:
+  `account_info.end_date` = `"12.07.2026 (3 days)"` is month.day (7 Dec), but `_parseLooseDate` read it as
+  12 July → in the past. `parseExpiry` now treats a dotted date with both parts ≤ 12 as ambiguous: an
+  unambiguous field wins (here `expire_billing_date 2026-12-07 14:22:22`), else the "(N days)" hint picks
+  the reading, else day.month as before. Unambiguous formats unchanged. Test: `stalker_adapter_test.dart`
+  27/27 (+1 case), `flutter analyze` clean. Line checked live: active, plan "Everything With 18+", expires 2026-12-07.
 - 2026-12-04 — **Admin: light/dark theme, live pages, faster tab switching (user request).**
   1. **Theme:** light theme tokens in `:root` (same design on `#f3f2f7` with white panels), dark
      stays in `.dark`; `next-themes` (default dark, + light / system, saved per browser);

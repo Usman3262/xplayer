@@ -42,6 +42,21 @@ void main() {
       expect(StalkerAdapter.parseExpiry({'phone': '+44 7700 900000'}, {}), isNull); // a real phone number
     });
 
+    test('ambiguous dotted end_date (stream4k month.day) does not read as expired', () {
+      final now = DateTime(2026, 12, 4, 19);
+      // Real stream4k shape: end_date is month.day; the profile has the exact ISO date.
+      expect(
+        StalkerAdapter.parseExpiry({'end_date': '12.07.2026 (3 days)', 'phone': ''},
+            {'expire_billing_date': '2026-12-07 14:22:22'}, now: now),
+        DateTime(2026, 12, 7, 14, 22, 22),
+      );
+      // Only the dotted date: the "(3 days)" hint picks month.day.
+      expect(StalkerAdapter.parseExpiry({'end_date': '12.07.2026 (3 days)'}, {}, now: now), DateTime(2026, 12, 7));
+      // No hint: day.month as before; unambiguous dotted dates unchanged.
+      expect(StalkerAdapter.parseExpiry({'end_date': '05.11.2026'}, {}, now: now), DateTime(2026, 11, 5));
+      expect(StalkerAdapter.parseExpiry({'end_date': '16.11.2026'}, {}, now: now), DateTime(2026, 11, 16));
+    });
+
     test('channels: header rows skipped, ids, logos, epg id, command kept', () {
       final raw = jsonMapList((js('itv_ordered_list') as Map)['data']);
       final ch = StalkerAdapter.parseChannels(raw);

@@ -205,7 +205,7 @@ class StalkerAdapter implements ProviderAdapter, PagedLists {
     } on ProviderFailure {
       // Not every portal has account_info; the profile is enough to connect.
     }
-    final expires = parseExpiry(info, profile);
+    final expires = parseExpiry(info, profile, now: _clock());
     if (expires != null && expires.isBefore(_clock())) {
       throw const ProviderFailure(ProviderFailureKind.expired, 'expired');
     }
@@ -214,12 +214,38 @@ class StalkerAdapter implements ProviderAdapter, PagedLists {
 
   /// Expiry lives in different fields per portal: `phone` ("November 16,
   /// 2026, 9:29 am"), `end_date`, or the profile's billing dates.
-  static DateTime? parseExpiry(Map<String, dynamic> info, Map<String, dynamic> profile) {
+  ///
+  /// Dotted dates like "12.07.2026" are ambiguous (day.month or month.day —
+  /// stream4k sends month.day). Such a value only wins when no other field
+  /// gives an unambiguous date; then a "(3 days)" hint picks the reading,
+  /// else day.month as before.
+  static DateTime? parseExpiry(Map<String, dynamic> info, Map<String, dynamic> profile, {DateTime? now}) {
+    String? ambiguous;
     for (final v in [info['end_date'], info['phone'], profile['expire_billing_date'], profile['tariff_expired_date']]) {
-      final d = _parseLooseDate(jsonStr(v));
-      if (d != null) return d;
+      final s = jsonStr(v);
+      final d = _parseLooseDate(s);
+      if (d == null) continue;
+      if (_ambiguousDmy(s!) == null) return d;
+      ambiguous ??= s;
     }
-    return null;
+    if (ambiguous == null) return null;
+    final (dmy, mdy) = _ambiguousDmy(ambiguous)!;
+    final days = RegExp(r'\((\d+)\s*day', caseSensitive: false).firstMatch(ambiguous);
+    if (days != null) {
+      final target = (now ?? DateTime.now()).add(Duration(days: int.parse(days.group(1)!)));
+      return (mdy.difference(target).abs() < dmy.difference(target).abs()) ? mdy : dmy;
+    }
+    return dmy;
+  }
+
+  /// "a.b.yyyy" where both a and b could be the month (and differ) →
+  /// (day.month reading, month.day reading); otherwise null.
+  static (DateTime, DateTime)? _ambiguousDmy(String s) {
+    final m = RegExp(r'^(\d{1,2})[./-](\d{1,2})[./-](\d{4})').firstMatch(s.trim());
+    if (m == null) return null;
+    final a = int.parse(m.group(1)!), b = int.parse(m.group(2)!), y = int.parse(m.group(3)!);
+    if (a > 12 || b > 12 || a == b) return null;
+    return (DateTime(y, b, a), DateTime(y, a, b));
   }
 
   // ── Categories & lists ───────────────────────────────────────────────────
