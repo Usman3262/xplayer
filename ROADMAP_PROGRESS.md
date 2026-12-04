@@ -824,6 +824,12 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-04 — **Stalker fixes from device logs (implemented + unit-tested; not verified on a
+  device).** New portal (1767 categories): full download ~45 titles/s, movies start 6–8.6 s, live 3.7 s,
+  full logo URLs, EPG 2/8 channels. Fixed: series seasons load 3 at a time (one after another passed the
+  30 s limit at ~3 s/request → "episodes unavailable"); an expired session now does one shared re-login
+  (4 parallel logins seen); full download logs progress at least once a minute. Catch-up not yet tried on
+  the device (guide not opened). Tested: data catalog + providers tests (203 pass), analyze clean.
 - 2026-12-04 — **Catch-up (watch past programmes) + log privacy (implemented + unit-tested; not
   verified on a device).** Device logs: the full Stalker download runs (~40 titles/s, 225/539 categories
   in 4 min), channel logos are bare file names (fixed path), EPG 8/8 ok. Found: reply previews in
