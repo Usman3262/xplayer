@@ -372,6 +372,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   @override
   void initState() {
     super.initState();
+    NetworkWatch.online.addListener(_onNetworkBack);
     unawaited(_loadVideoMode());
     unawaited(_loadDefaultSpeed());
     // The player keeps the screen on: no screensaver or sleep while
@@ -1190,6 +1191,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         }
       }
       if (!opened) {
+        unawaited(NetworkWatch.suspect(Uri.tryParse(lease.playUrl)?.host ?? ''));
         await _stopLease();
         if (mounted) {
           setState(() {
@@ -1919,6 +1921,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     });
   }
 
+  /// Connection back after the phone was offline: a failed playback opens
+  /// again by itself in the same screen (user report 4 Dec).
+  void _onNetworkBack() {
+    if (!NetworkWatch.online.value || !mounted || _leaving || !_failed || _conflict || _decoderLimited) return;
+    _diag?.pb('RECOVERY network back → reopening');
+    unawaited(_init());
+  }
+
   Future<void> _failActivePlayback(
     Player player, {
     bool decoderLimited = false,
@@ -1942,6 +1952,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                 : 'Playback stopped. Please check your connection and try again.');
     });
     _diag?.pb('PLAYBACK_FAILED kind=${kind?.name ?? (decoderLimited ? 'decoderLimited' : 'stall')}');
+    // Phone offline? Then NetworkWatch reopens this when it is back.
+    if (!decoderLimited) unawaited(NetworkWatch.suspect(Uri.tryParse(_activePlayUrl ?? '')?.host ?? ''));
     final media = _media;
     if (decoderLimited && media != null) {
       unawaited(findHdAlternative(ref.read(catalogRepositoryProvider), media).then((alt) {
@@ -4130,6 +4142,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
 
   @override
   void dispose() {
+    NetworkWatch.online.removeListener(_onNetworkBack);
     ScreenAwake.release(this);
     // Client 18 Oct #2: a download paused for this playback continues.
     PlaybackArbiter.afterPlayback();

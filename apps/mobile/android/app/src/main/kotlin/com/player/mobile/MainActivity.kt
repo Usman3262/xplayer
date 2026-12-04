@@ -211,6 +211,19 @@ class MainActivity : FlutterActivity() {
               result.success(false)
             }
           }
+          // Catalog sync with the app minimized (4 Dec): foreground dataSync service.
+          "syncServiceStart" -> {
+            try {
+              SyncService.start(this, call.argument<String>("title"), call.argument<String>("text"))
+              result.success(true)
+            } catch (e: Exception) {
+              result.success(false)
+            }
+          }
+          "syncServiceStop" -> {
+            try { SyncService.stop(this) } catch (_: Exception) {}
+            result.success(true)
+          }
           "playbackServiceStop" -> {
             try { PlaybackService.stop(this) } catch (_: Exception) {}
             result.success(true)

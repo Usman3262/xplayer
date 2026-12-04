@@ -430,6 +430,24 @@ class CatalogStore {
   Future<void> clearSync(String panelId, String scope) =>
       (db.delete(db.syncState)..where((t) => t.panelId.equals(panelId) & t.scope.equals(scope))).go();
 
+  /// Paged panels (Stalker): categories whose page 1 had nothing of [kind]
+  /// when asked at or after [since] (series-only categories under Movies on
+  /// series-inside-VOD portals). Only scopes with a `:pages` row count —
+  /// whole-list syncs mark categories with count 0 too.
+  Future<Set<String>> emptyPagedCategories(String panelId, CatalogKind kind, DateTime since) async {
+    final prefix = '${kind.name}:cat:';
+    final rows = await (db.select(db.syncState)
+          ..where((s) => s.panelId.equals(panelId) & s.scope.like('$prefix%')))
+        .get();
+    const tail = ':pages';
+    final paged = {for (final r in rows) if (r.scope.endsWith(tail)) r.scope.substring(0, r.scope.length - tail.length)};
+    final sinceSec = since.millisecondsSinceEpoch ~/ 1000;
+    return {
+      for (final r in rows)
+        if (r.itemCount == 0 && r.syncedAtSec >= sinceSec && paged.contains(r.scope)) r.scope.substring(prefix.length),
+    };
+  }
+
   Future<SyncInfo?> syncInfo(String panelId, String scope) async {
     final r = await (db.select(db.syncState)..where((s) => s.panelId.equals(panelId) & s.scope.equals(scope)))
         .getSingleOrNull();

@@ -298,9 +298,28 @@ class StalkerAdapter implements ProviderAdapter, PagedLists {
     return ProviderPage(parseChannels(raw, portal: _portal), page: page, pages: pages);
   }
 
+  /// Series-inside-VOD portals: Movies and Series read the SAME pages
+  /// (movie entries vs series entries). A page read for one tab is kept a
+  /// few minutes for the other: half the requests (stream4k, 24 Nov log:
+  /// ~70 category pages in 15 s).
+  final _vodPages = <String, (DateTime, List<Map<String, dynamic>>, int)>{};
+  static const _vodPageKeep = Duration(minutes: 10);
+
+  Future<(List<Map<String, dynamic>>, int)> _vodPage(String categoryId, int page) async {
+    final key = '$categoryId|$page';
+    final hit = _vodPages[key];
+    if (_seriesInVod == true && hit != null && _clock().difference(hit.$1) < _vodPageKeep) return (hit.$2, hit.$3);
+    final r = await _onePage({'type': 'vod', 'action': 'get_ordered_list', 'category': categoryId, 'sortby': 'added'}, page);
+    if (_seriesInVod == true) {
+      if (_vodPages.length >= 300) _vodPages.remove(_vodPages.keys.first);
+      _vodPages[key] = (_clock(), r.$1, r.$2);
+    }
+    return r;
+  }
+
   @override
   Future<ProviderPage<ProviderMovie>> moviesPage(String categoryId, int page) async {
-    final (raw, pages) = await _onePage({'type': 'vod', 'action': 'get_ordered_list', 'category': categoryId, 'sortby': 'added'}, page);
+    final (raw, pages) = await _vodPage(categoryId, page);
     final movies = _movies(raw);
     // Series-inside-VOD portals only: a page of series only = a series
     // category; don't page through it under Movies. Other portals: as before.
@@ -311,7 +330,7 @@ class StalkerAdapter implements ProviderAdapter, PagedLists {
   @override
   Future<ProviderPage<ProviderSeries>> seriesPage(String categoryId, int page) async {
     if (await _seriesFromVod()) {
-      final (raw, pages) = await _onePage({'type': 'vod', 'action': 'get_ordered_list', 'category': categoryId, 'sortby': 'added'}, page);
+      final (raw, pages) = await _vodPage(categoryId, page);
       final entries = [for (final m in raw) if (jsonBool(m['is_series']) == true) m];
       // No series on this page of a movie category: stop here (portals
       // keep series together; scanning every page would hammer the panel).

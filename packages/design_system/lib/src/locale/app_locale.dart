@@ -1958,6 +1958,17 @@ class AppCopy {
     'محدّث بالفعل — تم التحديث قبل قليل.',
     'پہلے سے اپ ٹو ڈیٹ ہے — ابھی ریفریش ہوا تھا۔',
   );
+  /// Android notification while the catalog loads with the app minimized.
+  String get syncNotificationTitle => _t(
+    'Updating your channels and titles…',
+    'جارٍ تحديث القنوات والعناوين…',
+    'آپ کے چینلز اور عنوانات اپ ڈیٹ ہو رہے ہیں…',
+  );
+  String get syncNotificationText => _t(
+    'Keeps loading while the app is minimized.',
+    'يستمر التحميل أثناء تصغير التطبيق.',
+    'ایپ چھوٹی ہونے پر بھی لوڈنگ جاری رہتی ہے۔',
+  );
   /// Panel playback (7.6).
   String get playbackUnavailable => _t(
     'This title can\'t be played right now. Tap Retry.',

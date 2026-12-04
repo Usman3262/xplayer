@@ -7,6 +7,7 @@ import '../backend/remote_config.dart';
 import '../device/device_capabilities.dart' show DeviceTier;
 import '../device/device_capabilities_store.dart';
 import '../diag/diag.dart';
+import '../providers/network_watch.dart';
 import '../providers/provider_adapter.dart';
 import 'package:domain/domain.dart' show MediaKind;
 
@@ -31,6 +32,7 @@ class SyncPolicy {
     this.cooldown = const Duration(minutes: 30),
     this.bulkMaxCategories = 200,
     this.parallelWholeLists = true,
+    this.resyncGap = const Duration(minutes: 30),
   });
 
   factory SyncPolicy.fromConfig(RemoteConfig c) {
@@ -45,8 +47,16 @@ class SyncPolicy {
       cooldown: Duration(minutes: clamp(c.intSetting('cache.sync_cooldown_min', 30), 1, 24 * 60)),
       bulkMaxCategories: _bulkLimitForDevice(),
       parallelWholeLists: _bulkLimitForDevice() > 200,
+      resyncGap: Duration(minutes: clamp(c.intSetting('cache.resync_gap_min', 30), 0, 24 * 60)),
     );
   }
+
+  /// A full sync finished less than this ago ⇒ the next automatic run (app
+  /// back to the foreground) is skipped: no category requests at all. Each
+  /// resume re-asked the 3 category lists (≈3 s, device log 4 Dec: 4 runs in
+  /// one minute). 0 = always check. Refresh (force) ignores it. Admin
+  /// `cache.resync_gap_min`.
+  final Duration resyncGap;
 
   /// Movies, series and live whole-list requests at the same time (3
   /// requests, each one reply): total ≈ the slowest instead of the sum
@@ -174,6 +184,11 @@ class CatalogSyncer {
 
   bool isRunning(String panelId) => _running.containsKey(panelId);
 
+  /// Takes back a [cancel] with this [reason] (app back in the foreground
+  /// while its sync still runs): the run carries on and ends "done" instead
+  /// of "stopped" — a whole list already downloading is saved either way.
+  void resume({required String reason}) => _cancelled.removeWhere((_, r) => r == reason);
+
   /// Stops a running sync after the categories in flight.
   void cancel(String panelId, {String reason = 'cancelled'}) {
     if (_running.containsKey(panelId)) _cancelled[panelId] = reason;
@@ -203,6 +218,13 @@ class CatalogSyncer {
       progress.value = {...progress.value, panelId: next};
     }
 
+    if (!force && policy.resyncGap > Duration.zero) {
+      final last = await store.syncInfo(panelId, _lastDoneScope);
+      if (last != null && _clock().difference(last.syncedAt) < policy.resyncGap) {
+        Diag.panelQuiet('sync $panelId skipped: full sync ${_clock().difference(last.syncedAt).inMinutes} min ago');
+        return SyncProgress(panelId: panelId, phase: SyncPhase.done);
+      }
+    }
     emit(p);
     final cool = force ? null : await store.syncInfo(panelId, _cooldownScope);
     if (cool != null && _clock().difference(cool.syncedAt) < policy.cooldown) {
@@ -288,6 +310,7 @@ class CatalogSyncer {
       emit(p.copyWith(phase: SyncPhase.items, done: 0, total: work.length));
 
       var next = 0;
+      var interrupted = false;
       var consecutiveFailures = 0;
       ProviderFailure? fatal;
 
@@ -295,10 +318,14 @@ class CatalogSyncer {
       // requests; it stops at the first per-category item (those keep the
       // admin's parallel limit).
       Future<void> worker({bool wholeListsOnly = false}) async {
-        while (fatal == null && !_stop(panelId)) {
+        while (fatal == null) {
           if (wholeListsOnly && (next >= work.length || work[next].$2 != null)) return;
+          if (next >= work.length) return;
+          if (_stop(panelId)) {
+            interrupted = true;
+            return;
+          }
           final i = next++;
-          if (i >= work.length) return;
           final (kind, cat) = work[i];
           final scope = cat == null ? '${kind.name}:all' : '${kind.name}:cat:${cat.id}';
           final info = force ? null : await store.syncInfo(panelId, scope);
@@ -308,7 +335,10 @@ class CatalogSyncer {
             continue;
           }
           if (policy.gap > Duration.zero) await Future<void>.delayed(policy.gap);
-          if (_stop(panelId)) return;
+          if (_stop(panelId)) {
+            interrupted = true;
+            return;
+          }
           try {
             final n = cat == null
                 ? await _syncAll(panelId, adapter, kind, cats[kind] ?? const [], scope)
@@ -320,6 +350,14 @@ class CatalogSyncer {
                   '${p.items} items so far (${(sw.elapsedMilliseconds / 1000).toStringAsFixed(0)}s)');
             }
           } on ProviderFailure catch (f) {
+            // Phone offline: not the panel's fault and not a bad category.
+            // Stop here; the run continues where it stopped when the
+            // connection is back (NetworkWatch → CatalogService).
+            if (NetworkWatch.isOfflineFailure(f)) {
+              _cancelled[panelId] ??= 'phone offline';
+              interrupted = true;
+              return;
+            }
             if (_isFatal(f)) {
               fatal = f;
               return;
@@ -360,12 +398,19 @@ class CatalogSyncer {
         Diag.event('SYNC', 'sync $panelId FAILED in ${sw.elapsedMilliseconds}ms: ${fatal!.kind.name} (${fatal!.detail}) — $p');
         return p;
       }
-      if (_stop(panelId)) return _finish(emit, p, SyncPhase.stopped, sw);
+      // Stopped only if work was left: a cancel that came after the last
+      // list (app sent to background while it was saved) is a finished run.
+      if (interrupted) return _finish(emit, p, SyncPhase.stopped, sw);
 
       await store.pruneEpg(panelId, _clock().subtract(policy.epgRetention));
       await store.clearSync(panelId, _cooldownScope);
+      if (limit == null) await store.markSynced(panelId, _lastDoneScope, at: _clock());
       return _finish(emit, p, SyncPhase.done, sw);
     } on ProviderFailure catch (f) {
+      if (NetworkWatch.isOfflineFailure(f)) {
+        _cancelled[panelId] ??= 'phone offline';
+        return _finish(emit, p, SyncPhase.stopped, sw);
+      }
       emit(p.copyWith(phase: SyncPhase.failed, failure: f));
       Diag.event('SYNC', 'sync $panelId FAILED in ${sw.elapsedMilliseconds}ms: ${f.kind.name} (${f.detail})');
       return p;
@@ -384,6 +429,7 @@ class CatalogSyncer {
   bool _stop(String panelId) => _cancelled.containsKey(panelId);
 
   static const _cooldownScope = 'panel:cooldown';
+  static const _lastDoneScope = 'panel:last_done';
   static String _slowBulkScope(CatalogKind k) => 'panel:slow_bulk:${k.name}';
   static const _slowBulkFor = Duration(days: 7);
 
@@ -400,7 +446,7 @@ class CatalogSyncer {
   /// The panel stopped answering us or refuses us now (not a subscription
   /// problem): back off for a while instead of hammering it on every start.
   static bool _blocksUs(ProviderFailure f) =>
-      f.kind == ProviderFailureKind.network ||
+      (f.kind == ProviderFailureKind.network && !NetworkWatch.isOfflineFailure(f)) ||
       f.kind == ProviderFailureKind.timeout ||
       f.kind == ProviderFailureKind.rateLimited ||
       f.kind == ProviderFailureKind.server ||

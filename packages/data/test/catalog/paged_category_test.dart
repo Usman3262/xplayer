@@ -15,6 +15,7 @@ class PagedPortal implements ProviderAdapter, PagedLists {
   @override
   Future<ProviderPage<ProviderMovie>> moviesPage(String categoryId, int page) async {
     requests.add('movie:$categoryId:p$page');
+    if (categoryId == 'e') return ProviderPage(const [], page: page, pages: 1); // series-only category
     final from = (page - 1) * per;
     final to = (from + per).clamp(0, total);
     return ProviderPage([for (var i = from; i < to; i++) _mv(i)], page: page, pages: (total / per).ceil());
@@ -89,6 +90,23 @@ void main() {
     final again = await repo().browse(kind: MediaKind.movie, categoryId: 'c', limit: 20);
     expect(again.items, hasLength(20));
     expect(portal.requests, ['movie:c:p1', 'movie:c:p2']);
+  });
+
+  test('a category empty for this kind is asked once, then hidden — also after an app restart, until it is old', () async {
+    await store.saveCategories('p', CatalogKind.movie,
+        const [ProviderCategory(id: 'c', name: 'Action'), ProviderCategory(id: 'e', name: 'TV shows')], isAdult: (_) => false);
+    final first = await repo().browse(kind: MediaKind.movie, categoryId: 'e', limit: 10);
+    expect(first.items, isEmpty);
+    expect(portal.requests, ['movie:e:p1']);
+    final restarted = repo();
+    expect((await restarted.getCategories(MediaKind.movie)).map((c) => c.id), ['c']);
+    await restarted.browse(kind: MediaKind.movie, categoryId: 'e', limit: 10);
+    expect(portal.requests, ['movie:e:p1']); // not asked again
+    final later = PanelCatalogRepository(store: store, panelId: 'p', adapter: () async => portal,
+        clock: () => now.add(const Duration(hours: 25)));
+    expect((await later.getCategories(MediaKind.movie)).map((c) => c.id), ['c', 'e']);
+    await later.browse(kind: MediaKind.movie, categoryId: 'e', limit: 10);
+    expect(portal.requests, ['movie:e:p1', 'movie:e:p1']);
   });
 
   test('the background sync takes page 1 of a paged category, not every page', () async {

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:data/data.dart' show Diag, PanelCatalogRepository;
+import 'package:data/data.dart' show Diag, NetworkWatch, PanelCatalogRepository;
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/material.dart';
@@ -84,10 +84,21 @@ class _CatalogBrowseScreenState extends ConsumerState<CatalogBrowseScreen> {
   void initState() {
     super.initState();
     _scroll.addListener(_onScrollNearEnd);
+    NetworkWatch.online.addListener(_onOnline);
+  }
+
+  /// Connection back: rows that failed while offline load again by
+  /// themselves (no Retry tap, no app restart).
+  void _onOnline() {
+    if (!mounted || !NetworkWatch.online.value) return;
+    for (final id in _failedCat.toList()) {
+      unawaited(_loadCategory(id));
+    }
   }
 
   @override
   void dispose() {
+    NetworkWatch.online.removeListener(_onOnline);
     _saveRows?.cancel();
     _searchDebounce?.cancel();
     _scroll.removeListener(_onScrollNearEnd);

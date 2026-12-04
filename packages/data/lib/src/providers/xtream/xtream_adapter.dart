@@ -82,9 +82,14 @@ class XtreamAdapter implements ProviderAdapter {
   /// A list call without `category_id` is the whole catalog of that kind in
   /// one reply (tens of MB): it gets the long first-answer wait.
   Future<Object?> _action(String action, [Map<String, String> extra = const {}, bool priority = false]) =>
-      _http.getJson(_api({'action': action, ...extra}),
-          priority: priority,
-          wholeList: const {'get_live_streams', 'get_vod_streams', 'get_series'}.contains(action) && !extra.containsKey('category_id'));
+      _http.getJson(_api({'action': action, ...extra}), priority: priority, wholeList: _isWholeList(action, extra));
+
+  /// Lists: decoded and parsed off the UI thread when big.
+  Future<T> _listOf<T>(String action, Map<String, String> extra, bool priority, T Function(Object?) parse) =>
+      _http.getParsed(_api({'action': action, ...extra}), parse, priority: priority, wholeList: _isWholeList(action, extra));
+
+  static bool _isWholeList(String action, Map<String, String> extra) =>
+      const {'get_live_streams', 'get_vod_streams', 'get_series'}.contains(action) && !extra.containsKey('category_id');
 
   // ── Account ──────────────────────────────────────────────────────────────
 
@@ -168,7 +173,7 @@ class XtreamAdapter implements ProviderAdapter {
 
   @override
   Future<List<ProviderChannel>> liveChannels({String? categoryId, bool priority = false}) async =>
-      parseLiveStreams(await _action('get_live_streams', _cat(categoryId), priority));
+      _listOf('get_live_streams', _cat(categoryId), priority, parseLiveStreams);
 
   static List<ProviderChannel> parseLiveStreams(Object? raw) => [
         for (final s in _list(raw))
@@ -190,7 +195,7 @@ class XtreamAdapter implements ProviderAdapter {
 
   @override
   Future<List<ProviderMovie>> movies({String? categoryId, bool priority = false}) async =>
-      parseVodStreams(await _action('get_vod_streams', _cat(categoryId), priority));
+      _listOf('get_vod_streams', _cat(categoryId), priority, parseVodStreams);
 
   static List<ProviderMovie> parseVodStreams(Object? raw) => [
         for (final s in _list(raw))
@@ -215,7 +220,7 @@ class XtreamAdapter implements ProviderAdapter {
 
   @override
   Future<List<ProviderSeries>> series({String? categoryId, bool priority = false}) async =>
-      parseSeries(await _action('get_series', _cat(categoryId), priority));
+      _listOf('get_series', _cat(categoryId), priority, parseSeries);
 
   static List<ProviderSeries> parseSeries(Object? raw) => [
         for (final s in _list(raw))

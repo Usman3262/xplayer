@@ -77,6 +77,7 @@ export 'src/demo/demo_catalog.dart';
 export 'src/providers/provider_models.dart';
 export 'src/providers/provider_adapter.dart';
 export 'src/providers/provider_http.dart';
+export 'src/providers/network_watch.dart';
 export 'src/providers/provider_mappers.dart';
 export 'src/providers/xtream/xtream_adapter.dart';
 export 'src/providers/m3u/m3u_parser.dart';

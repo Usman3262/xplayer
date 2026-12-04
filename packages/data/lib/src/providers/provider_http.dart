@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 
 import '../backend/remote_config.dart';
 import '../diag/diag.dart';
+import 'network_watch.dart';
 import 'provider_models.dart';
 
 /// Timeouts and limits for panel calls. Defaults are built in; the admin panel
@@ -90,6 +91,23 @@ class ProviderHttp {
     return decodeJson(body);
   }
 
+  /// Like [getJson], then [parse] (a static / top-level function) on the
+  /// reply. Big replies are decoded AND parsed in an isolate: a whole panel
+  /// list (189k movies, 73 MB) was turned into titles on the UI thread and
+  /// froze the app while it arrived (device log 4 Dec).
+  Future<T> getParsed<T>(Uri uri, T Function(Object?) parse,
+      {Map<String, String> headers = const {}, bool auth = false, bool priority = false, bool wholeList = false}) async {
+    final body = await getText(uri, headers: headers, auth: auth, priority: priority, wholeList: wholeList);
+    final text = body.trim();
+    if (text.length < limits.isolateDecodeBytes) return parse(await decodeJson(text));
+    try {
+      return await compute(_decodeParse<T>, (text, parse));
+    } on FormatException {
+      Diag.panel('reply is not JSON: "${_peek(text)}"');
+      throw const ProviderFailure(ProviderFailureKind.badResponse, 'not JSON');
+    }
+  }
+
   /// Hosts where https failed (refused / TLS) and plain http worked. Many
   /// IPTV panels only run http, and users often paste "https://" by habit.
   /// Shared by all panels and kept across app starts ([onHttpOnlyHost]):
@@ -166,6 +184,10 @@ class ProviderHttp {
           Diag.panel('http works for ${uri.host}: using http for this panel');
           return text;
         }
+        // Phone offline: retrying in 0.4 / 0.8 s is useless (device log
+        // 4 Dec); NetworkWatch signals when it is back.
+        NetworkWatch.report(uri.host, f);
+        if (NetworkWatch.isOfflineFailure(f)) rethrow;
         // The user is waiting (login, details, play): fail fast, no retries.
         if (urgent || !f.isRetryable || attempt >= limits.retries || _closed) rethrow;
         attempt++;
@@ -248,7 +270,8 @@ class ProviderHttp {
   /// First characters of a reply, one line, credentials masked (Xtream login
   /// replies echo username/password, so those values are masked too).
   static String _peek(String text) {
-    var t = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+    // Only the start: the regex below ran over whole 73 MB replies.
+    var t = (text.length > 400 ? text.substring(0, 400) : text).replaceAll(RegExp(r'\s+'), ' ').trim();
     t = t.replaceAllMapped(RegExp(r'"(username|password|mac)"\s*:\s*"[^"]*"'), (m) => '"${m[1]}":"***"');
     return Diag.panelText(t.length > 90 ? '${t.substring(0, 90)}…' : t);
   }
@@ -293,6 +316,8 @@ class ProviderHttp {
 }
 
 Object? _decode(String s) => jsonDecode(s);
+
+T _decodeParse<T>((String, T Function(Object?)) a) => a.$2(jsonDecode(a.$1));
 
 /// Per-panel request slots with a priority lane. Many panels answer only a
 /// couple of requests at once and silently drop the rest (seen on the

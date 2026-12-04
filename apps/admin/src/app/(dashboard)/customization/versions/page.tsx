@@ -25,7 +25,7 @@ const PLAYER_KEYS = ["player.live_format", "player.retry_count", "player.buffer_
 const CONTENT_KEYS = ["content.adult_section", "content.adult_keywords", "content.metadata_in_lists"];
 const DIAG_KEYS = ["diagnostics.remote_logs", "diagnostics.log_retention_days"];
 const PANEL_KEYS = ["providers.request_timeout_ms", "providers.list_timeout_ms", "providers.request_concurrency"];
-const CACHE_KEYS = ["cache.catalog_ttl_hours", "cache.live_ttl_hours", "cache.refresh_cooldown_min", "cache.sync_parallel_categories", "cache.sync_gap_ms", "cache.sync_cooldown_min", "cache.epg_retention_hours", "cache.image_cache_mb", "config.refresh_interval_s", "search.min_chars"];
+const CACHE_KEYS = ["cache.catalog_ttl_hours", "cache.live_ttl_hours", "cache.refresh_cooldown_min", "cache.resync_gap_min", "cache.sync_in_background", "cache.sync_parallel_categories", "cache.sync_gap_ms", "cache.sync_cooldown_min", "cache.epg_retention_hours", "cache.image_cache_mb", "config.refresh_interval_s", "search.min_chars"];
 
 const LABELS: Record<string, string> = {
   "player.live_format": "Live stream format",
@@ -51,6 +51,8 @@ const LABELS: Record<string, string> = {
   "providers.list_timeout_ms": "Wait for a whole-list answer",
   "cache.live_ttl_hours": "Refresh live channels after",
   "cache.refresh_cooldown_min": "Refresh button pause after a refresh",
+  "cache.resync_gap_min": "No automatic re-sync after a full sync for",
+  "cache.sync_in_background": "Keep loading lists when the app is minimized (Android notification)",
 };
 const UNITS: Record<string, string> = {
   "player.buffer_seconds": "s",
@@ -67,6 +69,7 @@ const UNITS: Record<string, string> = {
   "providers.list_timeout_ms": "ms",
   "cache.live_ttl_hours": "h",
   "cache.refresh_cooldown_min": "min",
+  "cache.resync_gap_min": "min",
 };
 
 async function VersionsContent() {

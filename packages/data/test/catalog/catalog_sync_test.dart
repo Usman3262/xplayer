@@ -67,7 +67,7 @@ class FakePanel implements ProviderAdapter {
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
-const fast = SyncPolicy(gap: Duration.zero, failureBackoff: Duration.zero, parallelCategories: 2);
+const fast = SyncPolicy(resyncGap: Duration.zero, gap: Duration.zero, failureBackoff: Duration.zero, parallelCategories: 2);
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -84,7 +84,7 @@ void main() {
 
   test('full run: categories first, then every category; everything saved', () async {
     final panel = FakePanel();
-    final s = syncer(policy: const SyncPolicy(gap: Duration.zero, failureBackoff: Duration.zero, parallelCategories: 1));
+    final s = syncer(policy: const SyncPolicy(resyncGap: Duration.zero, gap: Duration.zero, failureBackoff: Duration.zero, parallelCategories: 1));
     final r = await s.sync('p', panel);
     expect(r.phase, SyncPhase.done);
     expect(panel.calls.take(3), ['cats:live', 'cats:movie', 'cats:series']);
@@ -104,7 +104,7 @@ void main() {
 
   test('resumable: fresh categories are skipped; after the admin TTL they refresh; force refreshes all', () async {
     final panel = FakePanel();
-    final s = syncer(policy: const SyncPolicy(gap: Duration.zero, failureBackoff: Duration.zero, ttl: Duration(hours: 6)));
+    final s = syncer(policy: const SyncPolicy(resyncGap: Duration.zero, gap: Duration.zero, failureBackoff: Duration.zero, ttl: Duration(hours: 6)));
     await s.sync('p', panel);
     panel.calls.clear();
     final again = await s.sync('p', panel);
@@ -121,7 +121,7 @@ void main() {
 
   test('cancel stops the run; the next run continues where it stopped', () async {
     final panel = FakePanel(liveCats: 10, movieCats: 0, seriesCats: 0)..delay = const Duration(milliseconds: 20);
-    final s = syncer(policy: const SyncPolicy(gap: Duration.zero, failureBackoff: Duration.zero, parallelCategories: 1));
+    final s = syncer(policy: const SyncPolicy(resyncGap: Duration.zero, gap: Duration.zero, failureBackoff: Duration.zero, parallelCategories: 1));
     // Cancel exactly after 3 live categories finished (no timing guesses).
     void onProgress() {
       final p = s.progress.value['p'];
@@ -139,6 +139,87 @@ void main() {
     expect(panel.calls.where((c) => c.startsWith('live:')).length, 10 - firstDone);
   });
 
+  test('cancel taken back (app back in the foreground) → the run finishes "done"', () async {
+    final panel = FakePanel(liveCats: 6, movieCats: 0, seriesCats: 0)..delay = const Duration(milliseconds: 20);
+    final s = syncer(policy: const SyncPolicy(resyncGap: Duration.zero, gap: Duration.zero, failureBackoff: Duration.zero, parallelCategories: 1));
+    var cancelled = false;
+    void onProgress() {
+      final p = s.progress.value['p'];
+      if (p != null && p.phase == SyncPhase.items && p.done == 2 && !cancelled) {
+        cancelled = true;
+        s.cancel('p', reason: 'app in background');
+        s.resume(reason: 'app in background');
+      }
+    }
+    s.progress.addListener(onProgress);
+    final r = await s.sync('p', panel);
+    s.progress.removeListener(onProgress);
+    expect(r.phase, SyncPhase.done);
+    expect(panel.calls.where((c) => c.startsWith('live:')), hasLength(6));
+  });
+
+  test('cancel after the last list was saved → "done", not "stopped"', () async {
+    final panel = FakePanel(liveCats: 1, movieCats: 0, seriesCats: 0)..delay = const Duration(milliseconds: 20);
+    final s = syncer(policy: const SyncPolicy(resyncGap: Duration.zero, gap: Duration.zero, failureBackoff: Duration.zero, parallelCategories: 1));
+    void onProgress() {
+      final p = s.progress.value['p'];
+      if (p != null && p.phase == SyncPhase.items && p.done == 1) s.cancel('p', reason: 'app in background');
+    }
+    s.progress.addListener(onProgress);
+    final r = await s.sync('p', panel);
+    s.progress.removeListener(onProgress);
+    expect(r.phase, SyncPhase.done);
+  });
+
+  test('automatic run right after a full sync asks the panel nothing; force and the gap end still sync', () async {
+    final panel = FakePanel();
+    final s = syncer(policy: const SyncPolicy(gap: Duration.zero, failureBackoff: Duration.zero, resyncGap: Duration(minutes: 30)));
+    await s.sync('p', panel);
+    panel.calls.clear();
+    final again = await s.sync('p', panel);
+    expect(again.phase, SyncPhase.done);
+    expect(panel.calls, isEmpty);
+    await s.sync('p', panel, force: true);
+    expect(panel.calls.where((c) => c.startsWith('cats:')), hasLength(3));
+    panel.calls.clear();
+    now = now.add(const Duration(minutes: 31));
+    await s.sync('p', panel);
+    expect(panel.calls.where((c) => c.startsWith('cats:')), hasLength(3));
+  });
+
+  test('a stopped run is not a full sync: the next automatic run continues', () async {
+    final panel = FakePanel(liveCats: 6, movieCats: 0, seriesCats: 0)..delay = const Duration(milliseconds: 20);
+    final s = syncer(policy: const SyncPolicy(gap: Duration.zero, failureBackoff: Duration.zero, parallelCategories: 1, resyncGap: Duration(minutes: 30)));
+    void onProgress() {
+      final p = s.progress.value['p'];
+      if (p != null && p.phase == SyncPhase.items && p.done == 2) s.cancel('p', reason: 'test');
+    }
+    s.progress.addListener(onProgress);
+    expect((await s.sync('p', panel)).phase, SyncPhase.stopped);
+    s.progress.removeListener(onProgress);
+    panel.calls.clear();
+    expect((await s.sync('p', panel)).phase, SyncPhase.done);
+    expect(panel.calls.where((c) => c.startsWith('live:')), isNotEmpty);
+  });
+
+  test('phone offline: the run stops (no failed categories, no panel cooldown) and continues later', () async {
+    NetworkWatch.firstCheck = const Duration(hours: 1);
+    addTearDown(NetworkWatch.reset);
+    final panel = FakePanel()
+      ..failCats['M1'] = const ProviderFailure(ProviderFailureKind.network, "p.tv: Failed host lookup: 'p.tv'");
+    final s = syncer(policy: const SyncPolicy(resyncGap: Duration.zero, gap: Duration.zero, failureBackoff: Duration.zero, parallelCategories: 1));
+    final r = await s.sync('p', panel);
+    expect(r.phase, SyncPhase.stopped);
+    expect(r.failedCategories, 0);
+    expect(await store.syncInfo('p', 'panel:cooldown'), isNull);
+    panel.failCats.clear();
+    panel.calls.clear();
+    final r2 = await s.sync('p', panel);
+    expect(r2.phase, SyncPhase.done);
+    expect(panel.calls, contains('movie:M1'));
+    expect(panel.calls, isNot(contains('movie:M0'))); // done before the drop
+  });
+
   test('one bad category is skipped; the rest is saved', () async {
     final panel = FakePanel()..failCats['M1'] = const ProviderFailure(ProviderFailureKind.timeout);
     final r = await syncer().sync('p', panel);
@@ -151,7 +232,7 @@ void main() {
 
   test('expired line stops at once', () async {
     final panel = FakePanel()..failCats['M0'] = const ProviderFailure(ProviderFailureKind.expired);
-    final r = await syncer(policy: const SyncPolicy(gap: Duration.zero, failureBackoff: Duration.zero, parallelCategories: 1)).sync('p', panel);
+    final r = await syncer(policy: const SyncPolicy(resyncGap: Duration.zero, gap: Duration.zero, failureBackoff: Duration.zero, parallelCategories: 1)).sync('p', panel);
     expect(r.phase, SyncPhase.failed);
     expect(r.failure!.kind, ProviderFailureKind.expired);
     // The first category failed → nothing after it was asked.
@@ -163,14 +244,14 @@ void main() {
     for (var i = 0; i < 20; i++) {
       panel.failCats['L$i'] = const ProviderFailure(ProviderFailureKind.network);
     }
-    final r = await syncer(policy: const SyncPolicy(gap: Duration.zero, failureBackoff: Duration.zero, parallelCategories: 1, maxConsecutiveFailures: 3)).sync('p', panel);
+    final r = await syncer(policy: const SyncPolicy(resyncGap: Duration.zero, gap: Duration.zero, failureBackoff: Duration.zero, parallelCategories: 1, maxConsecutiveFailures: 3)).sync('p', panel);
     expect(r.phase, SyncPhase.failed);
     expect(panel.calls.where((c) => c.startsWith('live:')), hasLength(3));
   });
 
   test('never more categories at once than the admin allows', () async {
     final panel = FakePanel(liveCats: 12, movieCats: 0, seriesCats: 0)..delay = const Duration(milliseconds: 5);
-    await syncer(policy: const SyncPolicy(gap: Duration.zero, failureBackoff: Duration.zero, parallelCategories: 3)).sync('p', panel);
+    await syncer(policy: const SyncPolicy(resyncGap: Duration.zero, gap: Duration.zero, failureBackoff: Duration.zero, parallelCategories: 3)).sync('p', panel);
     expect(panel.peak, 3);
   });
 
@@ -212,7 +293,7 @@ void main() {
   test('pause between category requests is respected', () async {
     final panel = FakePanel(liveCats: 4, movieCats: 0, seriesCats: 0);
     final sw = Stopwatch()..start();
-    await syncer(policy: const SyncPolicy(gap: Duration(milliseconds: 50), failureBackoff: Duration.zero)).sync('p', panel);
+    await syncer(policy: const SyncPolicy(resyncGap: Duration.zero, gap: Duration(milliseconds: 50), failureBackoff: Duration.zero)).sync('p', panel);
     expect(sw.elapsedMilliseconds, greaterThanOrEqualTo(200)); // 4 categories × 50 ms, one at a time
   });
 
@@ -273,12 +354,12 @@ void main() {
         ..lists = const {MediaKind.movie: ListStrategy.bulk, MediaKind.series: ListStrategy.bulk, MediaKind.live: ListStrategy.bulk}
         ..delay = const Duration(milliseconds: 40);
       final fast3 = panel();
-      final r = await syncer(policy: const SyncPolicy(gap: Duration.zero, failureBackoff: Duration.zero)).sync('p', fast3);
+      final r = await syncer(policy: const SyncPolicy(resyncGap: Duration.zero, gap: Duration.zero, failureBackoff: Duration.zero)).sync('p', fast3);
       expect(r.phase, SyncPhase.done);
       expect(fast3.peak, 3);
       // Low-end device: one after another.
       final low = panel();
-      await syncer(policy: const SyncPolicy(gap: Duration.zero, failureBackoff: Duration.zero, parallelWholeLists: false))
+      await syncer(policy: const SyncPolicy(resyncGap: Duration.zero, gap: Duration.zero, failureBackoff: Duration.zero, parallelWholeLists: false))
           .sync('q', low);
       expect(low.peak, 1);
     });
@@ -298,7 +379,7 @@ void main() {
 
     test('bulkIfSmall: a huge panel goes category by category', () async {
       final panel = FakePanel(liveCats: 0, movieCats: 5, seriesCats: 0)..lists = const {MediaKind.movie: ListStrategy.bulkIfSmall};
-      await syncer(policy: const SyncPolicy(gap: Duration.zero, failureBackoff: Duration.zero, bulkMaxCategories: 3)).sync('p', panel);
+      await syncer(policy: const SyncPolicy(resyncGap: Duration.zero, gap: Duration.zero, failureBackoff: Duration.zero, bulkMaxCategories: 3)).sync('p', panel);
       expect(panel.calls.where((c) => c.startsWith('movie:')), hasLength(5));
       expect(panel.calls, isNot(contains('movie:null')));
     });
@@ -316,7 +397,7 @@ void main() {
       for (var i = 0; i < 6; i++) {
         panel.failCats['L$i'] = const ProviderFailure(ProviderFailureKind.timeout);
       }
-      final policy = const SyncPolicy(
+      final policy = const SyncPolicy(resyncGap: Duration.zero, 
           gap: Duration.zero, failureBackoff: Duration.zero, maxConsecutiveFailures: 2, cooldown: Duration(minutes: 30));
       expect((await syncer(policy: policy).sync('p', panel)).phase, SyncPhase.failed);
       panel.calls.clear();

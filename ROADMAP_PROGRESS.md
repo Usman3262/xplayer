@@ -795,6 +795,49 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-04 — **Background loading, auto-reconnect, stream4k request cut (user request).**
+  Remote logs are kept 7 days (`diagnostics.log_retention_days`), so the stream4k logs of 24 Nov
+  were gone; worked from what they showed then (~70 "opened movie:cat:X: page 1, 0 titles" in 15 s).
+  1. **Background:** minimizing no longer cancels a running sync (admin `cache.sync_in_background`,
+     default on, migration `20261204000002` pushed). Android: new foreground `SyncService`
+     (type dataSync, progress notification "Updating your channels and titles…", wake + Wi-Fi lock
+     ≤30 min), started from Dart when a sync starts (app in foreground), stopped when it ends.
+     New runs still don't start while minimized.
+  2. **Auto-reconnect:** new `NetworkWatch` (data). A "Failed host lookup / network unreachable"
+     failure = phone offline: no retries, the sync stops as "stopped (phone offline)" (no failed
+     categories, **no 30-min panel cooldown** — that was wrong for a phone outage), then DNS checks
+     every 3→20 s (nothing is sent to the panel). Back online → sync continues, screens reload,
+     failed category rows load again, a failed player reopens (`_onNetworkBack`), all in the same
+     screen. The player also asks NetworkWatch when it fails (`suspect(host)`).
+  3. **stream4k (series inside VOD):** categories found empty for a kind are stored and hidden
+     (`emptyPagedCategories`, kept `cache.catalog_ttl_hours`), not asked again on each start;
+     Movies and Series share one page request (10-min page cache in the adapter, VOD-mode only —
+     portals with a series section unchanged).
+  Rate limits: no new panel traffic — reconnect checks are DNS only; existing 429 pause, cooldown,
+  backoff unchanged. Tested: data suite 486 pass (new: NetworkWatch ×4, offline sync, empty paged
+  category over restart, shared VOD page, old-layout unchanged); `flutter analyze` on the touched
+  app files: no errors. Kotlin service **not compiled here** (needs the Mac/Android build).
+  **Untested on a device.**
+- 2026-12-04 — **"Data gets stuck until the app is swiped away" (user report + logs 24 Nov–4 Dec,
+  Pixel 8, World 8K: 189k movies = 73.6 MB, 51k series = 71.7 MB, 53k live = 20 MB, one request each):**
+  causes found in the logs/code and changes:
+  1. Sync cancelled by "app in background" kept running its whole-list download, saved all 292,952
+     titles, then ended **"stopped"** → screens only reloaded on "done" → lists stayed empty until a
+     restart. Now: any end of a run reloads screens; whole-list plans reload after each list; coming
+     back to the foreground takes the cancel back (`CatalogSyncer.resume`), so the run ends "done";
+     "stopped" only when work was really left (`interrupted`).
+  2. The UI thread did heavy work on every huge reply: the log preview ran a regex over the whole
+     73 MB text, and 189k titles were built on the UI thread. Now the preview reads the first 400
+     chars, and Xtream lists are decoded **and parsed** in an isolate (`ProviderHttp.getParsed`).
+  3. Every return to the app re-asked the 3 category lists (4 runs in one minute in the log). Now an
+     automatic run within `cache.resync_gap_min` (default 30, admin Versions → Cache; migration
+     `20261204000001_resync_gap` pushed) after a full sync asks the panel nothing; refresh ignores it.
+  Not changed: the 73 MB download itself (Xtream has no paging); on a weak network it took 112 s and
+  was cut ("Connection closed while receiving data", then DNS failures = phone network dropped).
+  Tested: new sync tests (cancel taken back → done; cancel after last list → done; resync gap;
+  stopped run not counted), getParsed test; data suite 477 pass, 1 fail = `adult_test` "normal
+  screens" (fails the same without these changes: background home task outlives the test DB).
+  Admin tsc not run (no node_modules on this PC). **Untested on a device.**
 - 2026-11-24 — **stream4k round 4 (Pixel 8 logs 24 Nov):** movies now **play on a real device**
   (496510, 494502 — "playing after ~12 s"); the link came from `/media/file_<id>.mpg` after
   2–3 "nothing_to_play" create_link calls (~2.5 s each, ~7.7 s to link). Change: once the file

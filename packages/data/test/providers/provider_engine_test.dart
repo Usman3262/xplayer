@@ -115,6 +115,20 @@ void main() {
         ProviderHttp(client: MockClient(h), limits: limits, backoffBase: Duration.zero);
     final uri = Uri.parse('http://p.tv/player_api.php?username=u&password=secret');
 
+    test('getParsed: big lists are decoded and parsed off the UI thread; small ones inline; bad JSON = badResponse', () async {
+      final big = List.generate(30000, (i) => {'stream_id': '$i', 'name': 'M $i', 'category_id': '1'});
+      final h = make((r) async => http.Response(
+            switch (r.url.path) { '/big' => jsonEncode(big), '/bad' => '<html>${'x' * 300000}</html>', _ => '[{"stream_id":"7","name":"A"}]' },
+            200,
+          ));
+      final movies = await h.getParsed(uri.replace(path: '/big'), XtreamAdapter.parseVodStreams);
+      expect(movies, hasLength(30000));
+      expect(movies.last.name, 'M 29999');
+      expect((await h.getParsed(uri, XtreamAdapter.parseVodStreams)).single.id, '7');
+      await expectLater(h.getParsed(uri.replace(path: '/bad'), XtreamAdapter.parseVodStreams),
+          throwsA(isA<ProviderFailure>().having((f) => f.kind, 'kind', ProviderFailureKind.badResponse)));
+    });
+
     test('decodes JSON (small and isolate-sized)', () async {
       final big = List.generate(30000, (i) => {'stream_id': i, 'name': 'Ch $i'});
       final h = make((r) async => http.Response(

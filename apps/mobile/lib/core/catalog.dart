@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:data/data.dart';
+import 'package:design_system/design_system.dart' show AppCopy;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'backend.dart';
@@ -24,6 +27,7 @@ class CatalogService {
   static final _lastPhase = <String, SyncPhase>{};
   static final _halfShown = <String>{};
   static final _firstShown = <String>{};
+  static final _lastItems = <String, int>{};
   static Timer? _bumpTimer;
 
   /// Bumped when new catalog content / artwork is ready: screens reload.
@@ -103,8 +107,15 @@ class CatalogService {
           _lastPhase[e.key] = p.phase;
           _halfShown.remove(e.key);
           _firstShown.remove(e.key);
-          if (p.phase == SyncPhase.items || p.phase == SyncPhase.done) bumpSoon();
+          // Any end counts: a run "stopped" by the app going to the
+          // background had often saved its lists already — screens stayed
+          // empty until the app was restarted (user report, 4 Dec).
+          if (p.phase != SyncPhase.categories) bumpSoon();
         }
+        // Whole-list plans (a few big requests): reload after each one.
+        final before = _lastItems[e.key] ?? 0;
+        _lastItems[e.key] = p.items;
+        if (p.phase == SyncPhase.items && p.total <= 10 && p.items > before) bumpSoon();
         // First list saved (e.g. all movies): Home fills now, not at 50 %.
         if (p.phase == SyncPhase.items && p.done >= 1 && _firstShown.add(e.key)) bumpSoon();
         if (p.phase == SyncPhase.items && p.total > 0 && p.done * 2 >= p.total && _halfShown.add(e.key)) {
@@ -112,9 +123,36 @@ class CatalogService {
         }
       }
       // Posters / plots wait until no catalog sync is running.
-      _metadata?.paused = all.values.any((p) => p.running);
+      final running = all.values.any((p) => p.running);
+      _metadata?.paused = running;
+      _keepAwake(running);
     });
     return s;
+  }
+
+  /// Admin `cache.sync_in_background` (default on): a running sync carries
+  /// on when the app is minimized (Android: foreground "data sync" service
+  /// with a small notification). Off = old behaviour, stop on minimize.
+  static bool get _backgroundAllowed => RemoteConfigService.current.boolSetting('cache.sync_in_background', true);
+
+  /// Localized notification text (set by the app with the user's language).
+  static AppCopy Function() copy = () => AppCopy.ofLanguage(null);
+
+  static const _device = MethodChannel('app/device');
+  static bool _serviceOn = false;
+
+  static void _keepAwake(bool running) {
+    if (kIsWeb || !Platform.isAndroid) return;
+    final want = running && _backgroundAllowed;
+    if (want == _serviceOn) return;
+    _serviceOn = want;
+    final c = copy();
+    unawaited(_device
+        .invokeMethod<bool>(want ? 'syncServiceStart' : 'syncServiceStop', {
+          if (want) 'title': c.syncNotificationTitle,
+          if (want) 'text': c.syncNotificationText,
+        })
+        .catchError((Object _) => false));
   }
 
   /// Test hooks (in-memory database).
@@ -133,6 +171,13 @@ class CatalogService {
 
   /// Watches the panel list: a newly connected panel is synced at once.
   static void init() {
+    // Connection back (phone was offline): continue loading in the same
+    // screen — no need to reopen the app (user report 4 Dec).
+    NetworkWatch.online.addListener(() {
+      if (!NetworkWatch.online.value) return;
+      bumpSoon();
+      if (!_paused) unawaited(syncAll());
+    });
     final conns = PanelsService.manager.connections;
     _knownPanels = {for (final c in conns.value) c.id};
     conns.addListener(() {
@@ -177,12 +222,17 @@ class CatalogService {
 
   /// App to background: stop downloading; resumes later where it stopped.
   static void pause() {
-    _paused = true;
-    _syncer?.cancelAll(reason: 'app in background');
+    _paused = true; // no new runs while minimized
+    // A running sync carries on (foreground service keeps the app awake);
+    // admin can switch that off.
+    if (!_backgroundAllowed) _syncer?.cancelAll(reason: 'app in background');
   }
 
   static void resume() {
     _paused = false;
+    // A sync still running (e.g. a whole list downloading) carries on.
+    _syncer?.resume(reason: 'app in background');
+    NetworkWatch.checkNow();
     syncAll();
   }
 }

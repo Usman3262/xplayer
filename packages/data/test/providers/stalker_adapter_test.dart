@@ -252,6 +252,24 @@ void main() {
       expect(movies.items.single.posterUrl, 'http://portal.example/stalker_portal/screenshots/802.jpg');
     });
 
+    test('series inside VOD: Movies and Series share one page request (no second ask)', () async {
+      seriesSection = false;
+      final a = make();
+      await a.seriesCategories();
+      int pageCalls() => calls.where((u) => u.queryParameters['action'] == 'get_ordered_list' && u.queryParameters['category'] == '8').length;
+      await a.seriesPage('8', 1);
+      await a.moviesPage('8', 1);
+      expect(pageCalls(), 1);
+    });
+
+    test('portal WITH a series section: movie pages are not kept (unchanged behaviour)', () async {
+      final a = make();
+      await a.seriesCategories();
+      await a.moviesPage('8', 1);
+      await a.moviesPage('8', 1);
+      expect(calls.where((u) => u.queryParameters['action'] == 'get_ordered_list' && u.queryParameters['category'] == '8'), hasLength(2));
+    });
+
 
     test('login: handshake → profile → account; MAG headers + MAC cookie; MAC normalised', () async {
       final a = make();

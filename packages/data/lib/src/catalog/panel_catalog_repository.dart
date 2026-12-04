@@ -31,6 +31,7 @@ class PanelCatalogRepository implements CatalogRepository {
     this.adultOnly = false,
     this.includeAdult = false,
     this.metadataInLists = false,
+    this.emptyCategoryKeep = const Duration(hours: 24),
     DateTime Function()? clock,
   })  : _adapter = adapter,
         _layout = layout ?? (() => HomeLayout.empty),
@@ -83,7 +84,13 @@ class PanelCatalogRepository implements CatalogRepository {
         onMetadataArrived: onMetadataArrived,
         adultOnly: true,
         metadataInLists: metadataInLists,
+        emptyCategoryKeep: emptyCategoryKeep,
       );
+
+  /// Paged panels: a category found empty for a kind stays hidden (and is
+  /// not asked again) this long — app restarts included. Each start used to
+  /// ask all of them again (stream4k: ~70 requests in 15 s, 24 Nov).
+  final Duration emptyCategoryKeep;
 
   PanelCatalogRepository? _adultView;
   final Future<ProviderAdapter?> Function() _adapter;
@@ -264,8 +271,11 @@ class PanelCatalogRepository implements CatalogRepository {
   // ── Categories / browse ──────────────────────────────────────────────────
 
   @override
-  Future<List<CatalogCategory>> getCategories(MediaKind kind) async =>
-      [for (final c in await store.categories(panelId, _kind(kind), adult: _adult)) providerCategoryToDomain(c)];
+  Future<List<CatalogCategory>> getCategories(MediaKind kind) async {
+    final cats = await store.categories(panelId, _kind(kind), adult: _adult);
+    final empty = await store.emptyPagedCategories(panelId, _kind(kind), _clock().subtract(emptyCategoryKeep));
+    return [for (final c in cats) if (!empty.contains(c.id)) providerCategoryToDomain(c)];
+  }
 
   static CatalogKind _kind(MediaKind k) => switch (k) {
         MediaKind.movie => CatalogKind.movie,
@@ -332,6 +342,16 @@ class PanelCatalogRepository implements CatalogRepository {
         final sw = Stopwatch()..start();
         int n;
         if (a is PagedLists) {
+          // Page 1 read recently (this or an earlier app start) and empty:
+          // don't ask again until it is old.
+          final st = await store.syncInfo(panelId, PagedCategory.stateScope(scope));
+          if (st != null && _clock().difference(st.syncedAt) < emptyCategoryKeep) {
+            final info = await store.syncInfo(panelId, scope);
+            if (info != null && info.itemCount == 0) {
+              _emptyOnPanel.add(scope);
+              return false;
+            }
+          }
           // Page 1 only (14 titles); the rest as the user scrolls.
           n = await PagedCategory.fetch(store, panelId, a as PagedLists, _kind(kind), categoryId, 1, now: _clock());
           if (n == 0) _emptyOnPanel.add(scope);

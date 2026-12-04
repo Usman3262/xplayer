@@ -104,6 +104,7 @@ class _MobileRootAppState extends ConsumerState<MobileRootApp>
     // Global theme (AppThemeConfig): a new theme rebuilds the whole app.
     AppThemeConfig.revision.addListener(_onThemeChanged);
     WidgetsBinding.instance.addObserver(this);
+    CatalogService.copy = () => AppCopy.ofLanguage(ref.read(sessionProvider).language);
     _catalogSync.start();
     // Start the downloads controller with the app, not when a screen first
     // shows it: an interrupted download now continues after a restart
