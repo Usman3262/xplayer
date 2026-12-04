@@ -795,6 +795,27 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-04 — **Admin: light/dark theme, live pages, faster tab switching (user request).**
+  1. **Theme:** light theme tokens in `:root` (same design on `#f3f2f7` with white panels), dark
+     stays in `.dark`; `next-themes` (default dark, + light / system, saved per browser);
+     3-way switch in the top bar (`theme-toggle.tsx`), 220 ms View Transition cross-fade. White
+     hairline classes became the theme overlay colour `ov` (`ring-ov/[0.05]` etc).
+  2. **Live data:** migration `20261204000003` publishes 17 admin/config tables to Supabase
+     Realtime (not catalog, not user-owned tables: DELETE events aren't RLS-filtered).
+     `live-refresh.tsx` in the top bar subscribes and re-renders the page in place
+     (`router.refresh()`, debounced 0.7 s); a 20 s refresh while the tab is visible covers users
+     and devices; catch-up when the tab is shown again or goes back online. Badge: Live /
+     Updated / Connecting / Offline. Timings in `src/config/live.ts`.
+  3. **Speed:** measured from here: each Supabase call ≈0.2 s (DB time is a few ms; outliers
+     show ~16 s of DB time in total since the stats were reset), with random gateway spikes of 1.5–8 s. Tabs already opened now paint
+     instantly from the browser cache (`experimental.staleTimes.dynamic = 300`), then refresh.
+     First visit to a tab still needs one server round trip (skeleton shows at once). Next option
+     if needed: `"use cache: private"` page data so `<Link>` prefetches include the data.
+  **Tested:** migration pushed (17 tables published); live Realtime check with a temporary aal2
+  super admin: INSERT delivered in 0.7 s (first attempt right after the push got no event);
+  `tsc`, lint, build pass; `next start` + render check of `/` and `/users` as a temp admin (theme
+  switch + Live badge rendered). **Not checked in a real browser** (theme look, live badge
+  turning green, refresh feel).
 - 2026-12-04 — **Admin UI refresh, part of 12.1 (user's reference image + taste-skill motion rules).**
   Dark canvas `#050505`, near-black rounded cards (28px), violet primary `#9b5cf6`, lavender
   selected pill, yellow `--brand-gold`, plum card gradient, one violet→amber highlight gradient,

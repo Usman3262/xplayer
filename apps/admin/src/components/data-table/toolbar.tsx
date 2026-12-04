@@ -57,7 +57,7 @@ export function TableToolbar({ filters = [], searchPlaceholder = "Search" }: { f
           onChange={(e) => onSearch(e.target.value)}
           placeholder={searchPlaceholder}
           aria-label={searchPlaceholder}
-          className="bg-card placeholder:text-muted-foreground focus:ring-primary/50 h-11 w-full rounded-2xl pr-4 pl-11 text-sm ring-1 ring-white/[0.05] outline-none transition-shadow duration-(--m-out) focus:ring-2"
+          className="bg-card placeholder:text-muted-foreground focus:ring-primary/50 h-11 w-full rounded-2xl pr-4 pl-11 text-sm ring-1 ring-ov/[0.05] outline-none transition-shadow duration-(--m-out) focus:ring-2"
         />
       </div>
       {filters.map((f) => (
@@ -66,7 +66,7 @@ export function TableToolbar({ filters = [], searchPlaceholder = "Search" }: { f
           aria-label={f.label}
           value={params.get(f.key) ?? ""}
           onChange={(e) => push({ [f.key]: e.target.value || null })}
-          className="field bg-card h-11 rounded-2xl ring-1 ring-white/[0.05]"
+          className="field bg-card h-11 rounded-2xl ring-1 ring-ov/[0.05]"
         >
           <option value="">{f.label}: all</option>
           {f.options.map((o) => (

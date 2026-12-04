@@ -125,7 +125,7 @@ export function MaintenanceList({ rows, canWrite, now }: { rows: MaintenanceRow[
         {canWrite ? <NewMaintenanceDialog /> : null}
       </div>
       {rows.length === 0 ? (
-        <p className="text-muted-foreground rounded-3xl border border-dashed border-white/10 p-6 text-center text-sm">No maintenance planned.</p>
+        <p className="text-muted-foreground rounded-3xl border border-dashed border-ov/10 p-6 text-center text-sm">No maintenance planned.</p>
       ) : (
         <ul className="space-y-3">
           {rows.map((m) => {

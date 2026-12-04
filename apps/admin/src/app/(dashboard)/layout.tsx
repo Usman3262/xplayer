@@ -2,7 +2,9 @@ import { Bell } from "lucide-react";
 import { Suspense, type ReactNode } from "react";
 
 import { AppSidebar } from "@/components/layout/app-sidebar";
+import { LiveRefresh } from "@/components/layout/live-refresh";
 import { NavSearch } from "@/components/layout/nav-search";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserMenu } from "@/components/layout/user-menu";
 import { CardsSkeleton } from "@/components/states";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -32,9 +34,11 @@ async function Shell({ children }: { children: ReactNode }) {
           <SidebarTrigger className="md:hidden" />
           <NavSearch permissions={permissions} />
           <div className="ml-auto flex items-center gap-3">
+            <LiveRefresh />
+            <ThemeToggle />
             <Tooltip>
               <TooltipTrigger
-                className="bg-card text-muted-foreground hover:text-foreground relative flex size-12 items-center justify-center rounded-2xl ring-1 ring-white/[0.05] transition-colors duration-(--m-out) hover:duration-(--m-in)"
+                className="bg-card text-muted-foreground hover:text-foreground relative flex size-12 items-center justify-center rounded-2xl ring-1 ring-ov/[0.05] transition-colors duration-(--m-out) hover:duration-(--m-in)"
                 aria-label="Notifications (coming soon)"
               >
                 <Bell className="size-5" />

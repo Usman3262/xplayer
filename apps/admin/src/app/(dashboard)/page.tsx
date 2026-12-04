@@ -180,7 +180,7 @@ function FeaturesCard({ on, total, sections }: { on: number; total: number; sect
           className="relative flex size-36 items-center justify-center rounded-full"
           style={{ background: `conic-gradient(var(--primary) ${pct * 3.6}deg, color-mix(in oklab, var(--primary) 16%, transparent) 0deg)` }}
         >
-          <div className="flex size-[7.25rem] flex-col items-center justify-center rounded-full bg-[#140f1c]">
+          <div className="flex size-[7.25rem] flex-col items-center justify-center rounded-full bg-(--plum-solid)">
             <span className="text-3xl font-semibold tabular-nums">{pct}%</span>
             <span className="text-muted-foreground text-[11px]">
               {on} of {total}
@@ -235,7 +235,7 @@ function CatalogCard({ catalog }: { catalog: DashboardStats["catalog"] }) {
               <span className="text-muted-foreground">{r.label}</span>
               <span className="tabular-nums">{fmt.format(r.value)}</span>
             </div>
-            <div className="h-2 rounded-full bg-white/[0.05]">
+            <div className="h-2 rounded-full bg-ov/[0.05]">
               <div className={`h-2 rounded-full ${r.color}`} style={{ width: `${Math.max(3, (r.value / max) * 100)}%` }} />
             </div>
           </li>
@@ -259,7 +259,7 @@ function LiveCard({ stats }: { stats: DashboardStats }) {
       <p className="text-muted-foreground text-sm">Matches</p>
       <div className="mt-4 grid grid-cols-3 gap-2">
         {rows.map((r) => (
-          <div key={r.label} className="rounded-2xl bg-white/[0.04] p-3 text-center">
+          <div key={r.label} className="rounded-2xl bg-ov/[0.04] p-3 text-center">
             <p className={`text-2xl font-semibold tabular-nums ${r.tone}`}>{fmt.format(r.value)}</p>
             <p className="text-muted-foreground mt-0.5 text-[11px]">{r.label}</p>
           </div>
@@ -276,7 +276,7 @@ function LiveCard({ stats }: { stats: DashboardStats }) {
 
 function Row({ label, value }: { label: string; value: number }) {
   return (
-    <div className="flex items-center justify-between border-t border-white/[0.06] pt-3">
+    <div className="flex items-center justify-between border-t border-ov/[0.06] pt-3">
       <span className="text-muted-foreground">{label}</span>
       <span className="font-medium tabular-nums">{fmt.format(value)}</span>
     </div>

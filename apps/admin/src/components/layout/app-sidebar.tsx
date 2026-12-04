@@ -94,7 +94,7 @@ export function AppSidebar({ appName, permissions }: Props) {
                               tooltip={item.title}
                               render={<Link href={item.href} />}
                               className={cn(
-                                "text-muted-foreground h-11 rounded-2xl px-3 hover:bg-white/[0.04] hover:text-foreground [&_svg]:size-[18px]",
+                                "text-muted-foreground h-11 rounded-2xl px-3 hover:bg-ov/[0.04] hover:text-foreground [&_svg]:size-[18px]",
                                 "data-[active=true]:bg-lavender data-[active=true]:font-medium data-[active=true]:hover:bg-lavender data-[active=true]:text-(--brand-lavender-ink)",
                                 "group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:p-3!",
                               )}
@@ -111,7 +111,7 @@ export function AppSidebar({ appName, permissions }: Props) {
                             >
                               <Icon />
                               <span>{item.title}</span>
-                              <span className="text-muted-foreground/50 ml-auto rounded-full bg-white/[0.04] px-2 py-0.5 text-[10px] tracking-wide uppercase">
+                              <span className="text-muted-foreground/50 ml-auto rounded-full bg-ov/[0.04] px-2 py-0.5 text-[10px] tracking-wide uppercase">
                                 soon
                               </span>
                             </SidebarMenuButton>
@@ -134,7 +134,7 @@ export function AppSidebar({ appName, permissions }: Props) {
               tooltip="My account"
               isActive={pathname.startsWith("/account")}
               render={<Link href="/account" />}
-              className="text-muted-foreground data-[active=true]:bg-lavender data-[active=true]:text-(--brand-lavender-ink) h-11 rounded-2xl px-3 hover:bg-white/[0.04] hover:text-foreground [&_svg]:size-[18px] group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:p-3!"
+              className="text-muted-foreground data-[active=true]:bg-lavender data-[active=true]:text-(--brand-lavender-ink) h-11 rounded-2xl px-3 hover:bg-ov/[0.04] hover:text-foreground [&_svg]:size-[18px] group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:p-3!"
             >
               <UserCog />
               <span>My account</span>
@@ -144,7 +144,7 @@ export function AppSidebar({ appName, permissions }: Props) {
             <SidebarMenuButton
               tooltip="Sign out"
               onClick={() => void signOut()}
-              className="text-muted-foreground h-11 rounded-2xl px-3 hover:bg-white/[0.04] hover:text-foreground [&_svg]:size-[18px] group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:p-3!"
+              className="text-muted-foreground h-11 rounded-2xl px-3 hover:bg-ov/[0.04] hover:text-foreground [&_svg]:size-[18px] group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:p-3!"
             >
               <LogOut />
               <span>Sign out</span>

@@ -42,9 +42,9 @@ export function OverridesPanel({ rows, flags, canWrite }: { rows: OverrideRow[];
         {canWrite ? <AddOverrideDialog flags={flags} /> : null}
       </div>
       {rows.length === 0 ? (
-        <p className="text-muted-foreground rounded-3xl border border-dashed border-white/10 p-5 text-center text-sm">No exceptions.</p>
+        <p className="text-muted-foreground rounded-3xl border border-dashed border-ov/10 p-5 text-center text-sm">No exceptions.</p>
       ) : (
-        <ul className="divide-y divide-white/[0.05]">
+        <ul className="divide-y divide-ov/[0.05]">
           {rows.map((o) => (
             <li key={o.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
               <span className="font-medium">{name(o.flag_key)}</span>

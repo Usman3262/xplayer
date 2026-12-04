@@ -165,7 +165,7 @@ async function SportsContent({ searchParams }: { searchParams: Promise<SearchPar
         {(comps.data ?? []).length === 0 ? (
           <p className="text-muted-foreground text-sm">Competitions appear here when you add a match with one.</p>
         ) : (
-          <ul className="divide-y divide-white/[0.05]">
+          <ul className="divide-y divide-ov/[0.05]">
             {(comps.data ?? []).map((c) => (
               <li key={c.id} className="flex items-center gap-4 py-3 text-sm">
                 <span className="flex-1 font-medium">{c.name}</span>

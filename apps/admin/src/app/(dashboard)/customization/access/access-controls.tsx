@@ -93,7 +93,7 @@ export function SignInPolicyForm({ initial, canWrite }: { initial: Policy; canWr
             }
             className={cn(
               "rounded-3xl p-4 text-left transition-colors duration-(--m-out) ease-(--ease) disabled:opacity-60",
-              p.mode === m.key ? "bg-lavender text-(--brand-lavender-ink)" : "bg-secondary hover:bg-white/[0.07]",
+              p.mode === m.key ? "bg-lavender text-(--brand-lavender-ink)" : "bg-secondary hover:bg-ov/[0.07]",
             )}
           >
             <p className="font-medium">{m.title}</p>

@@ -6,6 +6,7 @@
 
 @theme inline {
   --color-background: var(--background);
+  --color-ov: var(--ov);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
@@ -48,39 +49,57 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Light theme: the same design on a soft lavender-grey canvas with white panels. */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.875rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --background: #f3f2f7;
+  --foreground: #16131c;
+  --card: #ffffff;
+  --card-foreground: #16131c;
+  --popover: #ffffff;
+  --popover-foreground: #16131c;
+  --primary: #8b4cf0;
+  --primary-foreground: #ffffff;
+  --secondary: #efedf4;
+  --secondary-foreground: #16131c;
+  --muted: #eceaf1;
+  --muted-foreground: #6c6777;
+  --accent: #f1eafd;
+  --accent-foreground: #16131c;
+  --destructive: #e5405e;
+  --border: #e4e1ea;
+  --input: #e4e1ea;
+  --ring: #8b4cf0;
+  --chart-1: #8b4cf0;
+  --chart-2: #e3a812;
+  --chart-3: #b48cf5;
+  --chart-4: #d8cbec;
+  --chart-5: #f0567f;
+  --radius: 1.125rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #4a4555;
+  --sidebar-primary: #8b4cf0;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f1eff5;
+  --sidebar-accent-foreground: #16131c;
+  --sidebar-border: #ebe8f0;
+  --sidebar-ring: #8b4cf0;
+  /* Brand extras */
+  --brand-gold: #e3a812;
+  --brand-lavender: #e4d4ff;
+  --brand-lavender-ink: #170d26;
+  --brand-gradient: linear-gradient(30deg, #9b5cf6 0%, #c47cd8 52%, #f3c14b 100%);
+  --panel-plum: linear-gradient(180deg, #f4edff 0%, #fbf9ff 100%);
+  --plum-solid: #f8f4ff;
+  /* Hairlines and soft fills: black in light, white in dark. */
+  --ov: #000000;
+  --panel-edge: rgb(0 0 0 / 0.06);
+  /* Motion (taste-skill tokens): hover in / out, press, panel, entrance. Both themes. */
+  --m-in: 150ms;
+  --m-out: 120ms;
+  --m-press: 90ms;
+  --m-panel: 200ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* XPlayer admin — dark theme after the user's reference (Dec 2026): a black
@@ -127,13 +146,9 @@
   --brand-gradient: linear-gradient(30deg, #9b5cf6 0%, #c47cd8 52%, #f3c14b 100%);
   /* Dark plum panel (feature cards). */
   --panel-plum: linear-gradient(180deg, #1c1428 0%, #130e1b 100%);
-  /* Motion (taste-skill tokens): hover in / out, press, panel, entrance. */
-  --m-in: 150ms;
-  --m-out: 120ms;
-  --m-press: 90ms;
-  --m-panel: 200ms;
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --plum-solid: #150f1d;
+  --ov: #ffffff;
+  --panel-edge: rgb(255 255 255 / 0.05);
 }
 
 @layer base {
@@ -169,7 +184,7 @@
   .panel {
     background-color: var(--card);
     border-radius: 28px;
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+    box-shadow: inset 0 0 0 1px var(--panel-edge);
   }
   /* Native <select> styled like the rounded inputs (same height, fill, focus ring). */
   .field {
@@ -235,17 +250,24 @@
   }
 }
 
-/* Quiet scrollbars on the black canvas. */
-.dark ::-webkit-scrollbar {
+/* Quiet scrollbars (both themes). */
+::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
-.dark ::-webkit-scrollbar-thumb {
-  background: #232326;
+::-webkit-scrollbar-thumb {
+  background: var(--input);
   border-radius: 999px;
   border: 3px solid transparent;
   background-clip: padding-box;
 }
-.dark ::-webkit-scrollbar-track {
+::-webkit-scrollbar-track {
   background: transparent;
+}
+
+/* Theme switch: one short cross-fade (View Transitions), nothing else animates. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+  animation-timing-function: var(--ease);
 }

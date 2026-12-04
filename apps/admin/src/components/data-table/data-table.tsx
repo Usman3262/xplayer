@@ -80,7 +80,7 @@ export function DataTable<T>({
         </TableBody>
       </Table>
 
-      <div className="flex items-center justify-between gap-4 border-t border-white/[0.05] px-5 py-3 text-sm">
+      <div className="flex items-center justify-between gap-4 border-t border-ov/[0.05] px-5 py-3 text-sm">
         <span className="text-muted-foreground">
           {rows.length ? `${from}–${to}` : "0"}
           {total !== undefined ? ` of ${total}` : ""}

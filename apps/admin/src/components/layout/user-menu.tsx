@@ -22,7 +22,7 @@ export function UserMenu({ email, roleSummary }: { email: string; roleSummary: s
   const initials = (name[0] ?? "?").toUpperCase();
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="group flex items-center gap-3 rounded-2xl py-1.5 pr-1.5 pl-3 transition-colors duration-(--m-out) outline-none hover:bg-white/[0.04] hover:duration-(--m-in)">
+      <DropdownMenuTrigger className="group flex items-center gap-3 rounded-2xl py-1.5 pr-1.5 pl-3 transition-colors duration-(--m-out) outline-none hover:bg-ov/[0.04] hover:duration-(--m-in)">
         <span className="hidden flex-col items-end leading-tight sm:flex">
           <span className="max-w-40 truncate text-sm font-medium">{name}</span>
           <span className="text-muted-foreground text-xs">{roleSummary}</span>

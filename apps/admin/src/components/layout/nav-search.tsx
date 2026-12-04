@@ -32,7 +32,7 @@ export function NavSearch({ permissions }: { permissions: string[] }) {
         list={listId}
         placeholder="Search"
         aria-label="Search admin pages"
-        className="bg-card placeholder:text-muted-foreground focus:ring-primary/50 h-12 w-full rounded-2xl pr-5 pl-13 text-sm ring-1 ring-white/[0.05] transition-shadow duration-(--m-in) outline-none focus:ring-2"
+        className="bg-card placeholder:text-muted-foreground focus:ring-primary/50 h-12 w-full rounded-2xl pr-5 pl-13 text-sm ring-1 ring-ov/[0.05] transition-shadow duration-(--m-in) outline-none focus:ring-2"
       />
       <datalist id={listId}>
         {pages.map((p) => (

@@ -57,7 +57,7 @@ export function ImageUpload({
   }
 
   return (
-    <div className={cn("bg-secondary/50 relative overflow-hidden rounded-3xl border border-dashed border-white/10", aspect)}>
+    <div className={cn("bg-secondary/50 relative overflow-hidden rounded-3xl border border-dashed border-ov/10", aspect)}>
       {value ? (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element -- admin preview of a Storage URL */}

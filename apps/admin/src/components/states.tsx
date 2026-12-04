@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 /** Nothing to show yet (never a blank screen). */
 export function EmptyState({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-[28px] border border-dashed border-white/10 p-10 text-center">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-[28px] border border-dashed border-ov/10 p-10 text-center">
       <span className="bg-secondary text-muted-foreground flex size-11 items-center justify-center rounded-full">
         <Inbox className="size-5" />
       </span>
