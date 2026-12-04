@@ -749,9 +749,7 @@ class StalkerAdapter implements ProviderAdapter, PagedLists, CatchupSource {
     final out = <EpgEntry>[];
     var pages = 1;
     for (var p = 1; p <= pages && p <= _maxGuidePages; p++) {
-      final js = jsonMap(await _call(
-          {'type': 'itv', 'action': 'get_simple_data_table', 'ch_id': channel.id, 'date': date, 'p': '$p'},
-          priority: true));
+      final js = await _guidePage(channel.id, date, p);
       final items = jsonMapList(js['data']);
       final parsed = parseDataTable(items, now: DateTime.now());
       if (parsed.isEmpty && p == 1 && !_emptyGuideLogged) {
@@ -773,6 +771,27 @@ class StalkerAdapter implements ProviderAdapter, PagedLists, CatchupSource {
   }
 
   static const _maxGuidePages = 8;
+
+  /// Which module answers the day guide: Ministra's is `epg` (stream4k:
+  /// `itv` answers `false`, device check 4 Dec); `itv` kept as the fallback.
+  /// Learned once per session.
+  String? _guideType;
+
+  Future<Map<String, dynamic>> _guidePage(String channelId, String date, int page) async {
+    for (final type in [?_guideType, if (_guideType == null) ...['epg', 'itv']]) {
+      final raw = await _call(
+          {'type': type, 'action': 'get_simple_data_table', 'ch_id': channelId, 'date': date, 'p': '$page'},
+          priority: true);
+      if (raw is Map) {
+        if (_guideType == null) {
+          _guideType = type;
+          Diag.panel('stalker day guide comes from the "$type" module on this portal');
+        }
+        return jsonMap(raw);
+      }
+    }
+    return const {};
+  }
 
   /// Ministra keeps `tv_archive_duration` in HOURS (72 = 3 days; it showed
   /// as "keeps 72 days", device log 4 Dec). Xtream's is in days.
