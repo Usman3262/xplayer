@@ -29,7 +29,8 @@ class DeviceCheckin {
     unawaited(run());
   }
 
-  static Future<void> run({bool signedIn = false}) async {
+  /// [force]: skip the 6 h spacing (8.7 live message: "your devices changed").
+  static Future<void> run({bool signedIn = false, bool force = false}) async {
     final client = Backend.client;
     final id = RemoteLogs.deviceId;
     if (client == null || id == null || !AccountService.signedIn) return;
@@ -37,7 +38,7 @@ class DeviceCheckin {
       final prefs = await SharedPreferences.getInstance();
       final last = prefs.getInt(_lastKey) ?? 0;
       final now = DateTime.now().millisecondsSinceEpoch;
-      if (!signedIn && now - last < every.inMilliseconds) return;
+      if (!signedIn && !force && now - last < every.inMilliseconds) return;
       final caps = DeviceCapabilitiesStore.instance.current;
       final r = await client.rpc('device_checkin', params: {
         'p_device': {

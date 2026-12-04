@@ -21,6 +21,7 @@ export const LIVE = {
     "sports_matches",
     "sports_competitions",
     "admin_user_roles",
+    "push_campaigns",
   ],
   /** Changes arriving together cause one refresh. */
   debounceMs: 700,

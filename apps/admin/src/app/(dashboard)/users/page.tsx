@@ -29,6 +29,7 @@ type Row = {
   last_seen_at: string | null;
   library_titles: number | null;
   watching: number | null;
+  profile_count: number | null;
 };
 
 const STATUSES = ["active", "suspended", "banned"] as const;
@@ -107,7 +108,7 @@ async function UsersContent({ searchParams }: { searchParams: Promise<SearchPara
       className: "w-36 whitespace-nowrap",
       cell: (r) => (
         <span className="text-muted-foreground text-sm tabular-nums">
-          {r.library_titles ?? 0} saved · {r.watching ?? 0} watching
+          {r.library_titles ?? 0} saved · {r.watching ?? 0} watching{r.profile_count ? ` · ${r.profile_count} profile${r.profile_count === 1 ? "" : "s"}` : ""}
         </span>
       ),
     },

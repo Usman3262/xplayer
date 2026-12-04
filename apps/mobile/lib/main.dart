@@ -28,6 +28,8 @@ import 'core/adult.dart';
 import 'core/catalog.dart';
 import 'core/remote_logs.dart';
 import 'core/panels.dart';
+import 'core/fcm_push.dart';
+import 'core/live_updates.dart';
 import 'core/remote_config.dart';
 import 'core/screen_record_protect.dart';
 import 'core/session_controller.dart';
@@ -75,6 +77,7 @@ Future<void> main() async {
   LibraryCloud.init(); // signed-in library ↔ account (Phase 8)
   DeviceCheckin.init(); // signed-in device ↔ account (8.3)
   await RemoteConfigService.init(appVersion: packageInfo.version);
+  LiveUpdates.init(); // 8.7: config + own account changes arrive within seconds
   await PanelsService.init();
   runApp(const ProviderScope(child: MobileRootApp()));
 }
@@ -136,6 +139,7 @@ class _MobileRootAppState extends ConsumerState<MobileRootApp>
       container: ProviderScope.containerOf(context),
       router: ref.read(routerProvider),
     );
+    unawaited(FcmPush.init()); // 8.8 Firebase push (no-op without FIREBASE_* in env)
   }
 
   @override
@@ -171,10 +175,12 @@ class _MobileRootAppState extends ConsumerState<MobileRootApp>
       AdultService.hide(); // 18+ needs the PIN again after leaving the app
       unawaited(RemoteLogs.flush());
       _pausedAt ??= DateTime.now();
+      LiveUpdates.pause();
       if (!demo) ref.read(appDownloadsProvider.notifier).appPaused();
     }
     if (state == AppLifecycleState.resumed) {
       CatalogService.resume();
+      LiveUpdates.resume();
       LibraryCloud.syncSoon(const Duration(seconds: 3));
       unawaited(DeviceCheckin.run());
       if (!demo) ref.read(appDownloadsProvider.notifier).appResumed();

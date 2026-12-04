@@ -96,4 +96,48 @@ void main() {
     await sync.sync(panel, user);
     expect(account.rows['1']!['my_list'], isFalse);
   });
+
+  group('profiles (8.4)', () {
+    test('main profile keeps the original keys; other profiles are separate', () async {
+      final kids = LibraryStore(prefs, scope: 'kid-1');
+      await store.toggleMyList('1');
+      await kids.toggleMyList('2');
+      expect(prefs.getStringList('app_my_list'), ['1']); // unchanged for existing phones
+      expect(store.myListIds, ['1']);
+      expect(kids.myListIds, ['2']);
+    });
+
+    test('sync sends the profile and keeps its own checkpoint', () async {
+      final params = <Map<String, dynamic>>[];
+      final kids = LibraryStore(prefs, scope: 'kid-1');
+      await kids.remember(const MediaItem(id: '7', title: 'Bluey', kind: MediaKind.series));
+      final s = LibrarySync(
+        store: kids,
+        prefs: prefs,
+        rpc: (fn, p) {
+          params.add(p);
+          return account.rpc(fn, p);
+        },
+      );
+      final r = await s.sync(panel, user, profile: 'kid-1');
+      expect(r.pushed, 1);
+      expect(params.every((p) => p['p_profile'] == 'kid-1'), isTrue);
+      expect(prefs.getString('xp.lib_pushed.$user.$panel.kid-1'), isNotNull);
+      expect(prefs.getString('xp.lib_pushed.$user.$panel'), isNull); // main untouched
+    });
+
+    test('main profile calls stay as before (no p_profile)', () async {
+      final params = <Map<String, dynamic>>[];
+      final s = LibrarySync(
+        store: store,
+        prefs: prefs,
+        rpc: (fn, p) {
+          params.add(p);
+          return account.rpc(fn, p);
+        },
+      );
+      await s.sync(panel, user);
+      expect(params.any((p) => p.containsKey('p_profile')), isFalse);
+    });
+  });
 }

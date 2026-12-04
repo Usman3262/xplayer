@@ -299,7 +299,7 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  copy.devicesLimitHint(user?.deviceLimit ?? 5),
+                  session.isLoggedIn ? copy.devicesLimitHint(user?.deviceLimit ?? 5) : copy.devicesCloudHint,
                   style: TextStyle(
                     color: AppColors.textSecondary,
                     height: 1.4,

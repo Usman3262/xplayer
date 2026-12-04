@@ -182,7 +182,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       final pin = await askKidsPin(context, copy);
       if (pin == null || !mounted) return;
       try {
-        await ref.read(authRepositoryProvider).verifyParentalPin(pin);
+        await ref.read(sessionProvider.notifier).verifyParentalPin(pin);
       } catch (e) {
         if (mounted) AppAlerts.toastFailure(context, title: copy.profileLock, message: kidsPinErrorText(e, copy));
         return;

@@ -804,6 +804,21 @@ class AppCopy {
     '$count من $max ملفات نشطة',
     '$max میں سے $count پروفائلز فعال',
   );
+  String profileLimitReached(int max) => _t(
+    'You can have up to $max profiles.',
+    'يمكنك إنشاء $max ملفات كحد أقصى.',
+    'آپ زیادہ سے زیادہ $max پروفائلز بنا سکتے ہیں۔',
+  );
+  String get profileNameInvalid => _t(
+    'Enter a profile name (up to 30 characters).',
+    'أدخل اسم الملف (حتى 30 حرفًا).',
+    'پروفائل کا نام لکھیں (زیادہ سے زیادہ 30 حروف)۔',
+  );
+  String get profileMainCannotDelete => _t(
+    'The main profile can\'t be deleted.',
+    'لا يمكن حذف الملف الرئيسي.',
+    'مرکزی پروفائل ڈیلیٹ نہیں ہو سکتا۔',
+  );
   String get manageProfiles =>
       _t('Manage Profiles', 'إدارة الملفات', 'پروفائلز کا انتظام');
   String get profileActive => _t('Active', 'نشط', 'فعال');
@@ -820,6 +835,11 @@ class AppCopy {
     '$used of $limit · $sessions sessions',
     '$used/$limit أجهزة · $sessions جلسات',
     '$used/$limit آلات · $sessions سیشنز',
+  );
+  String get devicesCloudHint => _t(
+    'Phones and TVs signed in to your ${AppBrand.name} account. Signing one out keeps its panels.',
+    'الهواتف والتلفزيونات المسجّلة في حساب ${AppBrand.name}. تسجيل خروج جهاز يُبقي لوحاته.',
+    'Phones and TVs signed in to your ${AppBrand.name} account. Signing one out keeps its panels.',
   );
   String get devicesBadge => _t('DEVICES', 'الأجهزة', 'آلات');
   String devicesCount(int n) => _t('$n devices', '$n جهاز', '$n آلات');
@@ -2942,6 +2962,22 @@ class AppCopy {
   String get accountNotSignedIn => _t('Not signed in', 'غير مسجّل الدخول', 'Not signed in');
   String get signOutConfirm => _t('Sign out of your account? Your panels stay on this device.', 'تسجيل الخروج من حسابك؟ لوحاتك تبقى على هذا الجهاز.', 'Sign out of your account? Your panels stay on this device.');
   String get accountRequiredBody => _t('Sign in to your ${AppBrand.name} account to continue.', 'سجّل الدخول إلى حساب ${AppBrand.name} للمتابعة.', 'Sign in to your ${AppBrand.name} account to continue.');
+
+  // ── Account: data export + deletion (8.5) ──
+  String get accountExportTitle => _t('Download my data', 'تنزيل بياناتي', 'Download my data');
+  String get accountExportSubtitle => _t('Profiles, lists, history and devices as a file', 'الملفات الشخصية والقوائم والسجل والأجهزة في ملف', 'Profiles, lists, history and devices as a file');
+  String get accountExportFailed => _t("Couldn't prepare your data. Try again.", 'تعذّر تجهيز بياناتك. حاول مجددًا.', "Couldn't prepare your data. Try again.");
+  String get accountDeleteTitle => _t('Delete account', 'حذف الحساب', 'Delete account');
+  String get accountDeleteSubtitle => _t('Removes your account and everything saved in it', 'يحذف حسابك وكل ما حُفظ فيه', 'Removes your account and everything saved in it');
+  String get accountDeleteBody => _t(
+      'This deletes your ${AppBrand.name} account, its profiles, lists, watch history and devices. It cannot be undone. Your panels stay on this device. Enter your password to confirm.',
+      'سيؤدي هذا إلى حذف حساب ${AppBrand.name} وملفاته الشخصية وقوائمه وسجل المشاهدة والأجهزة. لا يمكن التراجع. لوحاتك تبقى على هذا الجهاز. أدخل كلمة المرور للتأكيد.',
+      'This deletes your ${AppBrand.name} account, its profiles, lists, watch history and devices. It cannot be undone. Your panels stay on this device. Enter your password to confirm.');
+  String get accountDeleteConfirm => _t('Delete for good', 'حذف نهائي', 'Delete for good');
+  String get accountDeleted => _t('Your account was deleted.', 'تم حذف حسابك.', 'Your account was deleted.');
+  String get accountDeleteWrongPassword => _t('Wrong password.', 'كلمة المرور غير صحيحة.', 'Wrong password.');
+  String get accountDeleteAdmin => _t('Admin accounts are removed from the admin panel.', 'تُحذف حسابات المشرفين من لوحة الإدارة.', 'Admin accounts are removed from the admin panel.');
+  String get accountPasswordLabel => _t('Password', 'كلمة المرور', 'Password');
 
   // ── Adult (18+) section, PIN protected ──
   // ── Catalog progress bar (bottom) ──

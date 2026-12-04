@@ -53,6 +53,7 @@ import '../features/notifications/inbox_screen.dart';
 import '../features/settings/notifications_screen.dart';
 import '../features/settings/parental_controls_screen.dart';
 import '../features/settings/playback_prefs_screen.dart';
+import '../features/settings/change_password_screen.dart';
 import '../features/settings/security_screen.dart';
 import '../features/settings/sessions_screen.dart';
 import '../features/settings/settings_screen.dart';
@@ -137,8 +138,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
       if (AccountService.signedIn && (loc == '/auth/login' || loc == '/auth/register')) return '/home';
 
-      if (!session.isLoggedIn) {
-        // Guest: everything except the profile picker (old account feature).
+      // App account (8.4): its profiles once loaded. One profile is used without
+      // asking; with several the picker shows until one is chosen.
+      final cloudProfiles = !session.isLoggedIn && AccountService.signedIn && session.profiles.isNotEmpty;
+      if (!session.isLoggedIn && !cloudProfiles) {
+        // Guest: everything except the profile picker.
         if (isProfiles || isOnboarding) return '/home';
         return null;
       }
@@ -146,6 +150,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (!session.profileSelected) {
         return isProfiles ? null : '/profiles';
       }
+      if (cloudProfiles) return isOnboarding ? '/home' : null;
 
       if (isAuth || isOnboarding) return '/home';
       return null;
@@ -328,6 +333,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/settings/security',
         builder: (_, _) => const SecurityScreen(),
+      ),
+      GoRoute(
+        path: '/settings/security/password',
+        builder: (_, _) => const ChangePasswordScreen(),
       ),
       GoRoute(
         path: '/settings/security/mfa',

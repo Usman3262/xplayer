@@ -27,6 +27,7 @@ export type Policy = {
   allow_registration: boolean;
   guest_enabled: boolean;
   max_connections: number;
+  max_profiles: number;
   connect_timeout_s: number;
 };
 
@@ -129,6 +130,18 @@ export function SignInPolicyForm({ initial, canWrite }: { initial: Policy; canWr
             value={p.max_connections}
             disabled={!canWrite}
             onChange={(e) => setP({ ...p, max_connections: Number(e.target.value) })}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="max-profiles">Profiles per account</Label>
+          <Input
+            id="max-profiles"
+            type="number"
+            min={1}
+            max={10}
+            value={p.max_profiles}
+            disabled={!canWrite}
+            onChange={(e) => setP({ ...p, max_profiles: Number(e.target.value) })}
           />
         </div>
         <div className="space-y-2">

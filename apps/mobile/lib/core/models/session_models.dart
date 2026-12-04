@@ -82,11 +82,15 @@ class ViewingProfile {
     this.isKids = false,
     this.hasPin = false,
     this.isActive = false,
+    this.isMain = false,
   });
 
   final String id;
   final String name;
   final String initials;
+  /// The account's main profile (app account, 8.4): can't be deleted; its
+  /// library is the account's original one (library key '').
+  final bool isMain;
   /// Built-in avatar token (`app:avatar/<key>`), null = initials.
   final String? avatar;
   final bool isKids;
@@ -109,6 +113,7 @@ class ViewingProfile {
       isKids: isKids ?? this.isKids,
       hasPin: hasPin ?? this.hasPin,
       isActive: isActive ?? this.isActive,
+      isMain: isMain,
     );
   }
 }

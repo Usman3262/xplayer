@@ -8,7 +8,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'account.dart';
+import 'backend.dart';
+import 'cloud_devices.dart';
+import 'cloud_profiles.dart';
+import 'live_updates.dart';
 import 'models/session_models.dart';
+import 'profile_scope.dart';
+import 'remote_config.dart';
+import 'remote_logs.dart';
 
 class SessionState {
   const SessionState({
@@ -129,6 +137,151 @@ class ParentalPinRequired implements Exception {
 class SessionController extends StateNotifier<SessionState> {
   SessionController(this._auth, this._media) : super(const SessionState()) {
     _bootstrap();
+    AccountService.user.addListener(_onAccountChanged);
+    LiveUpdates.profilesChanged.addListener(_onLiveProfiles);
+    LiveUpdates.devicesChanged.addListener(_onLiveDevices);
+  }
+
+  // ── App account profiles (Supabase, 8.4) ────────────────────────────────
+  // The old-server login (isLoggedIn) keeps its own path; a Supabase account
+  // uses CloudProfiles. Guests have no profiles.
+  CloudProfiles? _cloudInst;
+  CloudDevices? _cloudDevicesInst;
+
+  /// Devices + security of the app account (8.6); null with the old login or as a guest.
+  CloudDevices? get _cloudDevices {
+    if (_cloud == null) return null;
+    return _cloudDevicesInst ??= CloudDevices(Backend.client!);
+  }
+
+  Future<List<RegisteredDevice>> _mapCloudDevices(CloudDevices c) async {
+    final thisId = RemoteLogs.deviceId;
+    final rows = await c.list();
+    return [
+      for (final d in rows)
+        RegisteredDevice(
+          id: d.id,
+          name: d.label,
+          platform: _prettyPlatform(d.platform),
+          lastActive: _prettyTime(d.lastSeenAt) ?? 'Unknown',
+          joinedAt: _prettyTime(d.firstSeenAt),
+          isThisDevice: d.id == thisId,
+          rawPlatform: d.platform,
+        ),
+    ];
+  }
+  CloudProfiles? get _cloud {
+    if (state.isLoggedIn || !AccountService.signedIn) return null;
+    final c = Backend.client;
+    return c == null ? null : (_cloudInst ??= CloudProfiles(c));
+  }
+
+  static const _kCloudProfiles = 'app_cloud_profiles';
+  String? _accountId;
+
+  void _onAccountChanged() {
+    if (!state.bootstrapped || state.isLoggedIn) return;
+    final id = AccountService.user.value?.id;
+    if (id == _accountId) return;
+    _accountId = id;
+    unawaited(id == null ? _clearCloudProfiles() : _loadCloudProfiles(id));
+  }
+
+  /// 8.7: profiles / Kids PIN changed on another device → reload (app account only).
+  void _onLiveProfiles() {
+    if (_cloud == null) return;
+    unawaited(refreshProfiles().catchError((_) {}));
+    unawaited(refreshParentalPin().catchError((_) {}));
+  }
+
+  /// 8.7: devices changed → refresh the list if it was loaded (Devices screen).
+  void _onLiveDevices() {
+    if (_cloudDevices == null || state.devices.isEmpty) return;
+    unawaited(refreshDevicesAndSessions().catchError((_) {}));
+  }
+
+  /// Cached list first (offline start, instant), then the account's list.
+  Future<void> _loadCloudProfiles(String accountId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('$_kCloudProfiles.$accountId');
+    if (raw != null) {
+      try {
+        final list = [
+          for (final j in jsonDecode(raw) as List) CloudProfiles.fromJson(Map<String, dynamic>.from(j as Map)),
+        ];
+        if (list.isNotEmpty) await _applyCloudProfiles(list);
+      } catch (_) {}
+    }
+    try {
+      await refreshProfiles();
+    } catch (_) {
+      // Offline: keep the cached list.
+    }
+    unawaited(refreshParentalPin());
+  }
+
+  Future<void> _clearCloudProfiles() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kProfile, false);
+    await prefs.remove(_kActiveProfile);
+    ProfileScope.set('');
+    state = state.copyWith(profiles: const [], profileSelected: false, clearActiveProfile: true, parentalPinEnabled: false);
+  }
+
+  /// One profile → it is used without asking; several → the picker shows
+  /// until one is chosen (then it is remembered on this phone).
+  Future<void> _applyCloudProfiles(List<ViewingProfile> list) async {
+    final prefs = await SharedPreferences.getInstance();
+    var active = prefs.getString(_kActiveProfile);
+    var selected = prefs.getBool(_kProfile) ?? false;
+    if (active != null && list.every((p) => p.id != active)) {
+      active = null;
+      selected = false;
+    }
+    if (list.length == 1) {
+      active = list.first.id;
+      selected = true;
+    }
+    if (selected && active != null) {
+      await prefs.setBool(_kProfile, true);
+      await prefs.setString(_kActiveProfile, active);
+    }
+    final current = list.where((p) => p.id == active).firstOrNull;
+    ProfileScope.set(current == null || current.isMain ? '' : current.id);
+    state = state.copyWith(
+      profiles: [for (final p in list) p.copyWith(isActive: p.id == active)],
+      activeProfileId: active,
+      profileSelected: selected && active != null,
+    );
+  }
+
+  /// Exception text the profile screens show (they use AppAlerts.clean).
+  Exception _cloudError(ApiException e) {
+    final copy = AppCopy.ofLanguage(state.language);
+    return switch (e.code) {
+      'PROFILE_LIMIT' => Exception(copy.profileLimitReached((e.data?['max'] as int?) ?? RemoteConfigService.current.intSetting('account.max_profiles', 5))),
+      'NAME_INVALID' => Exception(copy.profileNameInvalid),
+      'MAIN_PROFILE' => Exception(copy.profileMainCannotDelete),
+      'PIN_REQUIRED' => const ParentalPinRequired(),
+      _ => e,
+    };
+  }
+
+  Future<void> _cloudCall(Future<void> Function(CloudProfiles c) f, {bool reload = true}) async {
+    final c = _cloud!;
+    try {
+      await f(c);
+    } on ApiException catch (e) {
+      throw _cloudError(e);
+    }
+    if (reload) await refreshProfiles();
+  }
+
+  /// Kids PIN check for the edit screen (unlocking a profile).
+  Future<void> verifyParentalPin(String pin) async {
+    final c = _cloud;
+    if (c != null) return c.verifyPin(pin.trim());
+    await _auth.verifyParentalPin(pin.trim());
   }
 
   final AppAuthRepository _auth;
@@ -227,6 +380,7 @@ class SessionController extends StateNotifier<SessionState> {
       language: language,
       clearUser: true,
     );
+    _onAccountChanged();
   }
 
   Future<void> _applyAuthenticated(
@@ -446,6 +600,16 @@ class SessionController extends StateNotifier<SessionState> {
   }
 
   Future<void> revokeAllDevices({bool keepCurrentDevice = true}) async {
+    final cloud = _cloudDevices;
+    if (cloud != null) {
+      await cloud.revokeOthers(RemoteLogs.deviceId ?? '');
+      if (!keepCurrentDevice) {
+        await AccountService.signOut();
+        return;
+      }
+      state = state.copyWith(devices: await _mapCloudDevices(cloud));
+      return;
+    }
     final devices = state.devices;
     final hasPriority = devices.any((d) => d.isPriority);
     final iAmPriority = devices.any((d) => d.isThisDevice && d.isPriority);
@@ -577,6 +741,8 @@ class SessionController extends StateNotifier<SessionState> {
     required String currentPassword,
     required String newPassword,
   }) async {
+    final cloud = _cloudDevices;
+    if (cloud != null) return cloud.changePassword(currentPassword, newPassword);
     try {
       await _auth.changePassword(
         currentPassword: currentPassword,
@@ -662,6 +828,11 @@ class SessionController extends StateNotifier<SessionState> {
   }
 
   Future<void> refreshDevicesAndSessions() async {
+    final cloud = _cloudDevices;
+    if (cloud != null) {
+      state = state.copyWith(devices: await _mapCloudDevices(cloud), sessions: const []);
+      return;
+    }
     try {
       final devices = await _mapDevices();
       final sessions = await _mapSessions();
@@ -673,6 +844,12 @@ class SessionController extends StateNotifier<SessionState> {
   }
 
   Future<void> renameDevice(String id, String name) async {
+    final cloud = _cloudDevices;
+    if (cloud != null) {
+      await cloud.rename(id, name);
+      state = state.copyWith(devices: await _mapCloudDevices(cloud));
+      return;
+    }
     try {
       await _auth.renameDevice(deviceId: id, name: name);
       state = state.copyWith(devices: await _mapDevices());
@@ -724,7 +901,7 @@ class SessionController extends StateNotifier<SessionState> {
         throw const ParentalPinRequired();
       }
       // Throws ApiException (PIN_INVALID / PIN_LOCKED / NETWORK): stay on Kids.
-      await _auth.verifyParentalPin(pin.trim());
+      await verifyParentalPin(pin);
     }
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kProfile, true);
@@ -736,10 +913,26 @@ class SessionController extends StateNotifier<SessionState> {
         for (final p in state.profiles) p.copyWith(isActive: p.id == profileId),
       ],
     );
+    if (_cloud != null) {
+      final p = state.profiles.where((p) => p.id == profileId).firstOrNull;
+      ProfileScope.set(p == null || p.isMain ? '' : p.id);
+      return;
+    }
     unawaited(_saveOfflineIdentity());
   }
 
   Future<void> refreshProfiles() async {
+    final cloud = _cloud;
+    if (cloud != null) {
+      final list = await cloud.list();
+      final id = AccountService.user.value?.id;
+      if (id != null) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('$_kCloudProfiles.$id', jsonEncode([for (final p in list) CloudProfiles.toJson(p)]));
+      }
+      await _applyCloudProfiles(list);
+      return;
+    }
     if (!state.isLoggedIn) return;
     try {
       final profiles = await _mapProfiles();
@@ -758,6 +951,10 @@ class SessionController extends StateNotifier<SessionState> {
 
   Future<void> addProfile(String name, {bool kids = false}) async {
     final trimmed = name.trim();
+    if (_cloud != null) {
+      if (trimmed.isEmpty) throw Exception(AppCopy.ofLanguage(state.language).profileNameInvalid);
+      return _cloudCall((c) => c.create(trimmed, kids: kids));
+    }
     if (trimmed.isEmpty) throw Exception('Enter a profile name.');
     if (state.profiles.length >= 5) {
       throw Exception('Maximum of 5 profiles reached.');
@@ -773,6 +970,7 @@ class SessionController extends StateNotifier<SessionState> {
 
   /// Saves the profile's built-in avatar on the server (client 20 Oct).
   Future<void> setProfileAvatar(String id, String token) async {
+    if (_cloud != null) return _cloudCall((c) => c.update(id, avatar: token));
     try {
       await _media.updateProfile(id: id, avatarUrl: token);
       await refreshProfiles();
@@ -783,6 +981,7 @@ class SessionController extends StateNotifier<SessionState> {
   }
 
   Future<void> renameProfile(String id, String name) async {
+    if (_cloud != null) return _cloudCall((c) => c.update(id, name: name.trim()));
     try {
       await _media.updateProfile(id: id, name: name.trim());
       await refreshProfiles();
@@ -794,6 +993,7 @@ class SessionController extends StateNotifier<SessionState> {
 
   /// Kids mode on / off for one profile (client 23 Oct #3).
   Future<void> setProfileKids(String id, bool kids) async {
+    if (_cloud != null) return _cloudCall((c) => c.update(id, kids: kids));
     try {
       await _media.updateProfile(id: id, isKids: kids);
       await refreshProfiles();
@@ -806,6 +1006,7 @@ class SessionController extends StateNotifier<SessionState> {
   /// Profile lock: opening this profile needs the account Kids PIN.
   Future<void> setProfileLocked(String id, bool locked) async {
     if (locked && !state.parentalPinEnabled) throw const ParentalPinRequired();
+    if (_cloud != null) return _cloudCall((c) => c.update(id, locked: locked));
     try {
       await _media.updateProfile(id: id, pinLocked: locked);
       await refreshProfiles();
@@ -819,6 +1020,7 @@ class SessionController extends StateNotifier<SessionState> {
     if (state.profiles.length <= 1) {
       throw Exception('Cannot delete the last profile.');
     }
+    if (_cloud != null) return _cloudCall((c) => c.delete(id));
     try {
       await _media.deleteProfile(id);
       if (state.activeProfileId == id) {
@@ -900,7 +1102,7 @@ class SessionController extends StateNotifier<SessionState> {
   /// Kids PIN (one per account, on the server). Cached per account so it
   /// still applies when the app starts offline.
   String? get _parentalPinKey {
-    final id = state.user?.id;
+    final id = state.user?.id ?? AccountService.user.value?.id;
     return id == null || id.isEmpty ? null : '$_kParentalPin.$id';
   }
 
@@ -915,9 +1117,10 @@ class SessionController extends StateNotifier<SessionState> {
     if (cached != state.parentalPinEnabled) {
       state = state.copyWith(parentalPinEnabled: cached);
     }
-    if (!state.isLoggedIn) return;
+    final cloud = _cloud;
+    if (!state.isLoggedIn && cloud == null) return;
     try {
-      final on = await _auth.parentalPinEnabled();
+      final on = cloud != null ? await cloud.pinEnabled() : await _auth.parentalPinEnabled();
       await prefs.setBool(key, on);
       state = state.copyWith(parentalPinEnabled: on);
     } on ApiException catch (e) {
@@ -933,7 +1136,12 @@ class SessionController extends StateNotifier<SessionState> {
 
   /// Set, change or reset ("forgot PIN") with the account password.
   Future<void> setParentalPin({required String pin, required String password}) async {
-    await _auth.setParentalPin(pin: pin, password: password);
+    final cloud = _cloud;
+    if (cloud != null) {
+      await cloud.setPin(pin, password);
+    } else {
+      await _auth.setParentalPin(pin: pin, password: password);
+    }
     final prefs = await SharedPreferences.getInstance();
     final key = _parentalPinKey;
     if (key != null) await prefs.setBool(key, true);
@@ -941,7 +1149,13 @@ class SessionController extends StateNotifier<SessionState> {
   }
 
   Future<void> removeParentalPin({required String password}) async {
-    await _auth.removeParentalPin(password: password);
+    final cloud = _cloud;
+    if (cloud != null) {
+      await cloud.setPin(null, password);
+      unawaited(refreshProfiles().catchError((_) {})); // locks were cleared
+    } else {
+      await _auth.removeParentalPin(password: password);
+    }
     final prefs = await SharedPreferences.getInstance();
     final key = _parentalPinKey;
     if (key != null) await prefs.setBool(key, false);
@@ -981,6 +1195,16 @@ class SessionController extends StateNotifier<SessionState> {
   void setAudioPref(String value) => state = state.copyWith(audioPref: value);
 
   Future<void> revokeDevice(String id) async {
+    final cloud = _cloudDevices;
+    if (cloud != null) {
+      await cloud.revoke(id);
+      if (id == RemoteLogs.deviceId) {
+        await AccountService.signOut();
+        return;
+      }
+      state = state.copyWith(devices: await _mapCloudDevices(cloud));
+      return;
+    }
     final target = state.devices.where((d) => d.id == id).firstOrNull;
     if (target != null &&
         !DeviceTrustPolicy.canRevokeDevice(targetIsPriority: target.isPriority)) {
@@ -1149,6 +1373,9 @@ class SessionController extends StateNotifier<SessionState> {
   @override
   void dispose() {
     _onlineRetry?.cancel();
+    AccountService.user.removeListener(_onAccountChanged);
+    LiveUpdates.profilesChanged.removeListener(_onLiveProfiles);
+    LiveUpdates.devicesChanged.removeListener(_onLiveDevices);
     super.dispose();
   }
 

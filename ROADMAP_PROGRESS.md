@@ -10,6 +10,11 @@ Spec: `new-platform.md` · Rules: `CLAUDE.md` · App "where to change": `XPLAYER
 ---
 
 ## ▶ NEXT
+**Status 2026-12-04.** Phases 0–2, 4–7 done. Recent: stream4k/Stalker speed, background sync,
+auto-reconnect (phone, not yet verified on device); admin redesign + light/dark + live pages (pushed,
+not yet checked in a browser). Phase 8 done (8.1–8.8; push delivery waits on your Firebase project, see Waiting on you).
+Next in order: **Phase 9** (payments decision pending) → 8.8 Firebase push → Phase 9 (payments decision pending) → 10 → 11 (domain pending).
+Open in Phase 3: 3.2b overrides UI, 3.11 draft→preview, 3.12 reference-panel picker, 3.13 sports API.
 **Phases 8–12 planned 2026-11-19 (user: "work on all other phases").** Done: 8.1, 8.2, 8.3. Next: 8.4
 profiles → 8.5 account deletion/export → 8.6 Settings rows → Phase 9 (payments decision pending) →
 10 → 11 website (domain pending) → 12 admin UI. Older note below.
@@ -39,6 +44,20 @@ Supabase: cloud sync of favorites/history, devices/sessions — replaces the old
 - [x] `TMDB_API_KEY` set as a Supabase secret (done by you; metadata-tmdb verified live).
 - [ ] **Neo blocked this PC's IP (403 on everything) on 2026-11-15** after my repeated get.php + full pulls — check Neo on mobile data; usually lifts by itself. **Trial line** (`env/test_panels.json`) expires 2026-11-15 17:37 UTC.
 - [ ] **Neo test account expires 2026-11-21** (seen in the live test) — renew or give a new one for later live tests.
+- [ ] **Firebase for push (8.8 — code done, delivery waits on this):**
+  1. console.firebase.google.com → new project → add an **Android app** (package = `APP_ID` in
+     `app.config`) and, for iPhone, an **iOS app** (bundle id from Xcode).
+  2. From each app's settings copy the public ids into `env/app.json` (git-ignored):
+     `FIREBASE_PROJECT_ID`, `FIREBASE_SENDER_ID` (project number), `FIREBASE_ANDROID_APP_ID`,
+     `FIREBASE_ANDROID_API_KEY`, `FIREBASE_IOS_APP_ID`, `FIREBASE_IOS_API_KEY`, `FIREBASE_IOS_BUNDLE_ID`
+     (see `env/app.example.json`). No `google-services.json` needed.
+  3. Project settings → Service accounts → **Generate new private key** → in Supabase dashboard →
+     Edge Functions → Secrets add `FCM_SERVICE_ACCOUNT` = the whole JSON. Never in git or chat.
+  4. iPhone only (on the Mac): Firebase → Cloud Messaging → upload an **APNs key** (.p8 from
+     developer.apple.com); Xcode → Runner → Signing & Capabilities → add **Push Notifications** and
+     **Background Modes → Remote notifications**; build with `--dart-define-from-file=../../env/app.json`
+     (the env file is copied into the app only by the Android build).
+  5. Rebuild the phone app, open it once, then admin → Notifications → Send now to yourself.
 - [ ] **Sports API**: which provider? (e.g. API-Football / football-data.org / TheSportsDB)
   — needed at step 3.9; key goes in Supabase secrets.
 - [x] Super admin created by you (2026-11-15). Secret key added to `.env.local`. Root `supabase/` folder deleted.
@@ -666,12 +685,22 @@ own data (library, devices, settings). Every module has its admin page in the sa
 - [x] 8.3 Devices & sessions: `user_devices` (device id, model, platform, app version, last seen, panel
   type — never panel credentials), app registers on sign-in + heartbeat ≤1/day; user removes devices
   in Settings; device limit from the plan (9.1). Admin: **Devices** module (search, revoke).
-- [ ] 8.4 Profiles (kids, PIN, avatar) per account (`account_profiles`), library per profile.
-  Admin: profile limit per plan.
-- [ ] 8.5 Account deletion + data export (GDPR / Play Store requirement): RPC deletes the user's rows,
+- [x] 8.4 Profiles (kids, PIN, avatar) per account (`account_profiles`), library per profile.
+  Admin: profile limit per plan. *(done 2026-12-04, see below)*
+- [x] 8.5 Account deletion + data export (GDPR / Play Store requirement): RPC deletes the user's rows,
   Edge Function deletes the auth user; export = JSON of the user's rows. App: Settings → Account.
-- [ ] 8.6 Settings rows that used the old server (profiles, devices, sessions, security) rebuilt on
-  Supabase and shown again for signed-in users.
+  *(done 2026-12-04, see Log)*
+- [x] 8.6 Settings rows that used the old server (profiles, devices, sessions, security) rebuilt on
+  Supabase and shown again for signed-in users. *(done 2026-12-04, see Log; app-account MFA = later)*
+- [x] 8.7 **Live app** (user, 4 Dec): the app updates by itself like the admin — a published config
+  (theme, home, flags, maintenance) applies within seconds; library / profiles / device sign-out
+  follow other devices at once. Realtime only on small channels (config version, own rows), never
+  catalog; fallback = today's refresh timer. Admin: on/off + interval in settings. *(done 2026-12-04)*
+- [x] 8.8 **Push notifications (Firebase Cloud Messaging)** (user, 4 Dec): FCM token per device
+  (`user_devices` / guest token table), Edge Function sends with the Firebase service account (Supabase
+  secret), admin **Notifications** module sends now / scheduled, targeting (all, platform, country,
+  user). Needs your Firebase project (see Waiting on you). Merges with 9.5's inbox.
+  *(done 2026-12-04: implemented + backend live-tested; real delivery untested until Firebase is set up)*
 
   **8.1/8.2 done 2026-11-19 (implemented + tested; untested on a device):** found and fixed first: the
   device library kept only ids, so guests' My List / Continue Watching were empty after a restart (7.7
@@ -795,6 +824,58 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-04 — **8.8 Push (FCM) (implemented + backend live-tested; delivery untested: no Firebase
+  project yet).** Migration `20261204000009`: `push_tokens` (one per install, guests too; RLS on, no
+  policies; RPC `push_register` / `push_unregister` for anon + users, links the account when signed
+  in), `push_campaigns` (admin read via `notifications.read`; writes only via `admin_push_create` /
+  `admin_push_cancel` with audit; `admin_push_estimate`), service-only `push_claim` / `push_targets` /
+  `push_finish`, setting `push.enabled`. pg_cron + pg_net enabled: `push-due` each minute calls the
+  sender only when a campaign is due (URL + cron secret in Vault: `push_send_url`, `push_cron_secret`;
+  function secret `PUSH_CRON_SECRET`); `push-cleanup` daily (tokens unused 270 days, campaigns > 1 year,
+  stuck senders). Edge Function `push-send` (deployed, `verify_jwt=false`): cron secret or admin with
+  `notifications.write`; FCM HTTP v1 with the service-account JWT, 20 at a time, retries 429/5xx,
+  deletes dead tokens, 120 s budget; without `FCM_SERVICE_ACCOUNT` it marks the campaign failed with
+  a clear message. Admin **Notifications** module (nav ready): compose (title, message, opens
+  /page or https link, image, who: everyone / signed-in / guests / one account, devices, countries,
+  now / later), Count devices, list with status + delivered / failed / removed, Cancel, live via
+  Realtime; banner when Firebase is not connected. App: `firebase_core` + `firebase_messaging`;
+  `FcmPush` initialises Firebase from `FIREBASE_*` in env (no google-services.json; builds without
+  them = no push), registers the token (≤1/day, on refresh, on sign-in/out), foreground → app tray,
+  tap → admin's route (router guards apply) or link; admin switch off → token dropped. Manifest:
+  default channel `app_general` + small icon. Lockfile: only new packages added (share_plus,
+  firebase). Tests: `live_push_check.py` 28/28 (guest + account register, validation, token move,
+  nobody reads tokens, estimates by platform / country / audience / user, admin-only create, bad link
+  refused, cancel + audit, sender RPCs service-only, function auth, send now → "not set up" status,
+  409 on resend, **real cron → Vault → pg_net → function path**, unregister rules);
+  `fcm_push_test.dart` 2/2; render check /notifications + /customization/versions as a temp admin.
+  Milestone: mobile `flutter test` 64 pass (+1 skipped), data 490 pass (+7 skipped), admin lint +
+  typecheck + build OK. Not verified: a real push on a phone (needs Firebase), iOS (needs Mac + APNs).
+- 2026-12-04 — **8.7 Live app (implemented + live-tested; untested on a device).** Migration
+  `20261204000008`: the database sends Realtime *broadcast* messages (statement-level triggers, no row
+  data, a failed send never fails the write): public topic `app-config` on a config publish
+  (`config_versions` insert) or a `feature_overrides` change; private topic `user:<uid>` on own
+  `user_library` / `account_profiles` / `user_devices` changes (devices only on new / rename / sign-out,
+  so check-ins don't loop). RLS on `realtime.messages`: a user reads only `user:<own id>`. Setting
+  `app.live_updates` (default on, public). App `LiveUpdates`: config message → config refresh after a
+  random 0–4 s; library → sync in 1 s; profiles → reload profiles + Kids PIN; devices → forced device
+  check-in (a device signed out elsewhere signs out within seconds) + Devices list refresh. Channels
+  closed in background, reopened on resume; admin switch off → periodic checks only. Admin: Versions &
+  cache → "Live updates" switch. Tests: `live_app_live_check.py` 11/11 (guest joins config topic,
+  override → message, library / profiles / new device / sign-out → messages, plain check-in → none,
+  other user and anon hear nothing, payload = kind only); `live_updates_test.dart` 2/2; analyze clean on
+  touched files (old infos remain); admin tsc OK.
+- 2026-12-04 — **8.6 Devices + security for app accounts (implemented + live-tested; untested on a device).**
+  Migration `20261204000007`: RPCs `device_rename_mine` (≤40 chars), `device_revoke_others_mine(keep)`.
+  App `CloudDevices` (list own `user_devices` rows, rename, revoke, revoke others + Supabase
+  `signOut(scope: others)`, change password = check current via sign-in, then `updateUser`).
+  `SessionController` devices/password methods take the cloud path for app accounts (old login
+  untouched). Settings: Devices + Security rows shown for app accounts; Security hub shows Change
+  password (route `/settings/security/password`, screen existed but was unrouted) + Devices; MFA and
+  Sessions stay old-login only. Revoking this device signs out here; a revoked device signs out at its
+  next check-in (instant with 8.7). Tests: `live_my_devices_check.py` 11/11 (anon refused, rename own
+  only, no direct writes, revoke → check-in says revoked, revoke-others keeps this device, other user
+  untouched); `cloud_devices_test.dart` 1/1; analyze clean on touched files; admin types regenerated,
+  tsc OK. Admin: Devices module already covers it. Not done: MFA (TOTP) for app accounts — later ticket.
 - 2026-12-04 — **Fix: Stalker "subscription expired" on stream4k (implemented + unit-tested; untested on a device).**
   Device logs (LE2110, v6.0.36+145): profile OK (`status=0, blocked=0`), then `expired`. Cause:
   `account_info.end_date` = `"12.07.2026 (3 days)"` is month.day (7 Dec), but `_parseLooseDate` read it as
@@ -802,6 +883,37 @@ own data (library, devices, settings). Every module has its admin page in the sa
   unambiguous field wins (here `expire_billing_date 2026-12-07 14:22:22`), else the "(N days)" hint picks
   the reading, else day.month as before. Unambiguous formats unchanged. Test: `stalker_adapter_test.dart`
   27/27 (+1 case), `flutter analyze` clean. Line checked live: active, plan "Everything With 18+", expires 2026-12-07.
+- 2026-12-04 — **8.5 Account deletion + data export (implemented + live-tested; untested on a device).**
+  Migration `20261204000006`: RPC `account_export()` (signed-in only) → account, `kids_pin_set` (never
+  the hash), profiles, library, devices (without `user_id`/`revoked_by`). Edge Function `account-delete`
+  (deployed, `verify_jwt=false`, checks the token itself): password checked again via Auth (429 →
+  rate_limited), admin accounts refused (409, removed in the admin panel), deletes `app_logs`, writes an
+  `audit_logs` row (`account_self_delete`, no personal data), deletes the auth user → every user table
+  cascades. App: Settings → account row opens a sheet: Sign out / Download my data (JSON file → share
+  sheet, `share_plus`) / Delete account (password sheet, error per case, signs out locally). Strings in
+  `AppCopy` (en/ar; ur = en for now). Tests: `live_account_delete_check.py` 21/21 (device check-in, anon export refused,
+  export own-only and without the PIN hash / admin ids, no-session 401, wrong password 403, admin 409,
+  delete removes auth user + library, profiles, PIN, devices, profile, logs; audit row; other user
+  untouched); `account_data_test.dart` 2/2; `flutter analyze` on touched files clean. Admin: nothing new
+  to control (deletion is a user right); audit rows show in Audit.
+- 2026-12-04 — **8.4 Profiles on the app account (implemented + tested; untested on a device).**
+  Migration `20261204000004`: `account_profiles` (own rows readable, writes only via RPCs
+  `profiles_list` / `profile_create` / `profile_update` / `profile_delete`; main profile made on first
+  list, can't be deleted; limit = admin setting `account.max_profiles`, default 5, locked per account
+  so two phones can't pass it); Kids PIN `account_parental_pins` (bcrypt hash, no policies, RPCs
+  `parental_pin_status|verify|set`; set/remove needs the account password; 5 wrong PINs/passwords →
+  15 min lock); library per profile: `user_library.profile_key` ('' = main = the existing library, so
+  current users and old app versions are unchanged) in the primary key; `library_push/pull` take
+  `p_profile`. `20261204000005`: Users list shows the profile count. App: the existing profile screens
+  (select / manage / edit / Kids PIN) now work on the Supabase account (`CloudProfiles`, errors mapped
+  to the codes the screens already show); one profile → used without asking, several → picker first;
+  list cached for offline start; `ProfileScope` switches the local library (`LibraryStore(scope:)`,
+  main keeps the old keys) and the account sync. Settings shows Profiles for app accounts. Admin:
+  "Profiles per account" on Login & panels. **Tested:** `live_profiles_check.py` 32/32 (isolation,
+  RPC-only writes, limit, main protected, avatar format, library per profile incl. old-style calls,
+  PIN hash unreadable, wrong password, lockout), `live_library_check.py` + `live_users_check.py` pass,
+  data `test/local` 10 pass (3 new), mobile suite 55 pass + new `cloud_profiles_test` 2 pass, admin
+  tsc + lint pass, `flutter analyze` no new issues. **Not tested on a phone.**
 - 2026-12-04 — **Admin: light/dark theme, live pages, faster tab switching (user request).**
   1. **Theme:** light theme tokens in `:root` (same design on `#f3f2f7` with white panels), dark
      stays in `.dark`; `next-themes` (default dark, + light / system, saved per browser);

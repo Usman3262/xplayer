@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'demo_mode.dart';
 import 'library_cloud.dart';
+import 'profile_scope.dart';
 import 'providers.dart' show catalogRepositoryProvider;
 import 'session_controller.dart';
 
@@ -103,6 +104,7 @@ class LibraryController extends StateNotifier<LibraryState> {
   final Ref _ref;
   final bool _demo;
   LibraryStore? _store;
+  SharedPreferences? _prefs;
   String? _syncedProfileId;
 
   /// Server Continue Watching rows by card id, kept so a removal saves each
@@ -112,14 +114,30 @@ class LibraryController extends StateNotifier<LibraryState> {
   final Map<String, List<ContinueWatchingDto>> _cwRows = {};
 
   Future<void> _bootstrap() async {
-    final prefs = await SharedPreferences.getInstance();
-    _store = LibraryStore(prefs);
+    final prefs = _prefs = await SharedPreferences.getInstance();
+    _store = LibraryStore(prefs, scope: ProfileScope.libraryKey.value);
+    // Switching profile shows that profile's own library (8.4).
+    ProfileScope.libraryKey.addListener(_onProfileScope);
     await _store!.ensureSeeded();
     if (!prefs.containsKey('app_reminders_migrated')) {
       await prefs.setBool('app_reminders_migrated', true);
     }
     _reloadLocal();
     await syncFromRemote();
+  }
+
+  void _onProfileScope() {
+    final prefs = _prefs;
+    if (!mounted || prefs == null || _store?.scope == ProfileScope.libraryKey.value) return;
+    _store = LibraryStore(prefs, scope: ProfileScope.libraryKey.value);
+    unawaited(_store!.ensureSeeded());
+    _reloadLocal();
+  }
+
+  @override
+  void dispose() {
+    ProfileScope.libraryKey.removeListener(_onProfileScope);
+    super.dispose();
   }
 
   void _reloadLocal() {

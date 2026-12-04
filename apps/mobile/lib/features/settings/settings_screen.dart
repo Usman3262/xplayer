@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:data/data.dart' show Diag;
 import 'package:domain/domain.dart' show AppBrand;
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import '../../core/demo_mode.dart';
 import '../../core/remote_config.dart';
 import '../../core/providers.dart';
 import '../../core/account.dart';
+import '../../core/account_data.dart';
 import '../../core/panels.dart';
 import '../../core/sign_out.dart';
 import '../../core/session_controller.dart';
@@ -42,6 +44,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget build(BuildContext context) {
     final session = ref.watch(sessionProvider);
     final oldAccount = session.isLoggedIn; // old server login (not Supabase)
+    // App account (Supabase): devices + security rows come back (8.6).
+    final appAccount = !oldAccount && ref.watch(accountUserProvider) != null;
     final demo = ref.watch(demoModeProvider);
     final user = session.user;
     final profile = session.activeProfile;
@@ -135,7 +139,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 value: '${ref.watch(panelsProvider).where((c) => c.enabled).length}',
                 route: '/settings/panels',
               ),
-              if (oldAccount)
+              if (oldAccount || (ref.watch(accountUserProvider) != null && session.profiles.isNotEmpty))
                 _nav(
                   context,
                   ref,
@@ -169,13 +173,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   route: '/settings/subscription',
                   badge: true,
                 ),
-              if (oldAccount)
+              if (oldAccount || appAccount)
                 _nav(
                   context,
                   ref,
                   Icons.devices_rounded,
                   copy.devicesSessions,
-                  value: devicesLabel,
+                  value: appAccount ? null : devicesLabel,
                   route: '/settings/devices',
                 ),
               if (oldAccount)
@@ -196,13 +200,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   subtitle: copy.pairTvSubtitle,
                   route: '/settings/devices/pair-tv',
                 ),
-              if (oldAccount)
+              if (oldAccount || appAccount)
                 _nav(
                   context,
                   ref,
                   Icons.security_rounded,
                   copy.security,
-                  value: user?.mfaEnabled == true ? copy.mfaOn : copy.passwordMfa,
+                  value: appAccount ? copy.changePassword : (user?.mfaEnabled == true ? copy.mfaOn : copy.passwordMfa),
                   route: '/settings/security',
                 ),
             ]),
@@ -464,22 +468,79 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       icon: Icons.account_circle_rounded,
       title: copy.accountRowTitle,
       value: user.email,
+      showChevron: true,
       onTap: () async {
         playUiTap(ref);
-        final ok = await showDialog<bool>(
+        final action = await showModalBottomSheet<_AccountAction>(
           context: context,
-          builder: (ctx) => AlertDialog(
-            title: Text(user.email),
-            content: Text(copy.signOutConfirm),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(copy.cancel)),
-              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(copy.signOut)),
-            ],
+          backgroundColor: AppColors.surface,
+          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+          builder: (ctx) => SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
+                  child: Text(user.email, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.logout_rounded),
+                  title: Text(copy.signOut),
+                  onTap: () => Navigator.pop(ctx, _AccountAction.signOut),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.download_rounded),
+                  title: Text(copy.accountExportTitle),
+                  subtitle: Text(copy.accountExportSubtitle),
+                  onTap: () => Navigator.pop(ctx, _AccountAction.export),
+                ),
+                ListTile(
+                  leading: Icon(Icons.delete_forever_rounded, color: AppColors.danger),
+                  title: Text(copy.accountDeleteTitle, style: TextStyle(color: AppColors.danger)),
+                  subtitle: Text(copy.accountDeleteSubtitle),
+                  onTap: () => Navigator.pop(ctx, _AccountAction.delete),
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
           ),
         );
-        if (ok == true) {
-          AppLog.tap('settings.account_sign_out');
-          await AccountService.signOut();
+        if (!context.mounted || action == null) return;
+        switch (action) {
+          case _AccountAction.signOut:
+            final ok = await ActionFeedback.confirm(
+              context,
+              title: user.email,
+              message: copy.signOutConfirm,
+              confirmLabel: copy.signOut,
+              cancelLabel: copy.cancel,
+            );
+            if (ok) {
+              AppLog.tap('settings.account_sign_out');
+              await AccountService.signOut();
+            }
+          case _AccountAction.export:
+            AppLog.tap('settings.account_export');
+            try {
+              await AccountData.exportAndShare();
+            } catch (e) {
+              Diag.event('ACCOUNT', 'export failed: ${e.runtimeType}');
+              if (context.mounted) ActionFeedback.snack(context, message: copy.accountExportFailed, error: true);
+            }
+          case _AccountAction.delete:
+            AppLog.tap('settings.account_delete_open');
+            final deleted = await showModalBottomSheet<bool>(
+              context: context,
+              isScrollControlled: true,
+              backgroundColor: AppColors.surface,
+              shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+              builder: (_) => const _DeleteAccountSheet(),
+            );
+            if (deleted == true && context.mounted) {
+              AppLog.tap('settings.account_deleted');
+              ActionFeedback.snack(context, message: copy.accountDeleted);
+            }
         }
       },
     );
@@ -618,6 +679,106 @@ class _SettingsRow extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+enum _AccountAction { signOut, export, delete }
+
+/// Password prompt for deleting the app account (8.5). Pops `true` once deleted.
+class _DeleteAccountSheet extends StatefulWidget {
+  const _DeleteAccountSheet();
+
+  @override
+  State<_DeleteAccountSheet> createState() => _DeleteAccountSheetState();
+}
+
+class _DeleteAccountSheetState extends State<_DeleteAccountSheet> {
+  final _password = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _delete(AppCopy copy) async {
+    if (_password.text.isEmpty || _busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await AccountData.delete(_password.text);
+      if (mounted) Navigator.pop(context, true);
+    } on AccountDeleteException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = switch (e.error) {
+          AccountDeleteError.wrongPassword => copy.accountDeleteWrongPassword,
+          AccountDeleteError.rateLimited => copy.authErrRateLimit,
+          AccountDeleteError.adminAccount => copy.accountDeleteAdmin,
+          AccountDeleteError.network => copy.authErrNetwork,
+          AccountDeleteError.generic => copy.authErrGeneric,
+        };
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final copy = AppCopy.ofContext(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.viewInsetsOf(context).bottom + 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.delete_forever_rounded, color: AppColors.danger),
+              const SizedBox(width: 8),
+              Expanded(child: Text(copy.accountDeleteTitle, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18))),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(copy.accountDeleteBody, style: TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.4)),
+          const SizedBox(height: 14),
+          TextField(
+            controller: _password,
+            obscureText: true,
+            autofocus: true,
+            enabled: !_busy,
+            autofillHints: const [AutofillHints.password],
+            decoration: InputDecoration(labelText: copy.accountPasswordLabel, errorText: _error),
+            onSubmitted: (_) => _delete(copy),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: TextButton(
+                  onPressed: _busy ? null : () => Navigator.pop(context, false),
+                  child: Text(copy.cancel),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+                  onPressed: _busy ? null : () => _delete(copy),
+                  child: _busy
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : Text(copy.accountDeleteConfirm),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

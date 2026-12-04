@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:data/data.dart' show Diag;
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -19,12 +18,31 @@ class Backend {
 
   static bool get configured => url.isNotEmpty && publishableKey.isNotEmpty;
 
+  /// Other public client settings from the same env file (Firebase app ids …).
+  /// --dart-define wins; empty when not set.
+  static final Map<String, String> _env = {};
+  static const _defines = <String, String>{
+    'FIREBASE_PROJECT_ID': String.fromEnvironment('FIREBASE_PROJECT_ID'),
+    'FIREBASE_SENDER_ID': String.fromEnvironment('FIREBASE_SENDER_ID'),
+    'FIREBASE_ANDROID_APP_ID': String.fromEnvironment('FIREBASE_ANDROID_APP_ID'),
+    'FIREBASE_ANDROID_API_KEY': String.fromEnvironment('FIREBASE_ANDROID_API_KEY'),
+    'FIREBASE_IOS_APP_ID': String.fromEnvironment('FIREBASE_IOS_APP_ID'),
+    'FIREBASE_IOS_API_KEY': String.fromEnvironment('FIREBASE_IOS_API_KEY'),
+    'FIREBASE_IOS_BUNDLE_ID': String.fromEnvironment('FIREBASE_IOS_BUNDLE_ID'),
+  };
+  static String env(String key) {
+    final d = _defines[key] ?? '';
+    return d.isNotEmpty ? d : (_env[key] ?? '');
+  }
+
   static Future<void> _loadBundled() async {
     try {
       final raw = jsonDecode(await rootBundle.loadString('assets/config/app_env.json'));
       if (raw is! Map) return;
-      url = '${raw['SUPABASE_URL'] ?? ''}'.trim();
-      publishableKey = '${raw['SUPABASE_PUBLISHABLE_KEY'] ?? ''}'.trim();
+      raw.forEach((k, v) => _env['$k'] = '${v ?? ''}'.trim());
+      if (configured) return; // dart-define values win
+      url = _env['SUPABASE_URL'] ?? '';
+      publishableKey = _env['SUPABASE_PUBLISHABLE_KEY'] ?? '';
       _source = 'bundled env/app.json';
     } catch (_) {
       // Not bundled (e.g. env/app.json missing on this machine).
@@ -35,7 +53,7 @@ class Backend {
   /// Safe to call once at startup; never throws.
   static Future<void> init() async {
     if (_ready) return;
-    if (!configured) await _loadBundled();
+    await _loadBundled();
     if (!configured) {
       // Accounts + admin config need these. Run with
       // --dart-define-from-file=../../env/app.json

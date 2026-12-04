@@ -25,7 +25,7 @@ const PLAYER_KEYS = ["player.live_format", "player.retry_count", "player.buffer_
 const CONTENT_KEYS = ["content.adult_section", "content.adult_keywords", "content.metadata_in_lists"];
 const DIAG_KEYS = ["diagnostics.remote_logs", "diagnostics.log_retention_days"];
 const PANEL_KEYS = ["providers.request_timeout_ms", "providers.list_timeout_ms", "providers.request_concurrency"];
-const CACHE_KEYS = ["cache.catalog_ttl_hours", "cache.live_ttl_hours", "cache.refresh_cooldown_min", "cache.resync_gap_min", "cache.sync_in_background", "cache.sync_parallel_categories", "cache.sync_gap_ms", "cache.sync_cooldown_min", "cache.epg_retention_hours", "cache.image_cache_mb", "config.refresh_interval_s", "search.min_chars"];
+const CACHE_KEYS = ["cache.catalog_ttl_hours", "cache.live_ttl_hours", "cache.refresh_cooldown_min", "cache.resync_gap_min", "cache.sync_in_background", "cache.sync_parallel_categories", "cache.sync_gap_ms", "cache.sync_cooldown_min", "cache.epg_retention_hours", "cache.image_cache_mb", "app.live_updates", "config.refresh_interval_s", "search.min_chars"];
 
 const LABELS: Record<string, string> = {
   "player.live_format": "Live stream format",
@@ -39,6 +39,7 @@ const LABELS: Record<string, string> = {
   "cache.sync_cooldown_min": "Wait after a panel stops answering",
   "cache.epg_retention_hours": "Keep TV guide for",
   "cache.image_cache_mb": "Image cache on device",
+  "app.live_updates": "Live updates: apps apply published changes and account changes within seconds",
   "config.refresh_interval_s": "Apps check for new settings every",
   "search.min_chars": "Start searching after",
   "providers.request_timeout_ms": "Catalog request timeout",

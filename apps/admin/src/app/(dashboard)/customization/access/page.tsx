@@ -20,7 +20,7 @@ export default function AccessPage() {
   );
 }
 
-const KEYS = ["auth.mode", "auth.allow_registration", "auth.guest_enabled", "providers.max_connections", "providers.connect_timeout_ms"];
+const KEYS = ["auth.mode", "auth.allow_registration", "auth.guest_enabled", "providers.max_connections", "providers.connect_timeout_ms", "account.max_profiles"];
 
 async function AccessContent() {
   const admin = await requirePermission("customization.read", "/customization/access");
@@ -43,6 +43,7 @@ async function AccessContent() {
     allow_registration: v["auth.allow_registration"] !== false,
     guest_enabled: v["auth.guest_enabled"] !== false,
     max_connections: Number(v["providers.max_connections"] ?? 5),
+    max_profiles: Number(v["account.max_profiles"] ?? 5),
     connect_timeout_s: Math.round(Number(v["providers.connect_timeout_ms"] ?? 8000) / 1000),
   };
 

@@ -10,17 +10,22 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// show after an app restart without any server — guests keep everything
 /// on the phone (Phase 8: the same copies sync to the account).
 class LibraryStore {
-  LibraryStore(this._prefs);
+  /// [scope] = the viewing profile's library key (8.4). '' = guest / the
+  /// account's main profile: the original keys, so nothing on the phone moves.
+  LibraryStore(this._prefs, {this.scope = ''});
 
   final SharedPreferences _prefs;
+  final String scope;
 
-  static const _myListKey = 'app_my_list';
-  static const _progressKey = 'app_progress';
-  static const _downloadsKey = 'app_downloads';
-  static const _remindersKey = 'app_reminders';
-  static const _ratingsKey = 'app_ratings';
-  static const _seededKey = 'app_library_seeded';
-  static const _itemsKey = 'app_library_items_v1';
+  String _k(String base) => scope.isEmpty ? base : 'p.$scope.$base';
+
+  String get _myListKey => _k('app_my_list');
+  String get _progressKey => _k('app_progress');
+  String get _downloadsKey => _k('app_downloads');
+  String get _remindersKey => _k('app_reminders');
+  String get _ratingsKey => _k('app_ratings');
+  String get _seededKey => _k('app_library_seeded');
+  String get _itemsKey => _k('app_library_items_v1');
 
   /// Most saved titles kept (oldest unused copies dropped).
   static const maxItems = 600;

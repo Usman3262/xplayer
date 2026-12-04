@@ -63,6 +63,13 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- 8.8 Firebase push shown by the system while the app is in the background. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="app_general" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_notification" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.appupdate"

@@ -67,8 +67,11 @@ class PushNotifications {
     unawaited(refreshUnread());
   }
 
-  /// Kept for callers; there is no push token to register any more.
+  /// Kept for callers: the FCM token is kept up to date by FcmPush (8.8).
   static Future<void> syncToken() async {}
+
+  /// A push the user tapped in the tray (FCM, 8.8).
+  static Future<void> openFromPush(Map<String, dynamic> data) => _handleData(data, fromTap: true);
 
   /// Show [message] in the tray (and refresh the unread badge).
   static Future<void> show(PushMessage message) async {
@@ -244,6 +247,13 @@ class PushNotifications {
         return;
       case 'MESSAGE':
       default:
+        // An app page from the admin (Notifications → "Opens /movies").
+        // Router guards still apply (switched-off features go home).
+        final route = '${data['route'] ?? ''}'.trim();
+        if (fromTap && route.startsWith('/') && !route.startsWith('//')) {
+          router.push(route);
+          return;
+        }
         final url = '${data['url'] ?? ''}'.trim();
         if (url.startsWith('https://')) {
           final uri = Uri.tryParse(url);

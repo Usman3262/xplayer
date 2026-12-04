@@ -13,6 +13,7 @@ const policySchema = z.object({
   allow_registration: z.boolean(),
   guest_enabled: z.boolean(),
   max_connections: z.number().int().min(1).max(50),
+  max_profiles: z.number().int().min(1).max(10),
   connect_timeout_s: z.number().int().min(1).max(60),
 });
 export type PolicyInput = z.input<typeof policySchema>;
@@ -33,11 +34,12 @@ export async function saveSignInPolicy(input: PolicyInput): Promise<ActionResult
     return { ok: false, error: "With optional sign-in, guest use must stay on (otherwise choose “Required”)." };
   }
 
-  const values: Record<string, Json> = {
+  const values: Record<string, NonNullable<Json>> = {
     "auth.mode": p.mode,
     "auth.guest_enabled": guest,
     "auth.allow_registration": registration,
     "providers.max_connections": p.max_connections,
+    "account.max_profiles": p.max_profiles,
     "providers.connect_timeout_ms": p.connect_timeout_s * 1000,
   };
   const supabase = await createClient();

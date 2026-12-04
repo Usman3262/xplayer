@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/remote_config.dart';
 import '../../core/session_controller.dart';
 import '../../widgets/main_app_bar.dart';
 
@@ -39,7 +40,7 @@ class _ManageProfilesScreenState extends ConsumerState<ManageProfilesScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            copy.profilesOfLimitActive(session.profiles.length),
+            copy.profilesOfLimitActive(session.profiles.length, max: ref.watch(remoteConfigProvider).intSetting('account.max_profiles', 5)),
             style: TextStyle(color: AppColors.textSecondary),
           ),
           const SizedBox(height: 16),

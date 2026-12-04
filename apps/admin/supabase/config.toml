@@ -416,3 +416,10 @@ enabled = true
 [functions.metadata-tmdb]
 # Publishable keys are not JWTs; the function checks admin rights itself.
 verify_jwt = false
+
+[functions.account-delete]
+# The function verifies the user token and re-checks the password itself.
+verify_jwt = false
+
+[functions.push-send]
+verify_jwt = false

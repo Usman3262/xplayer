@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/account.dart';
 import '../../core/session_controller.dart';
 import 'security_detail_scaffold.dart';
 
@@ -16,6 +17,8 @@ class SecurityScreen extends ConsumerWidget {
     final session = ref.watch(sessionProvider);
     final user = session.user;
     final copy = AppCopy.ofLanguage(session.language);
+    // App account (Supabase, 8.6): password + devices. MFA / sessions belong to the old login.
+    final cloud = !session.isLoggedIn && ref.watch(accountUserProvider) != null;
     return Scaffold(
       backgroundColor: Colors.black,
       body: AppAtmosphere(
@@ -56,7 +59,9 @@ class SecurityScreen extends ConsumerWidget {
               ).animate().fadeIn(duration: 300.ms),
               const SizedBox(height: 8),
               Text(
-                user == null
+                cloud
+                    ? copy.changePasswordHint
+                    : user == null
                     ? copy.signInToManageSecurity
                     : copy.securityStatusLine(
                         mfa: user.mfaEnabled,
@@ -68,6 +73,20 @@ class SecurityScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 22),
+              if (cloud) ...[
+                SecurityNavTile(
+                  icon: Icons.password_rounded,
+                  title: copy.changePassword,
+                  subtitle: copy.changePasswordHint,
+                  onTap: () => context.push('/settings/security/password'),
+                ),
+                SecurityNavTile(
+                  icon: Icons.devices_rounded,
+                  title: copy.devicesSessions,
+                  subtitle: copy.devicesCloudHint,
+                  onTap: () => context.push('/settings/devices'),
+                ),
+              ] else ...[
               SecurityNavTile(
                 icon: Icons.phonelink_lock_rounded,
                 title: copy.mfaTitle,
@@ -82,6 +101,7 @@ class SecurityScreen extends ConsumerWidget {
                 subtitle: copy.sessionsNavSubtitle,
                 onTap: () => context.push('/settings/security/sessions'),
               ),
+              ],
             ],
           ),
         ),
