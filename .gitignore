@@ -50,3 +50,7 @@ env/app.json
 
 env/test_panels.json
 apps/*/assets/config/app_env.json
+
+# Python bytecode
+__pycache__/
+*.pyc
