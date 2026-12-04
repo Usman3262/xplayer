@@ -167,11 +167,15 @@ class StalkerAdapter implements ProviderAdapter, PagedLists, CatchupSource {
   /// Calls the API; on an expired token, handshakes again once and retries.
   Future<Object?> _call(Map<String, String> params, {bool priority = false}) async {
     if (_token == null) await _login();
+    final used = _token;
     try {
       return await _get(_api!, params, priority: priority);
     } on ProviderFailure catch (f) {
       if (f.kind != ProviderFailureKind.unauthorized) rethrow;
-      await _login();
+      // Session expired: one new login for all requests that hit it (4 at
+      // once logged in 4 times, device log 4 Dec); a request whose token
+      // was already replaced just retries.
+      if (_token == used) await _login();
       return _get(_api!, params, priority: priority);
     }
   }
@@ -181,7 +185,12 @@ class StalkerAdapter implements ProviderAdapter, PagedLists, CatchupSource {
   String? get parentalPin => _parentalPin;
   String? _parentalPin;
 
-  Future<Map<String, dynamic>> _login() async {
+  Future<Map<String, dynamic>>? _loginRunning;
+
+  Future<Map<String, dynamic>> _login() =>
+      _loginRunning ??= _doLogin().whenComplete(() => _loginRunning = null);
+
+  Future<Map<String, dynamic>> _doLogin() async {
     await _handshake();
     final p = await _profile();
     final pin = jsonStr(p['parent_password'])?.trim();
@@ -593,15 +602,18 @@ class StalkerAdapter implements ProviderAdapter, PagedLists, CatchupSource {
     }());
   }
 
+  static const _seasonsAtOnce = 3;
+
   Future<ProviderSeriesDetails> _episodesPerSeason(
       String seriesId, List<Map<String, dynamic>> seasons, ProviderSeries info) async {
     final episodes = <int, List<ProviderEpisode>>{};
-    var fallbackSeason = 0;
-    for (final s in seasons) {
-      fallbackSeason++;
+    // Seasons a few at a time (one after another took 10 × 3 s on a slow
+    // portal: past the 30 s limit, "episodes unavailable", device log 4 Dec).
+    Future<void> one(int index) async {
+      final s = seasons[index];
       final sid = _id(s['id']);
-      if (sid == null) continue;
-      final season = jsonInt(s['season_number']) ?? _seasonNumber(sid, jsonStr(s['name'])) ?? fallbackSeason;
+      if (sid == null) return;
+      final season = jsonInt(s['season_number']) ?? _seasonNumber(sid, jsonStr(s['name'])) ?? index + 1;
       final rows = await _paged({
         'type': 'vod',
         'action': 'get_ordered_list',
@@ -628,6 +640,12 @@ class StalkerAdapter implements ProviderAdapter, PagedLists, CatchupSource {
           stillUrl: _absUrl(e['screenshot_uri'], _portal),
         ));
       }
+    }
+
+    for (var i = 0; i < seasons.length; i += _seasonsAtOnce) {
+      await Future.wait([
+        for (var j = i; j < i + _seasonsAtOnce && j < seasons.length; j++) one(j),
+      ]);
     }
     for (final l in episodes.values) {
       l.sort((a, b) => a.number.compareTo(b.number));

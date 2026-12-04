@@ -430,6 +430,18 @@ class CatalogSyncer {
 
       // c. The full download (same stop / failure rules as above).
       var nextFull = 0;
+      // Big categories (hundreds of pages) finish rarely: a line at least
+      // once a minute shows the download is alive.
+      var lastLog = sw.elapsed;
+      void itemsArrived(int n) {
+        emit(p.copyWith(items: p.items + n));
+        if (sw.elapsed - lastLog >= const Duration(minutes: 1)) {
+          lastLog = sw.elapsed;
+          Diag.event('SYNC', 'sync $panelId: ${p.done}/${p.total} categories, '
+              '${p.items} items so far (${(sw.elapsedMilliseconds / 1000).toStringAsFixed(0)}s)');
+        }
+      }
+
       Future<void> fullWorker() async {
         while (fatal == null && nextFull < full.length) {
           if (_stop(panelId)) {
@@ -448,7 +460,7 @@ class CatalogSyncer {
           try {
             if (paged) {
               final r = await _fullCategory(panelId, adapter as PagedLists, kind, cat.id, scope, force: force,
-                  onItems: (n) => emit(p.copyWith(items: p.items + n)));
+                  onItems: itemsArrived);
               if (r == null) {
                 interrupted = true;
                 return;
@@ -461,6 +473,7 @@ class CatalogSyncer {
             consecutiveFailures = 0;
             emit(p.copyWith(done: p.done + 1));
             if (p.done % 25 == 0) {
+              lastLog = sw.elapsed;
               Diag.event('SYNC', 'sync $panelId: ${p.done}/${p.total} categories, '
                   '${p.items} items so far (${(sw.elapsedMilliseconds / 1000).toStringAsFixed(0)}s)');
             }
