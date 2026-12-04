@@ -68,6 +68,9 @@ class FakePanel implements ProviderAdapter {
 }
 
 const fast = SyncPolicy(resyncGap: Duration.zero, gap: Duration.zero, failureBackoff: Duration.zero, parallelCategories: 2);
+// The warm-up-only budget (full download off, admin `cache.full_download`).
+const warmUpOnly = SyncPolicy(
+    resyncGap: Duration.zero, gap: Duration.zero, failureBackoff: Duration.zero, parallelCategories: 2, fullDownload: false);
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -324,12 +327,12 @@ void main() {
         ProviderMovie(id: 'old', name: 'Old', stream: const StreamRef(kind: MediaKind.movie, id: 'old'), categoryId: 'M1'),
       ]);
       panel.emptyMovieBulk = true;
-      await syncer().sync('p', panel);
+      await syncer(policy: warmUpOnly).sync('p', panel);
       expect(await store.syncInfo('p', 'movie:cat:M2'), isNull); // not marked "synced, empty"
       expect((await store.movies('p', categoryId: 'M1')).map((r) => r.$1.id), ['old']); // not wiped
       // Next run: no whole-list request; only the warm-up categories.
       panel.calls.clear();
-      await syncer().sync('p', panel);
+      await syncer(policy: warmUpOnly).sync('p', panel);
       expect(panel.calls.where((c) => c.startsWith('movie:')).toList(), ['movie:M0', 'movie:M1']);
     });
 
@@ -337,15 +340,15 @@ void main() {
       final panel = FakePanel(liveCats: 0, movieCats: 4, seriesCats: 0)
         ..lists = const {MediaKind.movie: ListStrategy.bulkIfSmall}
         ..failCats['null'] = const ProviderFailure(ProviderFailureKind.timeout, 'no answer');
-      await syncer().sync('p', panel);
+      await syncer(policy: warmUpOnly).sync('p', panel);
       panel.failCats.clear();
       panel.calls.clear();
-      await syncer().sync('p', panel);
+      await syncer(policy: warmUpOnly).sync('p', panel);
       expect(panel.calls, isNot(contains('movie:null')));
       expect(panel.calls.where((c) => c.startsWith('movie:')).toList(), ['movie:M0', 'movie:M1']);
       now = now.add(const Duration(days: 8)); // a week later: try the whole list again
       panel.calls.clear();
-      await syncer().sync('p', panel);
+      await syncer(policy: warmUpOnly).sync('p', panel);
       expect(panel.calls, contains('movie:null'));
     });
 
@@ -384,12 +387,27 @@ void main() {
       expect(panel.calls, isNot(contains('movie:null')));
     });
 
-    test('onDemand (Stalker VOD): only the Home warm-up categories in the background', () async {
+    test('onDemand (Stalker VOD), full download off: only the Home warm-up categories in the background', () async {
       final panel = FakePanel(liveCats: 0, movieCats: 10, seriesCats: 10)
         ..lists = const {MediaKind.movie: ListStrategy.onDemand, MediaKind.series: ListStrategy.onDemand};
-      await syncer().sync('p', panel);
+      await syncer(policy: warmUpOnly).sync('p', panel);
       expect(panel.calls.where((c) => c.startsWith('movie:')).toList(), ['movie:M0', 'movie:M1']);
       expect(panel.calls.where((c) => c.startsWith('series:')).toList(), ['series:S0', 'series:S1']);
+    });
+
+    test('onDemand, full download on: warm-up first, then every other category; fresh ones skipped next run', () async {
+      final panel = FakePanel(liveCats: 0, movieCats: 6, seriesCats: 4)
+        ..lists = const {MediaKind.movie: ListStrategy.onDemand, MediaKind.series: ListStrategy.onDemand};
+      final r = await syncer().sync('p', panel);
+      expect(r.phase, SyncPhase.done);
+      final calls = panel.calls.where((c) => !c.startsWith('cats:')).toList();
+      expect(calls.take(4).toSet(), {'movie:M0', 'movie:M1', 'series:S0', 'series:S1'});
+      expect(calls.where((c) => c.startsWith('movie:')).toSet(), {for (var i = 0; i < 6; i++) 'movie:M$i'});
+      expect(calls.where((c) => c.startsWith('series:')).toSet(), {for (var i = 0; i < 4; i++) 'series:S$i'});
+      expect(calls, hasLength(10)); // each category once
+      panel.calls.clear();
+      await syncer().sync('p', panel);
+      expect(panel.calls.where((c) => !c.startsWith('cats:')), isEmpty);
     });
 
     test('blocked panel → cool-down: no requests on the next runs (even after restart) until it ends', () async {

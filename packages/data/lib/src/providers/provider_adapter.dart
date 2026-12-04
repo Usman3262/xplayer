@@ -100,8 +100,10 @@ class ProviderPage<T> {
 /// call (Stalker portals: 14 titles a page). Screens load page 1 when a
 /// category is shown and further pages as the user scrolls — never the
 /// whole category at once (that burst got HTTP 429 from the panel).
+/// The full background download (admin `cache.full_download`) reads every
+/// page with [priority] false, paced, so what the user opens goes first.
 abstract interface class PagedLists {
-  Future<ProviderPage<ProviderChannel>> liveChannelsPage(String categoryId, int page);
-  Future<ProviderPage<ProviderMovie>> moviesPage(String categoryId, int page);
-  Future<ProviderPage<ProviderSeries>> seriesPage(String categoryId, int page);
+  Future<ProviderPage<ProviderChannel>> liveChannelsPage(String categoryId, int page, {bool priority = true});
+  Future<ProviderPage<ProviderMovie>> moviesPage(String categoryId, int page, {bool priority = true});
+  Future<ProviderPage<ProviderSeries>> seriesPage(String categoryId, int page, {bool priority = true});
 }

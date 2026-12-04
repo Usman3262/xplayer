@@ -83,6 +83,25 @@ final vodInfoProvider = FutureProvider.autoDispose.family<VodInfoDto?, String>((
   }
 });
 
+/// What is on now on a channel, for its row in a channel list (null without
+/// a guide). Panel guide only, asked one channel at a time; a row scrolled
+/// away drops out of the queue.
+final liveNowProvider = FutureProvider.autoDispose.family<EpgProgramDto?, String>((ref, streamId) async {
+  if (ref.watch(demoModeProvider)) return null;
+  final repo = ref.watch(catalogRepositoryProvider);
+  if (repo is! PanelCatalogRepository || !ref.watch(featureEnabledProvider('epg'))) return null;
+  ref.onDispose(() => repo.cancelRowGuide(streamId));
+  try {
+    final now = DateTime.now();
+    for (final e in await repo.rowGuide(streamId)) {
+      if (e.isOnAt(now)) {
+        return EpgProgramDto(title: e.title, description: e.description, startAt: e.start.toLocal(), endAt: e.end.toLocal());
+      }
+    }
+  } catch (_) {}
+  return null;
+});
+
 /// Now / next for a live channel (empty without a guide).
 final liveEpgProvider = FutureProvider.autoDispose
     .family<List<EpgProgramDto>, String>((ref, streamId) async {

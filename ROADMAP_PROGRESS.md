@@ -824,6 +824,32 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-04 — **Stalker full catalog in the app + live count + logos + EPG rows + faster VOD start
+  (implemented + unit-tested; not verified on a device).** Device logs (OnePlus, stream4k) showed only
+  2907 titles: the sync took a warm-up only and on-demand kinds loaded when opened (by design then).
+  * **Full download, on the device** (never to Supabase): after the warm-up, every category of the
+    on-demand kinds (Stalker, or panels too slow for whole lists) is read page by page in the
+    background lane (live first, then movies/series interleaved), `cache.full_download_parallel`
+    (default 3) categories at a time; the panel's request cap still applies (background gets one slot
+    less). Rows are updated in place (a category never empties), titles the panel dropped are pruned
+    after a complete read (`CatalogStore.pruneCategoryItems`, chunked), resumes a cut-short category
+    (`<scope>:full:at`), fresh categories skipped (TTL). Admin: migration `20261204000010`
+    (`cache.full_download`, `cache.full_download_parallel`) + Versions & cache fields (they reach apps
+    on the next config publish; app defaults on/3). Realistic time: ~14 titles per request, large
+    portals ≈ 10–15 min, not 1 min (faster risks an IP ban).
+  * **Live title count**: sync bar recounts every 2 s while a sync runs; screens reload every 30 s
+    while titles arrive.
+  * **VOD start**: "links come from the file list" learned per portal is now remembered across
+    restarts (stable hash key in prefs, no MAC) — skips 3 failing create_link calls (~8 s).
+  * **Channel logos**: bare file names now resolve to `/stalker_portal/misc/logos/320/<file>` (were
+    `/stalker_portal/<file>`); one uploaded line per session with the logo shapes.
+  * **EPG in live rows**: channel rows show what is on now (stored guide first, else one panel request
+    at a time, 350 ms apart; rows scrolled away leave the queue). One uploaded EPG outcome line per
+    session. Stalker "movie not loaded" after restart is now a quiet log.
+  * Tested: `flutter analyze --no-pub` (no new issues), data `test/catalog` + `test/providers` all
+    pass (new: full download pages/count/fresh-skip, no-wipe + prune, prune chunks, logo urls), mobile
+    `flutter test` all pass, admin `tsc --noEmit`, migration pushed. **Next:** user installs the new
+    build → "check logs": `sync … full download`, logo-shape line, EPG outcome line, VOD link time.
 - 2026-12-04 — **8.8 Push (FCM) (implemented + backend live-tested; delivery untested: no Firebase
   project yet).** Migration `20261204000009`: `push_tokens` (one per install, guests too; RLS on, no
   policies; RPC `push_register` / `push_unregister` for anon + users, links the account when signed

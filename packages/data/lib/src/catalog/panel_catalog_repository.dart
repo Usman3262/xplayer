@@ -479,7 +479,13 @@ class PanelCatalogRepository implements CatalogRepository {
           final a = await _adapter();
           return await a?.movieDetails(id).timeout(const Duration(seconds: 30));
         } catch (e) {
-          Diag.event('PANEL', 'movie details $id unavailable: ${e.runtimeType}: $e');
+          // Stalker after an app restart: its details come with the list
+          // page and aren't in memory yet — the stored title is shown.
+          if (e is ProviderFailure && e.detail == 'movie not loaded') {
+            Diag.panelQuiet('movie details $id: not in memory (stored info shown)');
+          } else {
+            Diag.event('PANEL', 'movie details $id unavailable: ${e.runtimeType}: $e');
+          }
           _details.remove(id); // try again next time it's opened
           return null;
         }
@@ -514,13 +520,75 @@ class PanelCatalogRepository implements CatalogRepository {
       final a = await _adapter();
       if (c == null || a == null) return stored;
       final fresh = await a.shortEpg(c, limit: limit).timeout(const Duration(seconds: 15));
+      _epgOutcome(fresh.isEmpty ? 'empty' : 'ok');
       if (fresh.isEmpty) return stored;
       await store.saveEpg(panelId, channelId, fresh);
       unawaited(store.pruneEpg(panelId, now.subtract(const Duration(hours: 6))).catchError((_) => 0));
       return [for (final e in fresh) if (e.end.isAfter(now)) e].take(limit).toList();
     } catch (e) {
       Diag.panelQuiet('EPG $channelId unavailable: ${e.runtimeType}');
+      _epgOutcome('failed ${e is ProviderFailure ? e.kind.name : e.runtimeType}');
       return stored;
+    }
+  }
+
+  /// What is on now, for a channel row in a list. The stored guide when it
+  /// covers now; else the channel waits in a queue that asks the panel one
+  /// channel at a time ([rowGuideGap] apart). Rows scrolled away leave the
+  /// queue ([cancelRowGuide]), so a fast scroll never turns into a burst.
+  Future<List<EpgEntry>> rowGuide(String channelId) async {
+    final now = _clock();
+    final stored = await store.epg(panelId, channelId, from: now, limit: 2);
+    if (stored.any((e) => e.isOnAt(now))) return stored;
+    final last = _epgAsked[channelId];
+    if (last != null && now.difference(last) < const Duration(minutes: 15)) return stored;
+    final c = _rowQueue[channelId] ??= Completer<List<EpgEntry>>();
+    unawaited(_pumpRowGuides());
+    return c.future;
+  }
+
+  void cancelRowGuide(String channelId) {
+    final c = _rowQueue.remove(channelId);
+    if (c != null && !c.isCompleted) c.complete(const []);
+  }
+
+  /// Pause between two row-guide requests (one channel at a time).
+  static const rowGuideGap = Duration(milliseconds: 350);
+  final _rowQueue = <String, Completer<List<EpgEntry>>>{};
+  var _rowPumping = false;
+
+  Future<void> _pumpRowGuides() async {
+    if (_rowPumping) return;
+    _rowPumping = true;
+    try {
+      while (_rowQueue.isNotEmpty) {
+        final id = _rowQueue.keys.first;
+        final c = _rowQueue.remove(id)!;
+        List<EpgEntry> r;
+        try {
+          r = await liveGuide(id, limit: 2);
+        } catch (_) {
+          r = const [];
+        }
+        if (!c.isCompleted) c.complete(r);
+        await Future<void>.delayed(rowGuideGap);
+      }
+    } finally {
+      _rowPumping = false;
+    }
+  }
+
+  /// One uploaded line per session after the first panel guide requests:
+  /// why a guide is (not) shown, without a line per channel.
+  final _epgOutcomes = <String, int>{};
+  var _epgReported = false;
+  void _epgOutcome(String outcome) {
+    if (_epgReported) return;
+    _epgOutcomes[outcome] = (_epgOutcomes[outcome] ?? 0) + 1;
+    if (_epgOutcomes.values.fold(0, (a, b) => a + b) >= 8) {
+      _epgReported = true;
+      Diag.event('PANEL', 'EPG from the panel (first 8 channels): '
+          '${_epgOutcomes.entries.map((e) => '${e.value} ${e.key}').join(', ')}');
     }
   }
 

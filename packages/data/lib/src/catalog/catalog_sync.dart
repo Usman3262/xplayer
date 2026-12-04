@@ -33,6 +33,8 @@ class SyncPolicy {
     this.bulkMaxCategories = 200,
     this.parallelWholeLists = true,
     this.resyncGap = const Duration(minutes: 30),
+    this.fullDownload = true,
+    this.fullParallel = 3,
   });
 
   factory SyncPolicy.fromConfig(RemoteConfig c) {
@@ -48,8 +50,22 @@ class SyncPolicy {
       bulkMaxCategories: _bulkLimitForDevice(),
       parallelWholeLists: _bulkLimitForDevice() > 200,
       resyncGap: Duration(minutes: clamp(c.intSetting('cache.resync_gap_min', 30), 0, 24 * 60)),
+      fullDownload: c.boolSetting('cache.full_download', true),
+      fullParallel: clamp(c.intSetting('cache.full_download_parallel', 3), 1, 6),
     );
   }
+
+  /// Panels that list on demand (Stalker, or a panel too slow for whole
+  /// lists): after the warm-up, download every category in the background
+  /// too, page by page, so the whole catalog is on the phone (search, counts,
+  /// rails) instead of only what was opened. Admin `cache.full_download`.
+  final bool fullDownload;
+
+  /// Categories read at the same time by that background download (admin
+  /// `cache.full_download_parallel`). The panel's request cap still applies
+  /// (`providers.request_concurrency`; background gets one slot less, and one
+  /// slot only while the user waits on something).
+  final int fullParallel;
 
   /// A full sync finished less than this ago ⇒ the next automatic run (app
   /// back to the foreground) is skipped: no category requests at all. Each
@@ -307,7 +323,30 @@ class CatalogSyncer {
       Diag.event('SYNC', 'sync $panelId plan: ${work.length} requests'
           '${bulkKinds.isEmpty ? '' : ' (${bulkKinds.join('/')} in one request each)'}'
           '${onDemandKinds.isEmpty ? '' : '; ${onDemandKinds.join('/')}: warm-up now, other categories when opened'}');
-      emit(p.copyWith(phase: SyncPhase.items, done: 0, total: work.length));
+      // c. Full download (after a, b): on-demand kinds, every category,
+      //    every page, in the background lane. Live first (small), then
+      //    movies and series interleaved (series-in-VOD portals share pages).
+      final paged = adapter is PagedLists;
+      final full = <(CatalogKind, ProviderCategory)>[];
+      if (policy.fullDownload && limit == null) {
+        List<(CatalogKind, ProviderCategory)> rest(CatalogKind k) => !kinds.contains(k) || !onDemand(k) || bulk(k)
+            ? const []
+            : [for (final c in (paged ? lists[k]! : lists[k]!.skip(warmUp[k]!))) (k, c)];
+        final mv = rest(CatalogKind.movie), sr = rest(CatalogKind.series);
+        full
+          ..addAll(rest(CatalogKind.live))
+          ..addAll([
+            for (var i = 0; i < (mv.length > sr.length ? mv.length : sr.length); i++) ...[
+              if (i < mv.length) mv[i],
+              if (i < sr.length) sr[i],
+            ],
+          ]);
+      }
+      if (full.isNotEmpty) {
+        Diag.event('SYNC', 'sync $panelId full download after the warm-up: ${full.length} categories'
+            '${paged ? ' page by page' : ''}, ${paged ? policy.fullParallel : policy.parallelCategories} at a time');
+      }
+      emit(p.copyWith(phase: SyncPhase.items, done: 0, total: work.length + full.length));
 
       var next = 0;
       var interrupted = false;
@@ -388,6 +427,74 @@ class CatalogSyncer {
         for (var w = 0; w < policy.parallelCategories; w++) worker(),
         for (var w = 0; w < extra; w++) worker(wholeListsOnly: true),
       ]);
+
+      // c. The full download (same stop / failure rules as above).
+      var nextFull = 0;
+      Future<void> fullWorker() async {
+        while (fatal == null && nextFull < full.length) {
+          if (_stop(panelId)) {
+            interrupted = true;
+            return;
+          }
+          final (kind, cat) = full[nextFull++];
+          final scope = '${kind.name}:cat:${cat.id}';
+          final ttl = kind == CatalogKind.live ? policy.liveTtl : policy.ttl;
+          final doneScope = paged ? '$scope:full' : scope;
+          final info = force ? null : await store.syncInfo(panelId, doneScope);
+          if (info != null && _clock().difference(info.syncedAt) < ttl) {
+            emit(p.copyWith(done: p.done + 1, skipped: p.skipped + 1));
+            continue;
+          }
+          try {
+            if (paged) {
+              final r = await _fullCategory(panelId, adapter as PagedLists, kind, cat.id, scope, force: force,
+                  onItems: (n) => emit(p.copyWith(items: p.items + n)));
+              if (r == null) {
+                interrupted = true;
+                return;
+              }
+            } else {
+              if (policy.gap > Duration.zero) await Future<void>.delayed(policy.gap);
+              final n = await _syncCategory(panelId, adapter, kind, cat.id, scope);
+              emit(p.copyWith(items: p.items + n));
+            }
+            consecutiveFailures = 0;
+            emit(p.copyWith(done: p.done + 1));
+            if (p.done % 25 == 0) {
+              Diag.event('SYNC', 'sync $panelId: ${p.done}/${p.total} categories, '
+                  '${p.items} items so far (${(sw.elapsedMilliseconds / 1000).toStringAsFixed(0)}s)');
+            }
+          } on ProviderFailure catch (f) {
+            if (NetworkWatch.isOfflineFailure(f)) {
+              _cancelled[panelId] ??= 'phone offline';
+              interrupted = true;
+              return;
+            }
+            if (_isFatal(f)) {
+              fatal = f;
+              return;
+            }
+            consecutiveFailures++;
+            Diag.event('SYNC', 'sync $panelId $scope (full) failed: ${f.kind.name} (${f.detail}) — skipped, continues next run');
+            emit(p.copyWith(done: p.done + 1, failedCategories: p.failedCategories + 1));
+            if (consecutiveFailures >= policy.maxConsecutiveFailures) {
+              fatal = ProviderFailure(f.kind, 'panel not answering: $consecutiveFailures categories failed in a row');
+              return;
+            }
+            await Future<void>.delayed(policy.failureBackoff * consecutiveFailures);
+          }
+        }
+      }
+
+      if (fatal == null && !interrupted && full.isNotEmpty) {
+        final fsw = Stopwatch()..start();
+        final before = p.items;
+        await Future.wait([
+          for (var w = 0; w < (paged ? policy.fullParallel : policy.parallelCategories); w++) fullWorker(),
+        ]);
+        Diag.event('SYNC', 'sync $panelId full download ${interrupted || fatal != null ? 'paused' : 'finished'}: '
+            '${p.items - before} titles in ${(fsw.elapsedMilliseconds / 1000).toStringAsFixed(0)}s');
+      }
       if (fatal != null) {
         if (_blocksUs(fatal!)) {
           await store.markSynced(panelId, _cooldownScope, at: _clock());
@@ -529,6 +636,40 @@ class CatalogSyncer {
         CatalogKind.movie => a.movieCategories(),
         CatalogKind.series => a.seriesCategories(),
       };
+
+  /// Every page of one paged category, in the background lane. Resumes a
+  /// run cut short (scope `<scope>:full:at` = last page stored, less than
+  /// the TTL ago). Rows are updated in place (the category never empties);
+  /// after a complete read in one go, titles the panel dropped are removed.
+  /// Returns the titles stored, or null when the run was stopped.
+  Future<int?> _fullCategory(String panelId, PagedLists a, CatalogKind kind, String catId, String scope,
+      {required bool force, required void Function(int) onItems}) async {
+    final atScope = '$scope:full:at';
+    final ttl = kind == CatalogKind.live ? policy.liveTtl : policy.ttl;
+    final resume = force ? null : await store.syncInfo(panelId, atScope);
+    var page = resume != null && _clock().difference(resume.syncedAt) < ttl ? resume.itemCount + 1 : 1;
+    final fromStart = page == 1;
+    final ids = <String>{};
+    var pages = page;
+    var total = 0;
+    while (page <= pages) {
+      if (_stop(panelId)) return null;
+      if (policy.gap > Duration.zero) await Future<void>.delayed(policy.gap);
+      final r = await PagedCategory.fetchPage(store, panelId, a, kind, catId, page,
+          now: _clock(), replace: false, priority: false);
+      ids.addAll(r.ids);
+      total += r.count;
+      onItems(r.count);
+      await store.markSynced(panelId, atScope, at: _clock(), count: page, maxAddedSec: r.pages);
+      if (r.count == 0) break;
+      pages = r.pages;
+      page++;
+    }
+    if (fromStart && ids.isNotEmpty) await store.pruneCategoryItems(panelId, kind, catId, ids);
+    await store.markSynced(panelId, '$scope:full', at: _clock(), count: total);
+    await store.clearSync(panelId, atScope);
+    return total;
+  }
 
   Future<int> _syncCategory(String panelId, ProviderAdapter a, CatalogKind kind, String catId, String scope) async {
     int? maxAdded(Iterable<int?> xs) {

@@ -112,6 +112,50 @@ class CatalogStore {
         }
       });
 
+  /// After a full read of one category: removes its rows the panel no longer
+  /// lists (titles moved or deleted). Returns the rows removed. Compared in
+  /// Dart and deleted in chunks (a NOT IN of 30k ids breaks SQLite's limit).
+  Future<int> pruneCategoryItems(String panelId, CatalogKind kind, String categoryId, Set<String> keepIds) =>
+      db.transaction(() async {
+        final List<String> have;
+        switch (kind) {
+          case CatalogKind.live:
+            final q = db.selectOnly(db.channels)
+              ..addColumns([db.channels.id])
+              ..where(db.channels.panelId.equals(panelId) & db.channels.categoryId.equals(categoryId));
+            have = [for (final r in await q.get()) r.read(db.channels.id)!];
+          case CatalogKind.movie:
+            final q = db.selectOnly(db.movies)
+              ..addColumns([db.movies.id])
+              ..where(db.movies.panelId.equals(panelId) & db.movies.categoryId.equals(categoryId));
+            have = [for (final r in await q.get()) r.read(db.movies.id)!];
+          case CatalogKind.series:
+            final q = db.selectOnly(db.seriesItems)
+              ..addColumns([db.seriesItems.id])
+              ..where(db.seriesItems.panelId.equals(panelId) & db.seriesItems.categoryId.equals(categoryId));
+            have = [for (final r in await q.get()) r.read(db.seriesItems.id)!];
+        }
+        final gone = [for (final id in have) if (!keepIds.contains(id)) id];
+        for (var i = 0; i < gone.length; i += 500) {
+          final part = gone.sublist(i, i + 500 > gone.length ? gone.length : i + 500);
+          switch (kind) {
+            case CatalogKind.live:
+              await (db.delete(db.channels)
+                    ..where((t) => t.panelId.equals(panelId) & t.categoryId.equals(categoryId) & t.id.isIn(part)))
+                  .go();
+            case CatalogKind.movie:
+              await (db.delete(db.movies)
+                    ..where((t) => t.panelId.equals(panelId) & t.categoryId.equals(categoryId) & t.id.isIn(part)))
+                  .go();
+            case CatalogKind.series:
+              await (db.delete(db.seriesItems)
+                    ..where((t) => t.panelId.equals(panelId) & t.categoryId.equals(categoryId) & t.id.isIn(part)))
+                  .go();
+          }
+        }
+        return gone.length;
+      });
+
   // ── Live ─────────────────────────────────────────────────────────────────
 
   /// Replaces one category's channels ([categoryId] null = the whole list).

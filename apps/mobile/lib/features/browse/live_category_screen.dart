@@ -327,16 +327,21 @@ class _ChannelRow extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 3),
-                  Text(
-                    packageName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                  // What is on now (panel guide) in place of the
+                  // category name when the panel has one.
+                  Consumer(builder: (context, ref, _) {
+                    final now = ref.watch(liveNowProvider(item.id)).valueOrNull;
+                    return Text(
+                      now?.title.trim().isNotEmpty == true ? now!.title.trim() : packageName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: now == null ? AppColors.textSecondary : AppColors.cyan,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    );
+                  }),
                 ],
               ),
             ),

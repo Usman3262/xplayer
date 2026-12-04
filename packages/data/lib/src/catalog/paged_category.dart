@@ -40,30 +40,51 @@ class PagedCategory {
     String categoryId,
     int page, {
     required DateTime now,
+  }) async =>
+      (await fetchPage(store, panelId, a, kind, categoryId, page, now: now)).count;
+
+  /// One page, stored. [replace] false (full download): page 1 does not
+  /// empty the category first — rows are updated in place and the ones the
+  /// panel dropped are removed once every page was read ([CatalogStore.pruneCategoryItems]),
+  /// so the title count never falls while a category refreshes.
+  /// [priority] false: the background lane (what the user opens goes first).
+  static Future<({int count, int pages, List<String> ids})> fetchPage(
+    CatalogStore store,
+    String panelId,
+    PagedLists a,
+    CatalogKind kind,
+    String categoryId,
+    int page, {
+    required DateTime now,
+    bool replace = true,
+    bool priority = true,
   }) async {
     final scope = '${kind.name}:cat:$categoryId';
-    final at = page == 1 ? null : (page - 1) * pageStride;
-    var n = 0;
+    final at = page == 1 && replace ? null : (page - 1) * pageStride;
+    var ids = const <String>[];
     var pages = 1;
     switch (kind) {
       case CatalogKind.live:
-        final p = await a.liveChannelsPage(categoryId, page);
+        final p = await a.liveChannelsPage(categoryId, page, priority: priority);
         await store.saveChannels(panelId, categoryId, p.items, appendAt: at);
-        (n, pages) = (p.items.length, p.pages);
+        ids = [for (final x in p.items) x.id];
+        pages = p.pages;
       case CatalogKind.movie:
-        final p = await a.moviesPage(categoryId, page);
+        final p = await a.moviesPage(categoryId, page, priority: priority);
         await store.saveMovies(panelId, categoryId, p.items, appendAt: at);
-        (n, pages) = (p.items.length, p.pages);
+        ids = [for (final x in p.items) x.id];
+        pages = p.pages;
       case CatalogKind.series:
-        final p = await a.seriesPage(categoryId, page);
+        final p = await a.seriesPage(categoryId, page, priority: priority);
         await store.saveSeries(panelId, categoryId, p.items, appendAt: at);
         for (final d in p.details) {
           if (d.episodes.values.any((l) => l.isNotEmpty)) await store.saveSeriesDetails(panelId, d);
         }
-        (n, pages) = (p.items.length, p.pages);
+        ids = [for (final x in p.items) x.id];
+        pages = p.pages;
     }
     await store.markSynced(panelId, stateScope(scope), at: now, count: page, maxAddedSec: pages);
-    if (page == 1) await store.markSynced(panelId, scope, at: now, count: n);
-    return n;
+    if (page == 1) await store.markSynced(panelId, scope, at: now, count: ids.length);
+    return (count: ids.length, pages: pages, ids: ids);
   }
 }

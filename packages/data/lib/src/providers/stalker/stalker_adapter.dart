@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:domain/domain.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../backend/json_util.dart';
 import '../../diag/diag.dart';
@@ -308,9 +311,10 @@ class StalkerAdapter implements ProviderAdapter, PagedLists {
     return items;
   }
 
-  /// One page (the user is waiting: priority lane).
-  Future<(List<Map<String, dynamic>>, int)> _onePage(Map<String, String> params, int page) async {
-    final js = jsonMap(await _call({...params, 'p': '$page'}, priority: true));
+  /// One page (the user is waiting: priority lane; the background full
+  /// download asks with [priority] false).
+  Future<(List<Map<String, dynamic>>, int)> _onePage(Map<String, String> params, int page, {bool priority = true}) async {
+    final js = jsonMap(await _call({...params, 'p': '$page'}, priority: priority));
     final items = jsonMapList(js['data']);
     final total = jsonInt(js['total_items']) ?? items.length;
     final per = jsonInt(js['max_page_items']) ?? (items.isEmpty ? 1 : items.length);
@@ -319,8 +323,10 @@ class StalkerAdapter implements ProviderAdapter, PagedLists {
   }
 
   @override
-  Future<ProviderPage<ProviderChannel>> liveChannelsPage(String categoryId, int page) async {
-    final (raw, pages) = await _onePage({'type': 'itv', 'action': 'get_ordered_list', 'genre': categoryId, 'sortby': 'number'}, page);
+  Future<ProviderPage<ProviderChannel>> liveChannelsPage(String categoryId, int page, {bool priority = true}) async {
+    final (raw, pages) = await _onePage({'type': 'itv', 'action': 'get_ordered_list', 'genre': categoryId, 'sortby': 'number'}, page,
+        priority: priority);
+    _logLogoShape(raw);
     return ProviderPage(parseChannels(raw, portal: _portal), page: page, pages: pages);
   }
 
@@ -331,11 +337,12 @@ class StalkerAdapter implements ProviderAdapter, PagedLists {
   final _vodPages = <String, (DateTime, List<Map<String, dynamic>>, int)>{};
   static const _vodPageKeep = Duration(minutes: 10);
 
-  Future<(List<Map<String, dynamic>>, int)> _vodPage(String categoryId, int page) async {
+  Future<(List<Map<String, dynamic>>, int)> _vodPage(String categoryId, int page, {bool priority = true}) async {
     final key = '$categoryId|$page';
     final hit = _vodPages[key];
     if (_seriesInVod == true && hit != null && _clock().difference(hit.$1) < _vodPageKeep) return (hit.$2, hit.$3);
-    final r = await _onePage({'type': 'vod', 'action': 'get_ordered_list', 'category': categoryId, 'sortby': 'added'}, page);
+    final r = await _onePage({'type': 'vod', 'action': 'get_ordered_list', 'category': categoryId, 'sortby': 'added'}, page,
+        priority: priority);
     if (_seriesInVod == true) {
       if (_vodPages.length >= 300) _vodPages.remove(_vodPages.keys.first);
       _vodPages[key] = (_clock(), r.$1, r.$2);
@@ -344,8 +351,8 @@ class StalkerAdapter implements ProviderAdapter, PagedLists {
   }
 
   @override
-  Future<ProviderPage<ProviderMovie>> moviesPage(String categoryId, int page) async {
-    final (raw, pages) = await _vodPage(categoryId, page);
+  Future<ProviderPage<ProviderMovie>> moviesPage(String categoryId, int page, {bool priority = true}) async {
+    final (raw, pages) = await _vodPage(categoryId, page, priority: priority);
     final movies = _movies(raw);
     // Series-inside-VOD portals only: a page of series only = a series
     // category; don't page through it under Movies. Other portals: as before.
@@ -354,16 +361,17 @@ class StalkerAdapter implements ProviderAdapter, PagedLists {
   }
 
   @override
-  Future<ProviderPage<ProviderSeries>> seriesPage(String categoryId, int page) async {
+  Future<ProviderPage<ProviderSeries>> seriesPage(String categoryId, int page, {bool priority = true}) async {
     if (await _seriesFromVod()) {
-      final (raw, pages) = await _vodPage(categoryId, page);
+      final (raw, pages) = await _vodPage(categoryId, page, priority: priority);
       final entries = [for (final m in raw) if (jsonBool(m['is_series']) == true) m];
       // No series on this page of a movie category: stop here (portals
       // keep series together; scanning every page would hammer the panel).
       return ProviderPage(_series(entries), page: page, pages: entries.isEmpty ? page : pages,
           details: [for (final m in entries) ?_vodSeriesDetails(m)]);
     }
-    final (raw, pages) = await _onePage({'type': 'series', 'action': 'get_ordered_list', 'category': categoryId, 'sortby': 'added'}, page);
+    final (raw, pages) = await _onePage({'type': 'series', 'action': 'get_ordered_list', 'category': categoryId, 'sortby': 'added'}, page,
+        priority: priority);
     return ProviderPage(_series(raw), page: page, pages: pages);
   }
 
@@ -385,7 +393,7 @@ class StalkerAdapter implements ProviderAdapter, PagedLists {
                 name: (jsonStr(c['name']) ?? '').trim(),
                 stream: StreamRef(kind: MediaKind.live, id: id, command: _nonEmpty(c['cmd'])),
                 number: jsonInt(c['number']),
-                logoUrl: _absUrl(c['logo'], portal),
+                logoUrl: _absUrl(c['logo'], portal, logo: true),
                 categoryId: _id(c['tv_genre_id']),
                 epgId: _nonEmpty(c['xmltv_id']),
                 catchupDays: (jsonBool(c['archive']) ?? false) || (jsonBool(c['enable_tv_archive']) ?? false)
@@ -554,6 +562,36 @@ class StalkerAdapter implements ProviderAdapter, PagedLists {
   /// create_link calls that only answer "nothing_to_play". Portals where the
   /// usual commands work never set it.
   bool _filesFirst = false;
+  bool _filesFirstLoaded = false;
+
+  /// Remembered across app restarts per portal (each restart paid three
+  /// failing create_link calls ≈ 8 s before the first movie played, device
+  /// log 4 Dec). Key: a stable hash of the portal address, never the MAC.
+  String get _filesFirstKey {
+    var h = 0x811c9dc5;
+    for (final c in '${_portal.host}${_portal.path}'.codeUnits) {
+      h = ((h ^ c) * 0x01000193) & 0xffffffff;
+    }
+    return 'xp.stalker.files_first.${h.toRadixString(16)}';
+  }
+
+  Future<void> _loadFilesFirst() async {
+    if (_filesFirstLoaded) return;
+    _filesFirstLoaded = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(_filesFirstKey) == true) _filesFirst = true;
+    } catch (_) {} // tests / no plugin: learn again this session
+  }
+
+  void _learnFilesFirst() {
+    _filesFirst = true;
+    unawaited(() async {
+      try {
+        (await SharedPreferences.getInstance()).setBool(_filesFirstKey, true);
+      } catch (_) {}
+    }());
+  }
 
   Future<ProviderSeriesDetails> _episodesPerSeason(
       String seriesId, List<Map<String, dynamic>> seasons, ProviderSeries info) async {
@@ -699,6 +737,7 @@ class StalkerAdapter implements ProviderAdapter, PagedLists {
         }
         throw const ProviderFailure(ProviderFailureKind.badResponse, 'no live link');
       case MediaKind.movie:
+        await _loadFilesFirst();
         if (_filesFirst) {
           final fromFiles = await _linkFromFiles(ref.id);
           if (fromFiles != null) return ResolvedStream(url: fromFiles, headers: {'User-Agent': _ua});
@@ -714,7 +753,7 @@ class StalkerAdapter implements ProviderAdapter, PagedLists {
         if (!_filesFirst) {
           final fromFiles = await _linkFromFiles(ref.id);
           if (fromFiles != null) {
-            _filesFirst = true;
+            _learnFilesFirst();
             Diag.panel('stalker: links come from the file list on this portal → tried first from now on');
             return ResolvedStream(url: fromFiles, headers: {'User-Agent': _ua});
           }
@@ -725,6 +764,7 @@ class StalkerAdapter implements ProviderAdapter, PagedLists {
         final episode = hash < 0 ? '' : ref.id.substring(hash + 1);
         final entry = hash < 0 ? ref.id : ref.id.substring(0, hash);
         final ids = _episodeIds[ref.id];
+        await _loadFilesFirst();
         if (_filesFirst && ids != null) {
           final fromFiles = await _linkFromFiles(ids.$1, seasonId: ids.$2, episodeId: ids.$3);
           if (fromFiles != null) return ResolvedStream(url: fromFiles, headers: {'User-Agent': _ua});
@@ -739,7 +779,7 @@ class StalkerAdapter implements ProviderAdapter, PagedLists {
         if (ids != null && !_filesFirst) {
           final fromFiles = await _linkFromFiles(ids.$1, seasonId: ids.$2, episodeId: ids.$3);
           if (fromFiles != null) {
-            _filesFirst = true;
+            _learnFilesFirst();
             return ResolvedStream(url: fromFiles, headers: {'User-Agent': _ua});
           }
         }
@@ -802,13 +842,45 @@ class StalkerAdapter implements ProviderAdapter, PagedLists {
     return (s == null || s.isEmpty) ? null : s;
   }
 
-  /// Logos may be relative to the portal ("misc/logos/…").
-  static String? _absUrl(Object? v, Uri? portal) {
+  /// Logos / pictures may be relative to the portal ("misc/logos/…"). A bare
+  /// file name ("1234.png", most Ministra channel lists) lives in the logo
+  /// folder: `/stalker_portal/misc/logos/320/` (it went to
+  /// `/stalker_portal/1234.png` before — no channel logos, user report 4 Dec).
+  @visibleForTesting
+  static String? absUrl(Object? v, Uri? portal, {bool logo = false}) => _absUrl(v, portal, logo: logo);
+
+  static String? _absUrl(Object? v, Uri? portal, {bool logo = false}) {
     final s = _nonEmpty(v);
     if (s == null) return null;
     if (s.startsWith('http://') || s.startsWith('https://')) return s;
+    if (s.startsWith('//')) return '${portal?.scheme ?? 'http'}:$s';
     if (portal == null) return null;
-    return portal.resolve(s.startsWith('/') ? s : '/stalker_portal/$s').toString();
+    if (s.startsWith('/')) return portal.resolve(s).toString();
+    if (logo && !s.contains('/')) return portal.resolve('/stalker_portal/misc/logos/320/$s').toString();
+    return portal.resolve('/stalker_portal/$s').toString();
+  }
+
+  /// Once per session: what shape the channel logos have (no hosts / names).
+  static bool _logoShapeLogged = false;
+  static void _logLogoShape(List<Map<String, dynamic>> raw) {
+    if (_logoShapeLogged || raw.isEmpty) return;
+    _logoShapeLogged = true;
+    var full = 0, rooted = 0, rel = 0, bare = 0, none = 0;
+    for (final c in raw) {
+      final s = _nonEmpty(c['logo']);
+      if (s == null) {
+        none++;
+      } else if (s.startsWith('http')) {
+        full++;
+      } else if (s.startsWith('/')) {
+        rooted++;
+      } else if (s.contains('/')) {
+        rel++;
+      } else {
+        bare++;
+      }
+    }
+    Diag.event('PANEL', 'stalker channel logos: $full full urls, $rooted /paths, $rel relative, $bare file names, $none none');
   }
 
   static int? _tmdb(Object? v) {

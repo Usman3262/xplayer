@@ -95,6 +95,9 @@ class CatalogService {
     return s;
   }
 
+  static final _lastPeriodic = <String, DateTime>{};
+  static const _periodicReload = Duration(seconds: 30);
+
   static CatalogSyncer _newSyncer() {
     final s = CatalogSyncer(store: store, policy: SyncPolicy.fromConfig(RemoteConfigService.current));
     // Screens refresh only 3 times per sync: categories saved, half way, end.
@@ -121,6 +124,19 @@ class CatalogService {
         if (p.phase == SyncPhase.items && p.total > 0 && p.done * 2 >= p.total && _halfShown.add(e.key)) {
           bumpSoon();
         }
+        // Long runs (full download of a paged panel, ~10+ min): screens pick
+        // up the new titles every 30 s while they keep arriving.
+        if (p.phase == SyncPhase.items && p.items > before) {
+          final last = _lastPeriodic[e.key];
+          final now = DateTime.now();
+          if (last == null) {
+            _lastPeriodic[e.key] = now;
+          } else if (now.difference(last) >= _periodicReload) {
+            _lastPeriodic[e.key] = now;
+            bumpSoon();
+          }
+        }
+        if (!p.running) _lastPeriodic.remove(e.key);
       }
       // Posters / plots wait until no catalog sync is running.
       final running = all.values.any((p) => p.running);

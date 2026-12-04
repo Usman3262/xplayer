@@ -25,7 +25,7 @@ const PLAYER_KEYS = ["player.live_format", "player.retry_count", "player.buffer_
 const CONTENT_KEYS = ["content.adult_section", "content.adult_keywords", "content.metadata_in_lists"];
 const DIAG_KEYS = ["diagnostics.remote_logs", "diagnostics.log_retention_days"];
 const PANEL_KEYS = ["providers.request_timeout_ms", "providers.list_timeout_ms", "providers.request_concurrency"];
-const CACHE_KEYS = ["cache.catalog_ttl_hours", "cache.live_ttl_hours", "cache.refresh_cooldown_min", "cache.resync_gap_min", "cache.sync_in_background", "cache.sync_parallel_categories", "cache.sync_gap_ms", "cache.sync_cooldown_min", "cache.epg_retention_hours", "cache.image_cache_mb", "app.live_updates", "config.refresh_interval_s", "search.min_chars"];
+const CACHE_KEYS = ["cache.catalog_ttl_hours", "cache.live_ttl_hours", "cache.refresh_cooldown_min", "cache.resync_gap_min", "cache.sync_in_background", "cache.full_download", "cache.full_download_parallel", "cache.sync_parallel_categories", "cache.sync_gap_ms", "cache.sync_cooldown_min", "cache.epg_retention_hours", "cache.image_cache_mb", "app.live_updates", "config.refresh_interval_s", "search.min_chars"];
 
 const LABELS: Record<string, string> = {
   "player.live_format": "Live stream format",
@@ -54,6 +54,8 @@ const LABELS: Record<string, string> = {
   "cache.refresh_cooldown_min": "Refresh button pause after a refresh",
   "cache.resync_gap_min": "No automatic re-sync after a full sync for",
   "cache.sync_in_background": "Keep loading lists when the app is minimized (Android notification)",
+  "cache.full_download": "Download the whole catalog in the background (Stalker / on-demand panels)",
+  "cache.full_download_parallel": "Categories downloaded at the same time (full download)",
 };
 const UNITS: Record<string, string> = {
   "player.buffer_seconds": "s",

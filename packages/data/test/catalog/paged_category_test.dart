@@ -13,7 +13,7 @@ class PagedPortal implements ProviderAdapter, PagedLists {
       id: 'm$i', name: 'Movie $i', stream: StreamRef(kind: MediaKind.movie, id: 'm$i'), categoryId: 'c');
 
   @override
-  Future<ProviderPage<ProviderMovie>> moviesPage(String categoryId, int page) async {
+  Future<ProviderPage<ProviderMovie>> moviesPage(String categoryId, int page, {bool priority = true}) async {
     requests.add('movie:$categoryId:p$page');
     if (categoryId == 'e') return ProviderPage(const [], page: page, pages: 1); // series-only category
     final from = (page - 1) * per;
@@ -22,10 +22,10 @@ class PagedPortal implements ProviderAdapter, PagedLists {
   }
 
   @override
-  Future<ProviderPage<ProviderSeries>> seriesPage(String categoryId, int page) async =>
+  Future<ProviderPage<ProviderSeries>> seriesPage(String categoryId, int page, {bool priority = true}) async =>
       ProviderPage(const [], page: page, pages: 1);
   @override
-  Future<ProviderPage<ProviderChannel>> liveChannelsPage(String categoryId, int page) async =>
+  Future<ProviderPage<ProviderChannel>> liveChannelsPage(String categoryId, int page, {bool priority = true}) async =>
       ProviderPage(const [], page: page, pages: 1);
 
   @override
@@ -109,10 +109,60 @@ void main() {
     expect(portal.requests, ['movie:e:p1', 'movie:e:p1']);
   });
 
-  test('the background sync takes page 1 of a paged category, not every page', () async {
+  test('full download off: the background sync takes page 1 of a paged category, not every page', () async {
     final s = CatalogSyncer(store: store, clock: () => now,
-        policy: const SyncPolicy(gap: Duration.zero, failureBackoff: Duration.zero));
+        policy: const SyncPolicy(gap: Duration.zero, failureBackoff: Duration.zero, fullDownload: false));
     await s.sync('p', portal);
     expect(portal.requests, ['movie:c:p1']);
+  });
+
+  group('full download (in the app, on the device)', () {
+    const policy = SyncPolicy(gap: Duration.zero, failureBackoff: Duration.zero, resyncGap: Duration.zero);
+
+    test('every page of every category ends up in the local catalog; items counted as they arrive', () async {
+      final s = CatalogSyncer(store: store, clock: () => now, policy: policy);
+      final seen = <int>[];
+      s.progress.addListener(() => seen.add(s.progress.value['p']?.items ?? 0));
+      final r = await s.sync('p', portal);
+      expect(r.phase, SyncPhase.done);
+      expect(portal.requests, ['movie:c:p1', 'movie:c:p1', 'movie:c:p2', 'movie:c:p3']); // warm-up, then all pages
+      expect(await store.movies('p', categoryId: 'c', limit: 100), hasLength(30));
+      expect(seen.toSet().length, greaterThan(3)); // the count climbs page by page
+      // Fresh: the next run asks nothing.
+      portal.requests.clear();
+      await CatalogSyncer(store: store, clock: () => now, policy: policy).sync('p', portal);
+      expect(portal.requests, isEmpty);
+    });
+
+    test('a refresh never empties the category; titles the panel dropped are removed at the end', () async {
+      await store.saveMovies('p', 'c', [
+        ProviderMovie(id: 'gone', name: 'Gone', stream: const StreamRef(kind: MediaKind.movie, id: 'gone'), categoryId: 'c'),
+      ]);
+      final s = CatalogSyncer(store: store, clock: () => now, policy: policy);
+      await s.sync('p', portal, force: true);
+      final ids = (await store.movies('p', categoryId: 'c', limit: 100)).map((r) => r.$1.id).toSet();
+      expect(ids, hasLength(30));
+      expect(ids, isNot(contains('gone')));
+    });
+
+    test('pruneCategoryItems keeps the listed ids only', () async {
+      await store.saveMovies('p', 'c', [
+        for (final id in ['a', 'b', 'c'])
+          ProviderMovie(id: id, name: id, stream: StreamRef(kind: MediaKind.movie, id: id), categoryId: 'c'),
+      ]);
+      expect(await store.pruneCategoryItems('p', CatalogKind.movie, 'c', {'a', 'c'}), 1);
+      expect((await store.movies('p', categoryId: 'c')).map((r) => r.$1.id).toSet(), {'a', 'c'});
+    });
+  });
+
+  group('stalker picture urls', () {
+    final portal = Uri.parse('http://portal.example/stalker_portal/c/');
+    test('bare logo file names go to the logo folder', () {
+      expect(StalkerAdapter.absUrl('123.png', portal, logo: true), 'http://portal.example/stalker_portal/misc/logos/320/123.png');
+      expect(StalkerAdapter.absUrl('misc/logos/240/1.png', portal, logo: true), 'http://portal.example/stalker_portal/misc/logos/240/1.png');
+      expect(StalkerAdapter.absUrl('/x/1.png', portal, logo: true), 'http://portal.example/x/1.png');
+      expect(StalkerAdapter.absUrl('https://cdn.example/1.png', portal, logo: true), 'https://cdn.example/1.png');
+      expect(StalkerAdapter.absUrl('', portal, logo: true), isNull);
+    });
   });
 }
