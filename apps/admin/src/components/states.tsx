@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 /** Nothing to show yet (never a blank screen). */
 export function EmptyState({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed p-10 text-center">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-[28px] border border-dashed border-white/10 p-10 text-center">
       <span className="bg-secondary text-muted-foreground flex size-11 items-center justify-center rounded-full">
         <Inbox className="size-5" />
       </span>
@@ -22,7 +22,7 @@ export function EmptyState({ title, description, action }: { title: string; desc
 /** Something failed; useful, non-sensitive message + optional retry. */
 export function ErrorState({ title = "Couldn't load this", description, action }: { title?: string; description?: string; action?: ReactNode }) {
   return (
-    <div className="border-destructive/30 bg-destructive/5 flex flex-col items-center justify-center gap-3 rounded-2xl border p-10 text-center">
+    <div className="border-destructive/30 bg-destructive/5 flex flex-col items-center justify-center gap-3 rounded-[28px] border p-10 text-center">
       <span className="bg-destructive/15 text-destructive flex size-11 items-center justify-center rounded-full">
         <AlertTriangle className="size-5" />
       </span>
@@ -40,7 +40,7 @@ export function CardsSkeleton({ count = 4 }: { count?: number }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {Array.from({ length: count }, (_, i) => (
-        <Skeleton key={i} className="h-28 rounded-2xl" />
+        <Skeleton key={i} className="bg-card h-32 rounded-[28px]" />
       ))}
     </div>
   );

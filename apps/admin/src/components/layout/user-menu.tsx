@@ -22,15 +22,15 @@ export function UserMenu({ email, roleSummary }: { email: string; roleSummary: s
   const initials = (name[0] ?? "?").toUpperCase();
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="hover:bg-secondary/70 flex items-center gap-3 rounded-2xl border p-1.5 pr-3 transition-colors outline-none">
-        <Avatar className="size-10 rounded-xl">
-          <AvatarFallback className="bg-brand-gradient rounded-xl text-sm font-semibold text-white">{initials}</AvatarFallback>
-        </Avatar>
-        <span className="hidden flex-col items-start leading-tight sm:flex">
+      <DropdownMenuTrigger className="group flex items-center gap-3 rounded-2xl py-1.5 pr-1.5 pl-3 transition-colors duration-(--m-out) outline-none hover:bg-white/[0.04] hover:duration-(--m-in)">
+        <span className="hidden flex-col items-end leading-tight sm:flex">
           <span className="max-w-40 truncate text-sm font-medium">{name}</span>
           <span className="text-muted-foreground text-xs">{roleSummary}</span>
         </span>
-        <ChevronDown className="text-muted-foreground size-4" />
+        <Avatar className="size-11 rounded-full ring-2 ring-(--brand-lavender) ring-offset-2 ring-offset-(--background)">
+          <AvatarFallback className="bg-brand-gradient rounded-full text-sm font-semibold text-white">{initials}</AvatarFallback>
+        </Avatar>
+        <ChevronDown className="text-muted-foreground size-4 transition-transform duration-(--m-panel) group-aria-expanded:rotate-180" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuGroup>

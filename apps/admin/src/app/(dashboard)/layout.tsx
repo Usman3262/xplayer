@@ -28,13 +28,13 @@ async function Shell({ children }: { children: ReactNode }) {
     <SidebarProvider>
       <AppSidebar appName={publicEnv.NEXT_PUBLIC_APP_NAME} permissions={permissions} />
       <SidebarInset className="bg-transparent">
-        <header className="flex h-24 shrink-0 items-center gap-4 px-4 md:px-8">
+        <header className="flex h-24 shrink-0 items-center gap-3 px-4 md:px-8">
           <SidebarTrigger className="md:hidden" />
           <NavSearch permissions={permissions} />
           <div className="ml-auto flex items-center gap-3">
             <Tooltip>
               <TooltipTrigger
-                className="bg-secondary/70 text-muted-foreground relative flex size-12 items-center justify-center rounded-2xl"
+                className="bg-card text-muted-foreground hover:text-foreground relative flex size-12 items-center justify-center rounded-2xl ring-1 ring-white/[0.05] transition-colors duration-(--m-out) hover:duration-(--m-in)"
                 aria-label="Notifications (coming soon)"
               >
                 <Bell className="size-5" />
@@ -44,7 +44,7 @@ async function Shell({ children }: { children: ReactNode }) {
             <UserMenu email={admin.email ?? ""} roleSummary={roleSummary} />
           </div>
         </header>
-        <div className="flex flex-1 flex-col gap-8 px-4 pb-10 md:px-8">{children}</div>
+        <main className="flex flex-1 flex-col px-4 pb-12 md:px-8">{children}</main>
       </SidebarInset>
     </SidebarProvider>
   );

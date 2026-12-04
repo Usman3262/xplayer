@@ -83,43 +83,57 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
-/* XPlayer admin — default dark theme: black + red (same palette as the apps'
-   AppThemeConfig defaults). Soft, rounded "clean & fluffy" surfaces. */
+/* XPlayer admin — dark theme after the user's reference (Dec 2026): a black
+   canvas, near-black rounded panels, violet accent, lavender for the selected
+   item, yellow as the second data colour, violet→amber for the one highlight
+   card. Big soft radii. All admin colours come from these tokens. */
 .dark {
-  --background: #0b0708;
-  --foreground: #f7f2f2;
-  --card: #151012;
-  --card-foreground: #f7f2f2;
-  --popover: #1a1214;
-  --popover-foreground: #f7f2f2;
-  --primary: #e11d2e;
+  --background: #050505;
+  --foreground: #f5f3f8;
+  --card: #111112;
+  --card-foreground: #f5f3f8;
+  --popover: #151517;
+  --popover-foreground: #f5f3f8;
+  --primary: #9b5cf6;
   --primary-foreground: #ffffff;
-  --secondary: #24181a;
-  --secondary-foreground: #f7f2f2;
-  --muted: #1e1517;
-  --muted-foreground: #a8979a;
-  --accent: #2a1b1e;
+  --secondary: #19191b;
+  --secondary-foreground: #f5f3f8;
+  --muted: #1a1a1c;
+  --muted-foreground: #8e8a96;
+  --accent: #1f1a29;
   --accent-foreground: #ffffff;
-  --destructive: #ff6b6b;
-  --border: #2a1d20;
-  --input: #2f2124;
-  --ring: #e11d2e;
-  --chart-1: #e11d2e;
-  --chart-2: #ff6b74;
-  --chart-3: #f5b301;
-  --chart-4: #8b8b93;
-  --chart-5: #7a0c14;
-  --sidebar: #100b0c;
-  --sidebar-foreground: #e9dfe0;
-  --sidebar-primary: #e11d2e;
+  --destructive: #ff5c7a;
+  --border: #212124;
+  --input: #232326;
+  --ring: #9b5cf6;
+  --chart-1: #9b5cf6;
+  --chart-2: #f5c542;
+  --chart-3: #c9a8ff;
+  --chart-4: #5d4a78;
+  --chart-5: #ff5c8a;
+  --radius: 1.125rem;
+  --sidebar: #111112;
+  --sidebar-foreground: #c9c5d1;
+  --sidebar-primary: #9b5cf6;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #23171a;
+  --sidebar-accent: #1c1c1f;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #221719;
-  --sidebar-ring: #e11d2e;
+  --sidebar-border: #1c1c1f;
+  --sidebar-ring: #9b5cf6;
   /* Brand extras */
-  --brand-gold: #f5b301;
-  --brand-gradient: linear-gradient(135deg, #b3121f 0%, #e11d2e 60%, #ff3b4a 100%);
+  --brand-gold: #f5c542;
+  --brand-lavender: #e4d4ff;
+  --brand-lavender-ink: #170d26;
+  --brand-gradient: linear-gradient(30deg, #9b5cf6 0%, #c47cd8 52%, #f3c14b 100%);
+  /* Dark plum panel (feature cards). */
+  --panel-plum: linear-gradient(180deg, #1c1428 0%, #130e1b 100%);
+  /* Motion (taste-skill tokens): hover in / out, press, panel, entrance. */
+  --m-in: 150ms;
+  --m-out: 120ms;
+  --m-press: 90ms;
+  --m-panel: 200ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
@@ -129,20 +143,85 @@
   body {
     @apply bg-background text-foreground;
   }
-  /* Soft red glow behind the app (like the reference designs). */
-  .dark body {
-    background-image: radial-gradient(1200px 600px at 85% -10%, rgb(225 29 46 / 0.10), transparent 60%);
-    background-attachment: fixed;
-  }
   html {
     @apply font-sans;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 45%, transparent);
   }
 }
 @layer utilities {
   .bg-brand-gradient {
     background-image: var(--brand-gradient);
   }
+  .bg-panel-plum {
+    background-image: var(--panel-plum);
+  }
   .text-brand-gold {
     color: var(--brand-gold);
   }
+  .bg-lavender {
+    background-color: var(--brand-lavender);
+    color: var(--brand-lavender-ink);
+  }
+  /* One panel style for every page block: near-black, 28px, no border. */
+  .panel {
+    background-color: var(--card);
+    border-radius: 28px;
+  }
+  /* Linked cards lift 2px on a fine pointer (taste-skill hover layer). */
+  .lift {
+    transition: transform var(--m-out) var(--ease), background-color var(--m-out) var(--ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .lift:hover {
+      transform: translateY(-2px);
+      transition-duration: var(--m-in);
+    }
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+}
+
+/* Page switch: the new page settles in (opacity + 8px rise, 260 ms). Only
+   transform and opacity move, so it stays on the compositor. */
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.page-enter {
+  animation: page-in 260ms var(--ease-enter) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-enter {
+    animation: none;
+  }
+  .lift,
+  .lift:hover {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* Quiet scrollbars on the black canvas. */
+.dark ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #232326;
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+.dark ::-webkit-scrollbar-track {
+  background: transparent;
 }

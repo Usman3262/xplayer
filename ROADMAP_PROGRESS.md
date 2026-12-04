@@ -795,6 +795,21 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-04 — **Admin UI refresh, part of 12.1 (user's reference image + taste-skill motion rules).**
+  Dark canvas `#050505`, near-black rounded cards (28px), violet primary `#9b5cf6`, lavender
+  selected pill, yellow `--brand-gold`, plum card gradient, one violet→amber highlight gradient,
+  Lexend font. All tokens are in `globals.css` (`.dark`), with no colours hard-coded in screens
+  except the app-theme previews. Floating rounded sidebar (lavender active item, collapsible
+  groups, pulse dot on the clicked link while its page loads via `useLinkStatus`, account + sign
+  out in the footer); top bar with search, bell and avatar. Shared ui (button / card / input /
+  dialog / menu / sheet / table) restyled. Motion: `(dashboard)/template.tsx` plays a 260 ms
+  fade + 8px rise on every page change; hover 150 ms / out 120 ms / press 90 ms; transform and
+  opacity only; off with reduced motion. Dashboard rebuilt: week chips (this week lavender),
+  server-SVG area chart with a dashed yellow running average, features ring, catalog bars, matches
+  card. Rail with Activity / Numbers tabs, rows with badges, and the gradient "+N new users"
+  card. Login restyled. **Tested:** `tsc --noEmit`, `npm run lint`, `npm run build` pass (after
+  `next typegen`); the compiled CSS contains the token classes. **Not checked in a browser yet.**
+  Remaining for 12.1: a per-page pass (tables, forms) once the user has looked at it.
 - 2026-12-04 — **Background loading, auto-reconnect, stream4k request cut (user request).**
   Remote logs are kept 7 days (`diagnostics.log_retention_days`), so the stream4k logs of 24 Nov
   were gone; worked from what they showed then (~70 "opened movie:cat:X: page 1, 0 titles" in 15 s).
