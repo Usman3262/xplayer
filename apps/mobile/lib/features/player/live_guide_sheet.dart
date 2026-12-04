@@ -21,6 +21,16 @@ Future<void> showLiveGuideSheet(BuildContext context, MediaItem channel) => show
       builder: (_) => FractionallySizedBox(heightFactor: 0.8, child: _LiveGuideSheet(channel: channel)),
     );
 
+/// "Start over": the programme on now, from its beginning (catch-up link of
+/// a running programme). Does nothing without a guide for today.
+Future<void> startOverLive(BuildContext context, WidgetRef ref, MediaItem channel) async {
+  final list = await ref.read(dayGuideProvider((channelId: channel.id, daysBack: 0)).future);
+  final now = DateTime.now();
+  final cur = list.where((e) => e.isOnAt(now)).firstOrNull;
+  if (cur == null || !context.mounted) return;
+  context.pushReplacement(catchupLocation(channel.id, cur, channelName: channel.displayTitle));
+}
+
 /// Route for a recorded programme (the catch-up player).
 String catchupLocation(String channelId, EpgEntry p, {String? channelName}) => Uri(
       path: '/catchup/$channelId',
@@ -119,7 +129,7 @@ class _LiveGuideSheetState extends ConsumerState<_LiveGuideSheet> {
                   final e = list[i];
                   final onNow = e.isOnAt(now);
                   final past = e.end.isBefore(now);
-                  final canWatch = past && e.archived && keeps > 0;
+                  final canWatch = (past && e.archived && keeps > 0) || (onNow && keeps > 0);
                   return ListTile(
                     onTap: canWatch
                         ? () {
@@ -146,20 +156,38 @@ class _LiveGuideSheetState extends ConsumerState<_LiveGuideSheet> {
                         color: onNow ? AppColors.cyan : (past && !canWatch ? AppColors.textSecondary : null),
                       ),
                     ),
-                    subtitle: onNow
+                    subtitle: onNow && keeps <= 0
                         ? LinearProgressIndicator(
                             value: e.progressAt(now),
                             minHeight: 3,
                             color: AppColors.cyan,
                             backgroundColor: AppColors.border,
                           )
-                        : past
+                        : onNow
+                            ? Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(copy.startOver, style: TextStyle(color: AppColors.cyan, fontSize: 12)),
+                                  const SizedBox(height: 3),
+                                  LinearProgressIndicator(
+                                    value: e.progressAt(now),
+                                    minHeight: 3,
+                                    color: AppColors.cyan,
+                                    backgroundColor: AppColors.border,
+                                  ),
+                                ],
+                              )
+                            : past
                             ? Text(
                                 canWatch ? copy.catchupWatch : (keeps > 0 ? copy.catchupNotRecorded : ''),
                                 style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
                               )
                             : null,
-                    trailing: canWatch ? Icon(Icons.play_circle_fill_rounded, color: AppColors.cyan, size: 30) : null,
+                    trailing: canWatch
+                        ? Icon(onNow ? Icons.replay_circle_filled_rounded : Icons.play_circle_fill_rounded,
+                            color: AppColors.cyan, size: 30)
+                        : null,
                   );
                 },
               );

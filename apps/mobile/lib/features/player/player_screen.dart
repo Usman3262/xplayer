@@ -5704,6 +5704,16 @@ class _LiveGuideLine extends ConsumerWidget {
             style: TextStyle(fontSize: 12, color: AppColors.cyan),
           ),
         ),
+        // Start over: the programme on now from its beginning (recorded channels).
+        if (keeps > 0 && cur != null)
+          IconButton(
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            visualDensity: VisualDensity.compact,
+            tooltip: copy.startOver,
+            onPressed: () => startOverLive(context, ref, c),
+            icon: const Icon(Icons.replay_rounded, size: 18, color: Colors.white70),
+          ),
         guideButton,
         if (n != null)
           IconButton(

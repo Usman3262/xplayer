@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:domain/domain.dart';
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
@@ -253,9 +255,12 @@ class CatalogStore {
               command: Value(list[i].stream.command),
               sort: (appendAt ?? 0) + i,
               adult: Value(catAdult || list[i].adult),
+              info: Value(_infoJson(list[i].info)),
             ),
         ]);
       });
+
+  static String? _infoJson(ProviderMovieInfo? i) => i == null || i.isEmpty ? null : jsonEncode(i.toJson());
 
   Future<List<(ProviderMovie, int)>> movies(String panelId, {String? categoryId, int limit = 60, int? afterSort, bool? adult = false}) async {
     final q = db.select(db.movies)..where((m) => m.panelId.equals(panelId));
@@ -285,7 +290,7 @@ class CatalogStore {
 
   Future<ProviderMovie?> movie(String panelId, String id) async {
     final r = await (db.select(db.movies)..where((m) => m.panelId.equals(panelId) & m.id.equals(id))).getSingleOrNull();
-    return r == null ? null : _movie(r);
+    return r == null ? null : _movieWithInfo(r);
   }
 
   static ProviderMovie _movie(MovieRow r) => ProviderMovie(
@@ -300,6 +305,31 @@ class CatalogStore {
         tmdbId: r.tmdbId,
         adult: r.adult,
       );
+
+  /// One movie with its stored list details ([ProviderMovie.info]); lists
+  /// skip decoding them.
+  static ProviderMovie _movieWithInfo(MovieRow r) {
+    final m = _movie(r);
+    final raw = r.info;
+    if (raw == null) return m;
+    ProviderMovieInfo? info;
+    try {
+      info = ProviderMovieInfo.fromJson(jsonDecode(raw));
+    } catch (_) {}
+    return ProviderMovie(
+      id: m.id,
+      name: m.name,
+      stream: m.stream,
+      posterUrl: m.posterUrl,
+      rating: m.rating,
+      year: m.year,
+      categoryId: m.categoryId,
+      addedSec: m.addedSec,
+      tmdbId: m.tmdbId,
+      adult: m.adult,
+      info: info,
+    );
+  }
 
   // ── Series ───────────────────────────────────────────────────────────────
 

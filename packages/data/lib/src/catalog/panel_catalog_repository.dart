@@ -473,8 +473,22 @@ class PanelCatalogRepository implements CatalogRepository {
     );
   }
 
-  /// Panel details (plot, cast, runtime) once per movie per session.
+  /// Panel details (plot, cast, runtime) once per movie per session. Stored
+  /// with the title when the panel's list carries them (Stalker): no request,
+  /// also after an app restart and offline.
   Future<ProviderMovieDetails?> _movieDetails(String id) => _details[id] ??= () async {
+        final stored = (await store.movie(panelId, id));
+        final info = stored?.info;
+        if (stored != null && info != null) {
+          return ProviderMovieDetails(
+            movie: stored,
+            plot: info.plot,
+            genres: info.genres,
+            cast: info.cast,
+            director: info.director,
+            durationSec: info.durationSec,
+          );
+        }
         try {
           final a = await _adapter();
           return await a?.movieDetails(id).timeout(const Duration(seconds: 30));

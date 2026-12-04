@@ -824,6 +824,23 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-04 — **Stalker details on device, faster live links, Start over; stream4k guide fix
+  (implemented + unit-tested; not verified on a device).** Direct check of the stream4k line (gentle,
+  MAC never stored/printed): API 0.3–0.9 s, links 0.3 s, but video only ~0.1 Mbit/s from their servers
+  (our line 33 Mbit/s) → slow starts are the provider. 54/56 channels keep 96–120 h of recordings;
+  `get_short_epg` works; the day guide answers under `type=epg` (not `itv` → `false`) — fixed with
+  `itv` fallback, learned per portal; `tv_archive` link OK.
+  * **Movie details on the phone:** `ProviderMovie.info` (plot, genres, cast, director, runtime) from
+    Stalker list rows, stored in new `movies.info` (drift schema 4, `addColumn`); details page reads it
+    first — no request, works after restart / offline (33× "movie not loaded" in logs). Xtream path
+    unchanged.
+  * **Live links:** a portal whose list cmd always fails gets the classic `localhost/ch/<id>_` form first
+    (learned once, remembered per portal) — one request per channel instead of two.
+  * **Start over:** recorded channels get a replay button on the player's now/next line and on the
+    "now" row of the guide sheet → the running programme from its start via the catch-up player.
+  * Tested: new `movie_info_test` (store round trip, details with no panel request, Stalker parse),
+    stalker live-learning test; data + mobile suites; analyze clean on touched code; lockfile restored
+    after build_runner.
 - 2026-12-04 — **Stalker fixes from device logs (implemented + unit-tested; not verified on a
   device).** New portal (1767 categories): full download ~45 titles/s, movies start 6–8.6 s, live 3.7 s,
   full logo URLs, EPG 2/8 channels. Fixed: series seasons load 3 at a time (one after another passed the

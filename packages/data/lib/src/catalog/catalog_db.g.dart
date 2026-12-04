@@ -1306,6 +1306,15 @@ class $MoviesTable extends Movies with TableInfo<$MoviesTable, MovieRow> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _infoMeta = const VerificationMeta('info');
+  @override
+  late final GeneratedColumn<String> info = GeneratedColumn<String>(
+    'info',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     panelId,
@@ -1321,6 +1330,7 @@ class $MoviesTable extends Movies with TableInfo<$MoviesTable, MovieRow> {
     command,
     sort,
     adult,
+    info,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1417,6 +1427,12 @@ class $MoviesTable extends Movies with TableInfo<$MoviesTable, MovieRow> {
         adult.isAcceptableOrUnknown(data['adult']!, _adultMeta),
       );
     }
+    if (data.containsKey('info')) {
+      context.handle(
+        _infoMeta,
+        info.isAcceptableOrUnknown(data['info']!, _infoMeta),
+      );
+    }
     return context;
   }
 
@@ -1478,6 +1494,10 @@ class $MoviesTable extends Movies with TableInfo<$MoviesTable, MovieRow> {
         DriftSqlType.bool,
         data['${effectivePrefix}adult'],
       )!,
+      info: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}info'],
+      ),
     );
   }
 
@@ -1501,6 +1521,9 @@ class MovieRow extends DataClass implements Insertable<MovieRow> {
   final String? command;
   final int sort;
   final bool adult;
+
+  /// [ProviderMovieInfo] as JSON (Stalker lists carry plot / cast / runtime).
+  final String? info;
   const MovieRow({
     required this.panelId,
     required this.id,
@@ -1515,6 +1538,7 @@ class MovieRow extends DataClass implements Insertable<MovieRow> {
     this.command,
     required this.sort,
     required this.adult,
+    this.info,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1548,6 +1572,9 @@ class MovieRow extends DataClass implements Insertable<MovieRow> {
     }
     map['sort'] = Variable<int>(sort);
     map['adult'] = Variable<bool>(adult);
+    if (!nullToAbsent || info != null) {
+      map['info'] = Variable<String>(info);
+    }
     return map;
   }
 
@@ -1580,6 +1607,7 @@ class MovieRow extends DataClass implements Insertable<MovieRow> {
           : Value(command),
       sort: Value(sort),
       adult: Value(adult),
+      info: info == null && nullToAbsent ? const Value.absent() : Value(info),
     );
   }
 
@@ -1602,6 +1630,7 @@ class MovieRow extends DataClass implements Insertable<MovieRow> {
       command: serializer.fromJson<String?>(json['command']),
       sort: serializer.fromJson<int>(json['sort']),
       adult: serializer.fromJson<bool>(json['adult']),
+      info: serializer.fromJson<String?>(json['info']),
     );
   }
   @override
@@ -1621,6 +1650,7 @@ class MovieRow extends DataClass implements Insertable<MovieRow> {
       'command': serializer.toJson<String?>(command),
       'sort': serializer.toJson<int>(sort),
       'adult': serializer.toJson<bool>(adult),
+      'info': serializer.toJson<String?>(info),
     };
   }
 
@@ -1638,6 +1668,7 @@ class MovieRow extends DataClass implements Insertable<MovieRow> {
     Value<String?> command = const Value.absent(),
     int? sort,
     bool? adult,
+    Value<String?> info = const Value.absent(),
   }) => MovieRow(
     panelId: panelId ?? this.panelId,
     id: id ?? this.id,
@@ -1652,6 +1683,7 @@ class MovieRow extends DataClass implements Insertable<MovieRow> {
     command: command.present ? command.value : this.command,
     sort: sort ?? this.sort,
     adult: adult ?? this.adult,
+    info: info.present ? info.value : this.info,
   );
   MovieRow copyWithCompanion(MoviesCompanion data) {
     return MovieRow(
@@ -1670,6 +1702,7 @@ class MovieRow extends DataClass implements Insertable<MovieRow> {
       command: data.command.present ? data.command.value : this.command,
       sort: data.sort.present ? data.sort.value : this.sort,
       adult: data.adult.present ? data.adult.value : this.adult,
+      info: data.info.present ? data.info.value : this.info,
     );
   }
 
@@ -1688,7 +1721,8 @@ class MovieRow extends DataClass implements Insertable<MovieRow> {
           ..write('extension: $extension, ')
           ..write('command: $command, ')
           ..write('sort: $sort, ')
-          ..write('adult: $adult')
+          ..write('adult: $adult, ')
+          ..write('info: $info')
           ..write(')'))
         .toString();
   }
@@ -1708,6 +1742,7 @@ class MovieRow extends DataClass implements Insertable<MovieRow> {
     command,
     sort,
     adult,
+    info,
   );
   @override
   bool operator ==(Object other) =>
@@ -1725,7 +1760,8 @@ class MovieRow extends DataClass implements Insertable<MovieRow> {
           other.extension == this.extension &&
           other.command == this.command &&
           other.sort == this.sort &&
-          other.adult == this.adult);
+          other.adult == this.adult &&
+          other.info == this.info);
 }
 
 class MoviesCompanion extends UpdateCompanion<MovieRow> {
@@ -1742,6 +1778,7 @@ class MoviesCompanion extends UpdateCompanion<MovieRow> {
   final Value<String?> command;
   final Value<int> sort;
   final Value<bool> adult;
+  final Value<String?> info;
   final Value<int> rowid;
   const MoviesCompanion({
     this.panelId = const Value.absent(),
@@ -1757,6 +1794,7 @@ class MoviesCompanion extends UpdateCompanion<MovieRow> {
     this.command = const Value.absent(),
     this.sort = const Value.absent(),
     this.adult = const Value.absent(),
+    this.info = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   MoviesCompanion.insert({
@@ -1773,6 +1811,7 @@ class MoviesCompanion extends UpdateCompanion<MovieRow> {
     this.command = const Value.absent(),
     required int sort,
     this.adult = const Value.absent(),
+    this.info = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : panelId = Value(panelId),
        id = Value(id),
@@ -1792,6 +1831,7 @@ class MoviesCompanion extends UpdateCompanion<MovieRow> {
     Expression<String>? command,
     Expression<int>? sort,
     Expression<bool>? adult,
+    Expression<String>? info,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1808,6 +1848,7 @@ class MoviesCompanion extends UpdateCompanion<MovieRow> {
       if (command != null) 'command': command,
       if (sort != null) 'sort': sort,
       if (adult != null) 'adult': adult,
+      if (info != null) 'info': info,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1826,6 +1867,7 @@ class MoviesCompanion extends UpdateCompanion<MovieRow> {
     Value<String?>? command,
     Value<int>? sort,
     Value<bool>? adult,
+    Value<String?>? info,
     Value<int>? rowid,
   }) {
     return MoviesCompanion(
@@ -1842,6 +1884,7 @@ class MoviesCompanion extends UpdateCompanion<MovieRow> {
       command: command ?? this.command,
       sort: sort ?? this.sort,
       adult: adult ?? this.adult,
+      info: info ?? this.info,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1888,6 +1931,9 @@ class MoviesCompanion extends UpdateCompanion<MovieRow> {
     if (adult.present) {
       map['adult'] = Variable<bool>(adult.value);
     }
+    if (info.present) {
+      map['info'] = Variable<String>(info.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1910,6 +1956,7 @@ class MoviesCompanion extends UpdateCompanion<MovieRow> {
           ..write('command: $command, ')
           ..write('sort: $sort, ')
           ..write('adult: $adult, ')
+          ..write('info: $info, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5108,6 +5155,7 @@ typedef $$MoviesTableCreateCompanionBuilder = MoviesCompanion Function({
   Value<String?> command,
   required int sort,
   Value<bool> adult,
+  Value<String?> info,
   Value<int> rowid,
 });
 typedef $$MoviesTableUpdateCompanionBuilder = MoviesCompanion Function({
@@ -5124,6 +5172,7 @@ typedef $$MoviesTableUpdateCompanionBuilder = MoviesCompanion Function({
   Value<String?> command,
   Value<int> sort,
   Value<bool> adult,
+  Value<String?> info,
   Value<int> rowid,
 });
 
@@ -5197,6 +5246,11 @@ class $$MoviesTableFilterComposer extends Composer<_$CatalogDb, $MoviesTable> {
 
   ColumnFilters<bool> get adult => $composableBuilder(
     column: $table.adult,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get info => $composableBuilder(
+    column: $table.info,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5274,6 +5328,11 @@ class $$MoviesTableOrderingComposer
     column: $table.adult,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get info => $composableBuilder(
+    column: $table.info,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$MoviesTableAnnotationComposer
@@ -5325,6 +5384,9 @@ class $$MoviesTableAnnotationComposer
 
   GeneratedColumn<bool> get adult =>
       $composableBuilder(column: $table.adult, builder: (column) => column);
+
+  GeneratedColumn<String> get info =>
+      $composableBuilder(column: $table.info, builder: (column) => column);
 }
 
 class $$MoviesTableTableManager
@@ -5368,6 +5430,7 @@ class $$MoviesTableTableManager
                 Value<String?> command = const Value.absent(),
                 Value<int> sort = const Value.absent(),
                 Value<bool> adult = const Value.absent(),
+                Value<String?> info = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MoviesCompanion(
                 panelId: panelId,
@@ -5383,6 +5446,7 @@ class $$MoviesTableTableManager
                 command: command,
                 sort: sort,
                 adult: adult,
+                info: info,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5400,6 +5464,7 @@ class $$MoviesTableTableManager
                 Value<String?> command = const Value.absent(),
                 required int sort,
                 Value<bool> adult = const Value.absent(),
+                Value<String?> info = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MoviesCompanion.insert(
                 panelId: panelId,
@@ -5415,6 +5480,7 @@ class $$MoviesTableTableManager
                 command: command,
                 sort: sort,
                 adult: adult,
+                info: info,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

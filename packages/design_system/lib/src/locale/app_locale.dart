@@ -1791,6 +1791,7 @@ class AppCopy {
   String get guideEmpty => _t('No programme guide for this day', 'لا يوجد دليل برامج لهذا اليوم', 'اس دن کی کوئی گائیڈ نہیں');
   String get guideLoadFailed => _t('The guide could not be loaded. Try again.', 'تعذّر تحميل الدليل. حاول مرة أخرى.', 'گائیڈ لوڈ نہیں ہو سکی۔ دوبارہ کوشش کریں۔');
   String get catchupWatch => _t('Watch again', 'شاهد مجددًا', 'دوبارہ دیکھیں');
+  String get startOver => _t('Start over', 'من البداية', 'شروع سے دیکھیں');
   String get catchupNotRecorded => _t('Not recorded', 'غير مسجّل', 'ریکارڈ نہیں');
   String get catchupNone => _t('This channel keeps no recordings', 'هذه القناة لا تحتفظ بتسجيلات', 'یہ چینل ریکارڈنگ نہیں رکھتا');
   String get catchupCannotPlay => _t('This recording could not be played', 'تعذّر تشغيل هذا التسجيل', 'یہ ریکارڈنگ نہیں چل سکی');

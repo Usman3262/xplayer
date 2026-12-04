@@ -451,7 +451,21 @@ class StalkerAdapter implements ProviderAdapter, PagedLists, CatchupSource {
       addedSec: _dateSec(m['added']),
       tmdbId: _tmdb(m['tmdb_id']),
       adult: jsonBool(m['censored']) ?? false,
+      info: _info(m),
     );
+  }
+
+  /// Plot / cast / runtime from the list row (stored with the title).
+  static ProviderMovieInfo? _info(Map<String, dynamic> m) {
+    final minutes = jsonInt(m['time']);
+    final i = ProviderMovieInfo(
+      plot: _nonEmpty(m['description']),
+      genres: _genres(m['genres_str']),
+      cast: _nonEmpty(m['actors']),
+      director: _nonEmpty(m['director']),
+      durationSec: (minutes == null || minutes <= 0) ? null : minutes * 60,
+    );
+    return i.isEmpty ? null : i;
   }
 
   @override
@@ -516,14 +530,14 @@ class StalkerAdapter implements ProviderAdapter, PagedLists, CatchupSource {
   static ProviderMovieDetails? parseMovieDetails(Map<String, dynamic> m) {
     final movie = parseMovie(m);
     if (movie == null) return null;
-    final minutes = jsonInt(m['time']);
+    final i = movie.info;
     return ProviderMovieDetails(
       movie: movie,
-      plot: _nonEmpty(m['description']),
-      genres: _genres(m['genres_str']),
-      cast: _nonEmpty(m['actors']),
-      director: _nonEmpty(m['director']),
-      durationSec: (minutes == null || minutes <= 0) ? null : minutes * 60,
+      plot: i?.plot,
+      genres: i?.genres ?? const [],
+      cast: i?.cast,
+      director: i?.director,
+      durationSec: i?.durationSec,
     );
   }
 
@@ -571,6 +585,7 @@ class StalkerAdapter implements ProviderAdapter, PagedLists, CatchupSource {
   /// create_link calls that only answer "nothing_to_play". Portals where the
   /// usual commands work never set it.
   bool _filesFirst = false;
+  bool _liveClassicFirst = false;
   bool _filesFirstLoaded = false;
 
   /// Remembered across app restarts per portal (each restart paid three
@@ -590,14 +605,23 @@ class StalkerAdapter implements ProviderAdapter, PagedLists, CatchupSource {
     try {
       final prefs = await SharedPreferences.getInstance();
       if (prefs.getBool(_filesFirstKey) == true) _filesFirst = true;
+      if (prefs.getBool('$_filesFirstKey.live') == true) _liveClassicFirst = true;
     } catch (_) {} // tests / no plugin: learn again this session
   }
 
-  void _learnFilesFirst() {
-    _filesFirst = true;
+  void _learnFilesFirst() => _learn(classicLive: false);
+
+  /// Remembers a learned link route for this portal (in memory + prefs).
+  void _learn({required bool classicLive}) {
+    if (classicLive) {
+      _liveClassicFirst = true;
+    } else {
+      _filesFirst = true;
+    }
+    final key = classicLive ? '$_filesFirstKey.live' : _filesFirstKey;
     unawaited(() async {
       try {
-        (await SharedPreferences.getInstance()).setBool(_filesFirstKey, true);
+        await (await SharedPreferences.getInstance()).setBool(key, true);
       } catch (_) {}
     }());
   }
@@ -842,10 +866,21 @@ class StalkerAdapter implements ProviderAdapter, PagedLists, CatchupSource {
       case MediaKind.sports:
         // The list `cmd` often yields a link with an empty `stream=` (seen
         // live); the classic `localhost/ch/{id}_` form always works.
-        for (final cmd in [ref.command, 'ffmpeg http://localhost/ch/${ref.id}_']) {
+        await _loadFilesFirst();
+        final classic = 'ffmpeg http://localhost/ch/${ref.id}_';
+        // Portals whose list cmd never works (empty `stream=`, every channel
+        // on one portal, device log 4 Dec): the classic form first.
+        final order = _liveClassicFirst ? [classic, ref.command] : [ref.command, classic];
+        for (final cmd in order) {
           if (cmd == null) continue;
           final url = await _createLink('itv', cmd);
-          if (url != null && !hasEmptyStreamParam(url)) return ResolvedStream(url: url, headers: {'User-Agent': _ua});
+          if (url != null && !hasEmptyStreamParam(url)) {
+            if (cmd == classic && ref.command != null && ref.command != classic && !_liveClassicFirst) {
+              _learn(classicLive: true);
+              Diag.panel('stalker: live links come from the classic form on this portal → tried first from now on');
+            }
+            return ResolvedStream(url: url, headers: {'User-Agent': _ua});
+          }
         }
         throw const ProviderFailure(ProviderFailureKind.badResponse, 'no live link');
       case MediaKind.movie:

@@ -75,6 +75,9 @@ class Movies extends Table {
 
   BoolColumn get adult => boolean().withDefault(const Constant(false))();
 
+  /// [ProviderMovieInfo] as JSON (Stalker lists carry plot / cast / runtime).
+  TextColumn get info => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {panelId, id};
 }
@@ -178,7 +181,7 @@ class CatalogDb extends _$CatalogDb {
   CatalogDb(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -198,6 +201,10 @@ class CatalogDb extends _$CatalogDb {
             await m.addColumn(channels, channels.adult);
             await m.addColumn(movies, movies.adult);
             await m.addColumn(seriesItems, seriesItems.adult);
+          }
+          if (from < 4) {
+            // Movie details from the panel's lists (filled by the next sync).
+            await m.addColumn(movies, movies.info);
           }
         },
         beforeOpen: (details) async {

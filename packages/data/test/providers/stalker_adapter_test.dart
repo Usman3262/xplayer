@@ -346,6 +346,16 @@ void main() {
       expect('$r', isNot(contains('play_token')));
     });
 
+    test('live link: after the classic form worked once, it is tried first (one request per channel)', () async {
+      final a = make();
+      await a.resolveStream(const StreamRef(kind: MediaKind.live, id: '42', command: 'ffmpeg http://portal.example/play/live.php?stream=42'));
+      calls.clear();
+      final r = await a.resolveStream(const StreamRef(kind: MediaKind.live, id: '43', command: 'ffmpeg http://portal.example/play/live.php?stream=43'));
+      expect(r.url.queryParameters['stream'], '42'); // the fake answers 42 for the classic form
+      final cmds = calls.where((u) => u.queryParameters['action'] == 'create_link').map((u) => u.queryParameters['cmd']).toList();
+      expect(cmds, ['ffmpeg http://localhost/ch/43_']);
+    });
+
     test('movie link: own cmd first; unusable or missing → standard /media/<id>.mpg', () async {
       final a = make();
       final ok = await a.resolveStream(const StreamRef(kind: MediaKind.movie, id: '55', command: 'good'));

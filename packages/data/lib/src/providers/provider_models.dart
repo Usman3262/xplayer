@@ -435,6 +435,7 @@ class ProviderMovie {
     this.addedSec,
     this.tmdbId,
     this.adult = false,
+    this.info,
   });
 
   final String id;
@@ -449,6 +450,45 @@ class ProviderMovie {
 
   /// The panel marks it adult (Xtream `is_adult`, Stalker `censored`).
   final bool adult;
+
+  /// Plot / cast / runtime when the panel's list already carries them
+  /// (Stalker). Stored with the title, so the details page needs no request
+  /// — also after an app restart and offline.
+  final ProviderMovieInfo? info;
+}
+
+/// The list-level details of a movie (see [ProviderMovie.info]).
+class ProviderMovieInfo {
+  const ProviderMovieInfo({this.plot, this.genres = const [], this.cast, this.director, this.durationSec});
+
+  final String? plot;
+  final List<String> genres;
+  final String? cast;
+  final String? director;
+  final int? durationSec;
+
+  bool get isEmpty => plot == null && genres.isEmpty && cast == null && director == null && durationSec == null;
+
+  Map<String, Object?> toJson() => {
+        if (plot != null) 'p': plot,
+        if (genres.isNotEmpty) 'g': genres,
+        if (cast != null) 'c': cast,
+        if (director != null) 'd': director,
+        if (durationSec != null) 's': durationSec,
+      };
+
+  static ProviderMovieInfo? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final g = j['g'];
+    final s = j['s'];
+    return ProviderMovieInfo(
+      plot: j['p'] is String ? j['p'] as String : null,
+      genres: g is List ? [for (final x in g) if (x is String) x] : const [],
+      cast: j['c'] is String ? j['c'] as String : null,
+      director: j['d'] is String ? j['d'] as String : null,
+      durationSec: s is int ? s : null,
+    );
+  }
 }
 
 class ProviderSeries {
