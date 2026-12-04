@@ -33,7 +33,7 @@ export function HomeBuilder({ sections, canWrite, top10Lists }: { sections: Sect
       <section className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-semibold">Sections</h2>
+            <h2 className="text-lg font-semibold tracking-tight">Sections</h2>
             <p className="text-muted-foreground text-sm">Top to bottom, as on the app&apos;s home screen.</p>
           </div>
           {canWrite ? (
@@ -48,7 +48,7 @@ export function HomeBuilder({ sections, canWrite, top10Lists }: { sections: Sect
             const type = SECTION_TYPES[s.section_type];
             const scheduled = s.starts_at || s.ends_at;
             return (
-              <li key={s.id} className={cn("bg-card/60 flex flex-wrap items-center gap-3 rounded-3xl border p-4", !s.is_enabled && "opacity-55")}>
+              <li key={s.id} className={cn("panel lift flex flex-wrap items-center gap-3 rounded-3xl p-4", !s.is_enabled && "opacity-55")}>
                 <span className="bg-secondary text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-xl text-sm tabular-nums">{i + 1}</span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{s.title}</p>

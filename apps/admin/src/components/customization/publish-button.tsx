@@ -25,7 +25,7 @@ export function PublishButton({ dirty }: { dirty: boolean }) {
       <DialogTrigger render={<Button className="rounded-full" disabled={!dirty} />}>
         <Send /> Publish
       </DialogTrigger>
-      <DialogContent className="rounded-3xl sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <form
           className="space-y-5"
           onSubmit={(e) => {

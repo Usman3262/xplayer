@@ -34,7 +34,7 @@ export type MatchRow = {
 };
 
 const STATUS = { scheduled: "Scheduled", live: "Live", halftime: "Half-time", finished: "Finished", postponed: "Postponed", cancelled: "Cancelled", suspended: "Suspended" } as const;
-const selectCls = "bg-secondary/70 focus:ring-primary/40 h-10 w-full rounded-full px-4 text-sm outline-none focus:ring-2";
+const selectCls = "field w-full";
 
 function lineupText(players: MatchRow["sports_lineups"][number]["players"] = []) {
   const line = (p: (typeof players)[number]) => [p.number, p.name, p.position].filter(Boolean).join(" ");

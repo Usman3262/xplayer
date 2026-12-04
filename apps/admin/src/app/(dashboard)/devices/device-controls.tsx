@@ -35,7 +35,7 @@ export function RevokeDeviceButton({ userId, deviceId, label }: { userId: string
       <DialogTrigger render={<Button size="sm" variant="ghost" className="text-destructive hover:text-destructive rounded-full" />}>
         Sign out
       </DialogTrigger>
-      <DialogContent className="rounded-3xl sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <form
           className="space-y-5"
           onSubmit={(e) => {

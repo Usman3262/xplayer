@@ -48,9 +48,9 @@ export function ThemeEditor({
     <div className="grid gap-8 2xl:grid-cols-[minmax(0,1fr)_auto]">
       <div className="flex min-w-0 flex-col gap-6">
         {/* Presets */}
-        <section className="bg-card/60 space-y-4 rounded-[28px] border p-6">
+        <section className="panel space-y-4 p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-semibold">Theme colours</h2>
+            <h2 className="text-lg font-semibold tracking-tight">Theme colours</h2>
             <div className="flex gap-2">
               <Button variant="ghost" className="rounded-full" disabled={!canWrite} onClick={() => setT(DEFAULT_THEME)}>
                 <RotateCcw /> Default
@@ -135,10 +135,10 @@ export function ThemeEditor({
         </section>
 
         {/* Branding */}
-        <section className="bg-card/60 space-y-5 rounded-[28px] border p-6">
+        <section className="panel space-y-5 p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="font-semibold">Branding</h2>
+              <h2 className="text-lg font-semibold tracking-tight">Branding</h2>
               <p className="text-muted-foreground text-sm">Leave empty to use what is built into the apps.</p>
             </div>
             <Button

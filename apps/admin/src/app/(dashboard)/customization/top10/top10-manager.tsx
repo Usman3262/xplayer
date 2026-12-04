@@ -34,7 +34,7 @@ const SOURCE: Record<Top10ListInput["source"], string> = {
   watch_stats: "Most watched on XPlayer (later)",
 };
 const KIND = { mixed: "Movies + series", movie: "Movies", series: "Series" } as const;
-const selectCls = "bg-secondary/70 focus:ring-primary/40 h-10 w-full rounded-full px-4 text-sm outline-none focus:ring-2";
+const selectCls = "field w-full";
 
 export function Top10Manager({ lists, canWrite }: { lists: Top10Row[]; canWrite: boolean }) {
   const [editing, setEditing] = useState<Top10Row | "new" | null>(null);
@@ -54,7 +54,7 @@ export function Top10Manager({ lists, canWrite }: { lists: Top10Row[]; canWrite:
       ) : (
         <ul className="grid gap-4 lg:grid-cols-2">
           {lists.map((l) => (
-            <li key={l.id} className={cn("bg-card/60 space-y-3 rounded-[28px] border p-5", !l.is_enabled && "opacity-55")}>
+            <li key={l.id} className={cn("panel space-y-3  p-5", !l.is_enabled && "opacity-55")}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-semibold">{l.title}</p>

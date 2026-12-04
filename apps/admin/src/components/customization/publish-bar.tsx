@@ -40,11 +40,11 @@ export async function PublishBar() {
     <div
       className={
         s.dirty
-          ? "border-primary/40 bg-primary/10 flex flex-wrap items-center gap-4 rounded-3xl border px-5 py-4"
-          : "bg-card/60 flex flex-wrap items-center gap-4 rounded-3xl border px-5 py-4"
+          ? "bg-panel-plum ring-primary/30 flex flex-wrap items-center gap-4 rounded-[28px] px-6 py-4 ring-1"
+          : "panel flex flex-wrap items-center gap-4 px-6 py-4"
       }
     >
-      {s.dirty ? <CircleDot className="text-primary size-5 shrink-0" /> : <CheckCircle2 className="size-5 shrink-0 text-emerald-400" />}
+      {s.dirty ? <span className="bg-primary/15 flex size-10 shrink-0 items-center justify-center rounded-full"><CircleDot className="text-primary size-5" /></span> : <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-400/10"><CheckCircle2 className="size-5 text-emerald-400" /></span>}
       <div className="min-w-0 flex-1 text-sm">
         {s.dirty ? (
           <p className="font-medium">

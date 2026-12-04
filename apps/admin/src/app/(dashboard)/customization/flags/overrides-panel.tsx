@@ -23,7 +23,7 @@ export type OverrideRow = {
   ends_at: string | null;
 };
 
-const selectCls = "bg-secondary/70 focus:ring-primary/40 h-10 w-full rounded-full px-4 text-sm outline-none focus:ring-2";
+const selectCls = "field w-full";
 
 /**
  * Exceptions to a flag for one country or one user. Users get them only when
@@ -33,18 +33,18 @@ export function OverridesPanel({ rows, flags, canWrite }: { rows: OverrideRow[];
   const [pending, start] = useTransition();
   const name = (k: string) => flags.find((f) => f.key === k)?.name ?? k;
   return (
-    <section className="bg-card/60 space-y-4 rounded-[28px] border p-6">
+    <section className="panel space-y-4 p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-semibold">Exceptions</h2>
+          <h2 className="text-lg font-semibold tracking-tight">Exceptions</h2>
           <p className="text-muted-foreground text-sm">Turn a feature on or off for one country or one signed-in user. A user exception beats a country one.</p>
         </div>
         {canWrite ? <AddOverrideDialog flags={flags} /> : null}
       </div>
       {rows.length === 0 ? (
-        <p className="text-muted-foreground rounded-2xl border border-dashed p-5 text-center text-sm">No exceptions.</p>
+        <p className="text-muted-foreground rounded-3xl border border-dashed border-white/10 p-5 text-center text-sm">No exceptions.</p>
       ) : (
-        <ul className="divide-y">
+        <ul className="divide-y divide-white/[0.05]">
           {rows.map((o) => (
             <li key={o.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
               <span className="font-medium">{name(o.flag_key)}</span>
@@ -100,7 +100,7 @@ function AddOverrideDialog({ flags }: { flags: { key: string; name: string }[] }
       <DialogTrigger render={<Button className="rounded-full" />}>
         <Plus /> Add exception
       </DialogTrigger>
-      <DialogContent className="rounded-3xl sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <form
           className="space-y-4"
           onSubmit={(e) => {

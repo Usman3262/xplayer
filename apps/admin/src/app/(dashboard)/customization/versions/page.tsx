@@ -96,7 +96,7 @@ async function VersionsContent() {
   return (
     <div className="flex flex-col gap-8">
       <section className="space-y-4">
-        <h2 className="text-lg font-semibold">App versions</h2>
+        <h2 className="text-lg font-semibold tracking-tight">App versions</h2>
         <div className="grid gap-4 xl:grid-cols-3">
           {vRows.map((r) => (
             <VersionCard key={r.platform} row={r} canWrite={canWrite} />

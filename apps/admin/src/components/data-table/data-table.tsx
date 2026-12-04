@@ -56,7 +56,7 @@ export function DataTable<T>({
   const to = from + rows.length - 1;
 
   return (
-    <div className="bg-card/60 overflow-hidden rounded-[28px] border">
+    <div className="panel overflow-hidden">
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
@@ -80,7 +80,7 @@ export function DataTable<T>({
         </TableBody>
       </Table>
 
-      <div className="flex items-center justify-between gap-4 border-t px-5 py-3 text-sm">
+      <div className="flex items-center justify-between gap-4 border-t border-white/[0.05] px-5 py-3 text-sm">
         <span className="text-muted-foreground">
           {rows.length ? `${from}–${to}` : "0"}
           {total !== undefined ? ` of ${total}` : ""}

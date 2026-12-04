@@ -81,7 +81,7 @@ export function FlagEditDialog({ flag }: { flag: FlagRow }) {
       <DialogTrigger render={<Button size="icon" variant="ghost" className="rounded-full" aria-label={`Edit ${flag.name}`} />}>
         <Pencil />
       </DialogTrigger>
-      <DialogContent className="rounded-3xl sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <form
           className="space-y-5"
           onSubmit={(e) => {
@@ -124,7 +124,7 @@ export function FlagEditDialog({ flag }: { flag: FlagRow }) {
             <legend className="text-sm font-medium">Platforms</legend>
             <div className="flex flex-wrap gap-2">
               {PLATFORMS.map((p) => (
-                <label key={p.key} className="bg-secondary/70 has-checked:bg-primary/15 has-checked:text-primary flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-sm">
+                <label key={p.key} className="bg-secondary/70 has-checked:bg-lavender has-checked:text-(--brand-lavender-ink) flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-sm">
                   <input
                     type="checkbox"
                     name={`p_${p.key}`}

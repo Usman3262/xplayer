@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function CustomizationLayout({ children }: { children: ReactNode }) {
   return (
     <>
-      <Suspense fallback={<Skeleton className="h-[74px] rounded-3xl" />}>
+      <Suspense fallback={<Skeleton className="h-[74px] rounded-[28px]" />}>
         <PublishBar />
       </Suspense>
       {children}

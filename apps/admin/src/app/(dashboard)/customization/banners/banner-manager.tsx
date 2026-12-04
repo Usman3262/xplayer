@@ -46,7 +46,7 @@ const ACTIONS: Record<BannerInput["action_type"], string> = {
   screen: "Open an app screen",
   url: "Open a web link",
 };
-const selectCls = "bg-secondary/70 focus:ring-primary/40 h-10 w-full rounded-full px-4 text-sm outline-none focus:ring-2";
+const selectCls = "field w-full";
 
 function draftOf(r: BannerRow | null): BannerInput {
   return {
@@ -97,7 +97,7 @@ export function BannerManager({ banners, canWrite }: { banners: BannerRow[]; can
       ) : (
         <ul className="grid gap-4 lg:grid-cols-2">
           {banners.map((b, i) => (
-            <li key={b.id} className={cn("bg-card/60 overflow-hidden rounded-[28px] border", !b.is_enabled && "opacity-55")}>
+            <li key={b.id} className={cn("panel overflow-hidden ", !b.is_enabled && "opacity-55")}>
               <div className="relative aspect-[21/9] bg-black">
                 {/* eslint-disable-next-line @next/next/no-img-element -- Storage URL preview */}
                 <img src={b.image_url} alt="" className="size-full object-cover" />

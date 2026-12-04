@@ -60,7 +60,7 @@ async function FlagsContent({ searchParams }: { searchParams: Promise<SearchPara
       ) : (
         <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {flags.map((f) => (
-            <div key={f.key} className="bg-card/60 flex flex-col gap-3 rounded-[28px] border p-5">
+            <div key={f.key} className="panel flex flex-col gap-3 p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-semibold">{f.name}</p>

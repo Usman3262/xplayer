@@ -26,9 +26,9 @@ async function AccountContent({ searchParams }: { searchParams: Promise<Record<s
 
   return (
     <div className="grid gap-6 xl:grid-cols-2">
-      <section className="bg-card/60 space-y-5 rounded-[28px] border p-6 md:p-8">
+      <section className="panel space-y-5 p-6 md:p-8">
         <div>
-          <h2 className="font-semibold">Two-factor sign-in</h2>
+          <h2 className="text-lg font-semibold tracking-tight">Two-factor sign-in</h2>
           <p className="text-muted-foreground text-sm">A code from your phone on every sign-in.</p>
         </div>
         {mustSetUp ? (
@@ -39,9 +39,9 @@ async function AccountContent({ searchParams }: { searchParams: Promise<Record<s
         <TwoFactorSetup enabled={admin.has2fa} required={admin.require2fa} />
       </section>
 
-      <section className="bg-card/60 space-y-5 rounded-[28px] border p-6 md:p-8">
+      <section className="panel space-y-5 p-6 md:p-8">
         <div>
-          <h2 className="font-semibold">Password</h2>
+          <h2 className="text-lg font-semibold tracking-tight">Password</h2>
           <p className="text-muted-foreground text-sm">Signed in as {admin.email}</p>
         </div>
         <PasswordForm />

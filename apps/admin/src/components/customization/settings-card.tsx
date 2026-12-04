@@ -44,10 +44,10 @@ export function SettingsCard({
   const changed = rows.filter((r) => JSON.stringify(vals[r.key]) !== JSON.stringify(initial[r.key]));
 
   return (
-    <section className="bg-card/60 space-y-5 rounded-[28px] border p-6">
+    <section className="panel space-y-5 p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-semibold">{title}</h2>
+          <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
           {description ? <p className="text-muted-foreground text-sm">{description}</p> : null}
         </div>
         <Button
@@ -85,7 +85,7 @@ export function SettingsCard({
                   value={String(v)}
                   disabled={!canWrite}
                   onChange={(e) => setVals({ ...vals, [r.key]: e.target.value })}
-                  className="bg-secondary focus:ring-primary/40 h-10 rounded-full px-4 text-sm outline-none focus:ring-2"
+                  className="field"
                 >
                   {(r.validation?.options ?? []).map((o) => (
                     <option key={o} value={o}>

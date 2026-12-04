@@ -46,7 +46,7 @@ export type SectionRow = {
 
 export type Top10Option = { id: string; title: string };
 
-const selectCls = "bg-secondary/70 focus:ring-primary/40 h-10 w-full rounded-full px-4 text-sm outline-none focus:ring-2";
+const selectCls = "field w-full";
 
 function toLocalInput(iso: string | null): string {
   if (!iso) return "";

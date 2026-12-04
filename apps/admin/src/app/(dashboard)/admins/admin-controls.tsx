@@ -22,7 +22,7 @@ import { addAdmin, changeRole, removeAdmin, setAdminActive } from "./actions";
 export type RoleOption = { key: string; name: string };
 
 const selectCls =
-  "bg-secondary/70 focus:ring-primary/40 h-10 rounded-full px-4 text-sm outline-none focus:ring-2 disabled:opacity-50";
+  "field";
 
 export function AddAdminDialog({ roles }: { roles: RoleOption[] }) {
   const [open, setOpen] = useState(false);
@@ -46,7 +46,7 @@ export function AddAdminDialog({ roles }: { roles: RoleOption[] }) {
       <DialogTrigger render={<Button className="rounded-full" />}>
         <UserPlus /> Add admin
       </DialogTrigger>
-      <DialogContent className="rounded-3xl sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         {created ? (
           <>
             <DialogHeader>

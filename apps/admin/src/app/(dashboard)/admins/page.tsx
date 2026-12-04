@@ -144,7 +144,7 @@ async function AdminsContent() {
       />
 
       <section className="space-y-4">
-        <h2 className="text-lg font-semibold">Roles</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Roles</h2>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {roleRows.map((r) => {
             const perms = r.admin_role_permissions.map((p) => p.permission_key).sort();
@@ -154,7 +154,7 @@ async function AdminsContent() {
               modules.set(mod, [...(modules.get(mod) ?? []), act]);
             }
             return (
-              <div key={r.id} className="bg-card/60 rounded-[28px] border p-6">
+              <div key={r.id} className="panel p-6">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="font-semibold">{r.name}</p>

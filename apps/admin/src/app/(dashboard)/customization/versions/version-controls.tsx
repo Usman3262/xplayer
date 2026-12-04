@@ -50,7 +50,7 @@ export function VersionCard({ row, canWrite }: { row: VersionRow; canWrite: bool
   const Icon = row.platform === "tv" ? Tv : Smartphone;
   return (
     <form
-      className="bg-card/60 space-y-4 rounded-[28px] border p-6"
+      className="panel space-y-4 p-6"
       onSubmit={(e) => {
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
@@ -116,16 +116,16 @@ export function MaintenanceList({ rows, canWrite, now }: { rows: MaintenanceRow[
     });
 
   return (
-    <section className="bg-card/60 space-y-4 rounded-[28px] border p-6">
+    <section className="panel space-y-4 p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-semibold">Maintenance</h2>
+          <h2 className="text-lg font-semibold tracking-tight">Maintenance</h2>
           <p className="text-muted-foreground text-sm">During a window the apps show your message instead of content.</p>
         </div>
         {canWrite ? <NewMaintenanceDialog /> : null}
       </div>
       {rows.length === 0 ? (
-        <p className="text-muted-foreground rounded-2xl border border-dashed p-6 text-center text-sm">No maintenance planned.</p>
+        <p className="text-muted-foreground rounded-3xl border border-dashed border-white/10 p-6 text-center text-sm">No maintenance planned.</p>
       ) : (
         <ul className="space-y-3">
           {rows.map((m) => {
@@ -191,7 +191,7 @@ function NewMaintenanceDialog() {
       <DialogTrigger render={<Button className="rounded-full" />}>
         <Plus /> Schedule maintenance
       </DialogTrigger>
-      <DialogContent className="rounded-3xl sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <form
           className="space-y-4"
           onSubmit={(e) => {
@@ -237,7 +237,7 @@ function NewMaintenanceDialog() {
           </div>
           <fieldset className="flex flex-wrap gap-2">
             {(["android", "ios", "tv"] as const).map((k) => (
-              <label key={k} className="bg-secondary/70 has-checked:bg-primary/15 has-checked:text-primary flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-sm">
+              <label key={k} className="bg-secondary/70 has-checked:bg-lavender has-checked:text-(--brand-lavender-ink) flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-sm">
                 <input type="checkbox" name={`p_${k}`} defaultChecked className="accent-[var(--primary)]" />
                 {PLATFORM_LABEL[k]}
               </label>

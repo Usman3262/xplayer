@@ -66,7 +66,7 @@ export function MfaForm() {
           {error}
         </p>
       ) : null}
-      <Button type="submit" className="w-full" disabled={pending}>
+      <Button type="submit" size="lg" className="mt-2 w-full" disabled={pending}>
         {pending ? "Checking…" : "Verify"}
       </Button>
       <button type="button" onClick={() => void signOut()} className="text-muted-foreground hover:text-foreground w-full text-sm">

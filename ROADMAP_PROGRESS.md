@@ -809,7 +809,13 @@ own data (library, devices, settings). Every module has its admin page in the sa
   card. Rail with Activity / Numbers tabs, rows with badges, and the gradient "+N new users"
   card. Login restyled. **Tested:** `tsc --noEmit`, `npm run lint`, `npm run build` pass (after
   `next typegen`); the compiled CSS contains the token classes. **Not checked in a browser yet.**
-  Remaining for 12.1: a per-page pass (tables, forms) once the user has looked at it.
+  **Pass 2 (all other pages):** shared `.panel` (card + 5% ring) and `.field` (rounded native
+  select with chevron) classes in `globals.css` replace the old bordered `bg-card/60` cards and
+  pill selects on every page. Rounded table and toolbar; publish bar (plum with a violet ring
+  when there are unpublished changes); plum stat cards on Users / Devices; lavender for selected
+  chips and the login-policy choice; bigger badges and switch; dialogs use the shared 28px corners.
+  New `AuthShell` for sign-in, 2FA and no-access. **Tested:** `tsc`, lint and build pass.
+  **Not checked in a browser.**
 - 2026-12-04 — **Background loading, auto-reconnect, stream4k request cut (user request).**
   Remote logs are kept 7 days (`diagnostics.log_retention_days`), so the stream4k logs of 24 Nov
   were gone; worked from what they showed then (~70 "opened movie:cat:X: page 1, 0 titles" in 15 s).

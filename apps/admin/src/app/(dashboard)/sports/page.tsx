@@ -160,12 +160,12 @@ async function SportsContent({ searchParams }: { searchParams: Promise<SearchPar
         emptyDescription="Add matches by hand now; they'll be filled automatically once a sports data provider is connected."
       />
 
-      <section className="bg-card/60 space-y-3 rounded-[28px] border p-6">
-        <h2 className="font-semibold">Competitions</h2>
+      <section className="panel space-y-3 p-6">
+        <h2 className="text-lg font-semibold tracking-tight">Competitions</h2>
         {(comps.data ?? []).length === 0 ? (
           <p className="text-muted-foreground text-sm">Competitions appear here when you add a match with one.</p>
         ) : (
-          <ul className="divide-y">
+          <ul className="divide-y divide-white/[0.05]">
             {(comps.data ?? []).map((c) => (
               <li key={c.id} className="flex items-center gap-4 py-3 text-sm">
                 <span className="flex-1 font-medium">{c.name}</span>

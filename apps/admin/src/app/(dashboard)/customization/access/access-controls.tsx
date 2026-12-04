@@ -56,10 +56,10 @@ export function SignInPolicyForm({ initial, canWrite }: { initial: Policy; canWr
   const regLocked = p.mode === "disabled";
 
   return (
-    <section className="bg-card/60 space-y-5 rounded-[28px] border p-6">
+    <section className="panel space-y-5 p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-semibold">Sign-in</h2>
+          <h2 className="text-lg font-semibold tracking-tight">Sign-in</h2>
           <p className="text-muted-foreground text-sm">How people use accounts in the apps.</p>
         </div>
         <Button
@@ -92,12 +92,12 @@ export function SignInPolicyForm({ initial, canWrite }: { initial: Policy; canWr
               })
             }
             className={cn(
-              "rounded-2xl border p-4 text-left transition-colors disabled:opacity-60",
-              p.mode === m.key ? "border-primary bg-primary/10" : "hover:bg-secondary/50",
+              "rounded-3xl p-4 text-left transition-colors duration-(--m-out) ease-(--ease) disabled:opacity-60",
+              p.mode === m.key ? "bg-lavender text-(--brand-lavender-ink)" : "bg-secondary hover:bg-white/[0.07]",
             )}
           >
-            <p className={cn("font-medium", p.mode === m.key && "text-primary")}>{m.title}</p>
-            <p className="text-muted-foreground mt-1 text-xs">{m.text}</p>
+            <p className="font-medium">{m.title}</p>
+            <p className={cn("mt-1 text-xs", p.mode === m.key ? "opacity-70" : "text-muted-foreground")}>{m.text}</p>
           </button>
         ))}
       </div>
@@ -165,9 +165,9 @@ export function PanelList({ panels, canWrite }: { panels: PanelType[]; canWrite:
 
   return (
     <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_auto]">
-      <section className="bg-card/60 space-y-4 rounded-[28px] border p-6">
+      <section className="panel space-y-4 p-6">
         <div>
-          <h2 className="font-semibold">“Choose your panel”</h2>
+          <h2 className="text-lg font-semibold tracking-tight">“Choose your panel”</h2>
           <p className="text-muted-foreground text-sm">The first screen after the splash: which connection types users can pick, in this order.</p>
         </div>
         <ul className="space-y-3">
@@ -315,7 +315,7 @@ function PanelEditDialog({ panel }: { panel: PanelType }) {
             <legend className="text-sm font-medium">Platforms</legend>
             <div className="flex flex-wrap gap-2">
               {(["android", "ios", "tv"] as const).map((k) => (
-                <label key={k} className="bg-secondary/70 has-checked:bg-primary/15 has-checked:text-primary flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-sm">
+                <label key={k} className="bg-secondary/70 has-checked:bg-lavender has-checked:text-(--brand-lavender-ink) flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-sm">
                   <input type="checkbox" name={`p_${k}`} defaultChecked={all || panel.platforms?.includes(k)} className="accent-[var(--primary)]" />
                   {k === "ios" ? "iPhone" : k === "tv" ? "Android TV" : "Android phone"}
                 </label>

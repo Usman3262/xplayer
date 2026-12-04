@@ -181,9 +181,9 @@ async function UsersContent({ searchParams }: { searchParams: Promise<SearchPara
 
 function Stat({ label, value }: { label: string; value: number | undefined }) {
   return (
-    <div className="bg-card rounded-3xl border p-5">
+    <div className="bg-panel-plum rounded-[28px] p-6">
       <p className="text-muted-foreground text-sm">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums">{value ?? "—"}</p>
+      <p className="mt-2 text-4xl font-semibold tracking-tight tabular-nums">{value ?? "—"}</p>
     </div>
   );
 }

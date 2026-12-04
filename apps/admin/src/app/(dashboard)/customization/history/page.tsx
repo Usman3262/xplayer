@@ -32,8 +32,8 @@ async function HistoryContent() {
   const canPublish = admin.can("customization.publish");
 
   return (
-    <section className="bg-card/60 overflow-hidden rounded-[28px] border">
-      <ul className="divide-y">
+    <section className="panel overflow-hidden">
+      <ul className="divide-y divide-white/[0.05]">
         {rows.map((r, i) => (
           <li key={r.version} className="flex flex-wrap items-center gap-4 px-6 py-4">
             <span className="bg-secondary flex size-11 shrink-0 items-center justify-center rounded-2xl text-sm font-semibold tabular-nums">v{r.version}</span>
