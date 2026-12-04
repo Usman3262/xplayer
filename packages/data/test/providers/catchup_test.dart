@@ -79,4 +79,11 @@ void main() {
       expect(l.map((e) => e.archived), [true, false]); // not ended yet → not watchable
     });
   });
+
+  test('Stalker archive length is in hours', () {
+    expect(StalkerAdapter.archiveDays(72), 3);
+    expect(StalkerAdapter.archiveDays('24'), 1);
+    expect(StalkerAdapter.archiveDays(25), 2);
+    expect(StalkerAdapter.archiveDays(null), 0);
+  });
 }

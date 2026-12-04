@@ -406,7 +406,7 @@ class StalkerAdapter implements ProviderAdapter, PagedLists, CatchupSource {
                 categoryId: _id(c['tv_genre_id']),
                 epgId: _nonEmpty(c['xmltv_id']),
                 catchupDays: (jsonBool(c['archive']) ?? false) || (jsonBool(c['enable_tv_archive']) ?? false)
-                    ? (jsonInt(c['tv_archive_duration']) ?? 0)
+                    ? archiveDays(c['tv_archive_duration'])
                     : 0,
                 adult: jsonBool(c['censored']) ?? false,
               ),
@@ -753,7 +753,13 @@ class StalkerAdapter implements ProviderAdapter, PagedLists, CatchupSource {
           {'type': 'itv', 'action': 'get_simple_data_table', 'ch_id': channel.id, 'date': date, 'p': '$p'},
           priority: true));
       final items = jsonMapList(js['data']);
-      out.addAll(parseDataTable(items, now: DateTime.now()));
+      final parsed = parseDataTable(items, now: DateTime.now());
+      if (parsed.isEmpty && p == 1 && !_emptyGuideLogged) {
+        _emptyGuideLogged = true;
+        Diag.event('PANEL', 'stalker day guide empty: total_items ${js['total_items']}, ${items.length} rows, '
+            'reply keys ${js.keys.take(8).toList()}, row fields ${items.firstOrNull?.keys.take(16).toList()}');
+      }
+      out.addAll(parsed);
       final total = jsonInt(js['total_items']) ?? items.length;
       final per = jsonInt(js['max_page_items']) ?? (items.isEmpty ? 1 : items.length);
       pages = per <= 0 ? 1 : (total / per).ceil();
@@ -767,6 +773,17 @@ class StalkerAdapter implements ProviderAdapter, PagedLists, CatchupSource {
   }
 
   static const _maxGuidePages = 8;
+
+  /// Ministra keeps `tv_archive_duration` in HOURS (72 = 3 days; it showed
+  /// as "keeps 72 days", device log 4 Dec). Xtream's is in days.
+  static int archiveDays(Object? hours) {
+    final h = jsonInt(hours) ?? 0;
+    return h <= 0 ? 0 : (h / 24).ceil();
+  }
+
+  /// Once per session: what an empty day guide looked like (no titles, ids
+  /// or links — counts and field names only).
+  static bool _emptyGuideLogged = false;
 
   static List<EpgEntry> parseDataTable(List<Map<String, dynamic>> items, {required DateTime now}) {
     final out = <EpgEntry>[];
