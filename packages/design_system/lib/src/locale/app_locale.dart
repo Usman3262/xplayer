@@ -706,6 +706,41 @@ class AppCopy {
     'باقات ${AppBrand.name} تتحكم في الأجهزة والملفات وميزات التطبيق. التشغيل يبقى من لوحتك.',
     '${AppBrand.name} پلان آلات، پروفائلز اور ایپ فیچرز طے کرتے ہیں۔ پلے بیک آپ کے اپنے پینل سے ہی آتا ہے۔',
   );
+  String get couponCode => _t('Coupon or referral code', 'رمز قسيمة أو إحالة', 'کوپن یا ریفرل کوڈ');
+  String get redeemCoupon => _t('Redeem', 'استرداد', 'استعمال کریں');
+  String get couponRedeemed => _t('Plan updated', 'تم تحديث الباقة', 'پلان اپ ڈیٹ ہو گیا');
+  String get couponSignIn => _t(
+    'Sign in to redeem a code.',
+    'سجّل الدخول لاسترداد رمز.',
+    'کوڈ استعمال کرنے کے لیے سائن ان کریں۔',
+  );
+  String get yourReferralCode => _t('Your referral code', 'رمز الإحالة الخاص بك', 'آپ کا ریفرل کوڈ');
+  String couponRedeemError(String raw) {
+    final m = raw.toLowerCase();
+    if (m.contains('sign in')) return couponSignIn;
+    if (m.contains('turned off')) {
+      return _t('Coupons are turned off.', 'القسائم متوقفة.', 'کوپن بند ہیں۔');
+    }
+    if (m.contains('expired')) {
+      return _t('That code has expired.', 'انتهت صلاحية هذا الرمز.', 'اس کوڈ کی میعاد ختم ہو گئی ہے۔');
+    }
+    if (m.contains('usage limit')) {
+      return _t('That code has reached its usage limit.', 'بلغ هذا الرمز حد الاستخدام.', 'اس کوڈ کی حد پوری ہو چکی ہے۔');
+    }
+    if (m.contains('already used')) {
+      return _t('You already used this code.', 'لقد استخدمت هذا الرمز من قبل.', 'آپ یہ کوڈ پہلے استعمال کر چکے ہیں۔');
+    }
+    if (m.contains('own referral')) {
+      return _t('You cannot redeem your own referral code.', 'لا يمكنك استرداد رمز الإحالة الخاص بك.', 'آپ اپنا ریفرل کوڈ استعمال نہیں کر سکتے۔');
+    }
+    if (m.contains('already have an active plan')) {
+      return _t('You already have an active plan.', 'لديك باقة نشطة بالفعل.', 'آپ کے پاس پہلے سے فعال پلان ہے۔');
+    }
+    if (m.contains('not valid')) {
+      return _t('That code is not valid.', 'هذا الرمز غير صالح.', 'یہ کوڈ درست نہیں ہے۔');
+    }
+    return _t('Could not redeem that code.', 'تعذّر استرداد هذا الرمز.', 'یہ کوڈ استعمال نہیں ہو سکا۔');
+  }
   String maxProfilesOnPlan(int n) => _t(
     'Up to $n profiles',
     'حتى $n ملفات',
