@@ -10,7 +10,7 @@ Spec: `new-platform.md` · Rules: `CLAUDE.md` · App "where to change": `XPLAYER
 ---
 
 ## ▶ NEXT
-**Status 2026-12-23.** 9.1–9.5, 10.1 and 10.2 implemented. **9.2 = manual grants only**. Next: **10.3 Provider health**.
+**Status 2026-12-23.** 9.1–9.5 and 10.1–10.3 implemented. **9.2 = manual grants only**. Next: **10.4 Admin Settings**.
 Production admin Support was checked after PR #8. Phone Help & Support needs a new phone build.
 Production admin: https://xplayer-sigma.vercel.app (Vercel auto-deploys `main`). Phone plan / promo /
 coupon / analytics UI needs a new phone build. TV wiring waits (TV still paused).
@@ -758,9 +758,10 @@ own data (library, devices, settings). Every module has its admin page in the sa
 - [x] 10.2 Support & reports: app "Help & feedback" → `support_tickets` (+ device info, last log lines,
   never credentials); "Report a problem" on a title. Admin: **Support** module (reply, status).
   *(implemented 2026-12-23; DB pushed; live submit/list/reply; production admin checked; phone rebuild untested — see Log)*
-- [ ] 10.3 Provider health: per panel host (never credentials) error / timeout / 429 rates from app
+- [x] 10.3 Provider health: per panel host (never credentials) error / timeout / 429 rates from app
   logs, rolled up daily. Admin: **Providers** + **Health** modules (Supabase status, edge function
   errors, log volume).
+  *(implemented 2026-12-23; DB pushed; live rollup + admin RPCs; phone rebuild untested — see Log)*
 - [ ] 10.4 Admin **Settings** module: every `app_settings` key in one searchable page (the cards on
   Versions stay as shortcuts).
 - [ ] 10.5 Security audit: RLS tests for every table (`supabase/tests`), secret scan of the repo,
@@ -870,6 +871,16 @@ own data (library, devices, settings). Every module has its admin page in the sa
   Reply saved and shown on the ticket. Status Closed. Audit log listed the support ticket writes.
   Test ticket deleted.
   Next step: 10.3 Provider health.
+- 2026-12-23 — **10.3 Provider health (implemented; DB live on xplayer; phone not rebuilt).**
+  Migration `20261223000011_provider_health` pushed. Table `provider_health_daily` (RLS on). Hourly
+  rollup from PANEL app logs: host only, counts for OK / error / timeout / 429. Admin Providers page
+  and Health page (Supabase auth/REST, edge function answers, log volume). Function runtime errors
+  stay in the Supabase dashboard.
+  *Tested:* admin `tsc` + eslint on Providers and Health. Live REST: test host counted timeout, two
+  429s and one 500; userinfo not stored; anon/plain user refused; content manager reads Providers;
+  admin reads Health overview. Test rows and users deleted.
+  *Not tested:* phone rebuild uploading real panel logs. TV does not upload remote logs yet.
+  Next step: production admin check, then 10.4 Settings.
 - 2026-12-23 — **9.5 Notification center (implemented; DB live on xplayer; phone not rebuilt).**
   Migration `20261223000006_inbox` pushed. Table `notification_reads` (RLS own rows). RPCs
   `get_my_notifications`, `mark_notification_read`, `mark_all_notifications_read`. Inbox uses due

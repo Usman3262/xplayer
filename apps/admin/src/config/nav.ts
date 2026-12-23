@@ -68,7 +68,7 @@ export const NAV: NavGroup[] = [
       { title: "Catalog", href: "/catalog", icon: Clapperboard, permission: "catalog.read", ready: false },
       { title: "Live channels", href: "/channels", icon: Tv, permission: "catalog.read", ready: false },
       { title: "Sports", href: "/sports", icon: Trophy, permission: "sports.read", ready: true },
-      { title: "Providers", href: "/providers", icon: Activity, permission: "providers.read", ready: false },
+      { title: "Providers", href: "/providers", icon: Activity, permission: "providers.read", ready: true },
     ],
   },
   {
@@ -93,7 +93,7 @@ export const NAV: NavGroup[] = [
       { title: "Admins & roles", href: "/admins", icon: ShieldCheck, permission: "admins.read", ready: true },
       { title: "Audit log", href: "/audit", icon: ScrollText, permission: "audit.read", ready: true },
       { title: "Settings", href: "/settings", icon: Settings, permission: "settings.read", ready: false },
-      { title: "Health", href: "/health", icon: Gauge, permission: "settings.read", ready: false },
+      { title: "Health", href: "/health", icon: Gauge, permission: "settings.read", ready: true },
     ],
   },
 ];

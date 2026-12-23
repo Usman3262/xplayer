@@ -1857,6 +1857,37 @@ export type Database = {
         }
         Relationships: []
       }
+      provider_health_daily: {
+        Row: {
+          day: string
+          errors: number
+          host: string
+          ok: number
+          rate_limited: number
+          requests: number
+          timeouts: number
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          errors?: number
+          host: string
+          ok?: number
+          rate_limited?: number
+          requests?: number
+          timeouts?: number
+        }
+        Update: {
+          day?: string
+          errors?: number
+          host?: string
+          ok?: number
+          rate_limited?: number
+          requests?: number
+          timeouts?: number
+        }
+        Relationships: []
+      }
       push_campaigns: {
         Row: {
           audience: string
@@ -2838,6 +2869,13 @@ export type Database = {
         }
         Returns: Json
       }
+      _provider_health_maintenance: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      _provider_health_rollup: { Args: { p_day: string }; Returns: undefined }
+      _provider_host_from_log: { Args: { p_message: string }; Returns: string }
+      _provider_log_kind: { Args: { p_message: string }; Returns: string }
       _push_cleanup: { Args: Record<PropertyKey, never>; Returns: undefined }
       _push_cron_tick: { Args: Record<PropertyKey, never>; Returns: undefined }
       _push_matches: {
@@ -2961,6 +2999,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_health_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_list_admins: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3104,6 +3143,7 @@ export type Database = {
           watching: number
         }[]
       }
+      admin_provider_health: { Args: { p_days?: number }; Returns: Json }
       admin_push_cancel: { Args: { p_id: string }; Returns: undefined }
       admin_push_create: {
         Args: {
