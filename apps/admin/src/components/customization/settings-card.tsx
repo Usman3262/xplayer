@@ -30,6 +30,7 @@ export function SettingsCard({
   labels = {},
   units = {},
   canWrite,
+  save = saveSettings,
 }: {
   title: string;
   description?: string;
@@ -37,6 +38,7 @@ export function SettingsCard({
   labels?: Record<string, string>;
   units?: Record<string, string>;
   canWrite: boolean;
+  save?: (changes: { key: string; value: string | number | boolean | string[] }[]) => Promise<{ ok: true } | { ok: false; error: string }>;
 }) {
   const initial = Object.fromEntries(rows.map((r) => [r.key, r.value as Value]));
   const [vals, setVals] = useState<Record<string, Value>>(initial);
@@ -55,7 +57,7 @@ export function SettingsCard({
           disabled={!canWrite || changed.length === 0 || pending}
           onClick={() =>
             start(async () => {
-              const res = await saveSettings(changed.map((r) => ({ key: r.key, value: vals[r.key] })));
+              const res = await save(changed.map((r) => ({ key: r.key, value: vals[r.key] as string | number | boolean | string[] })));
               if (res.ok) toast.success("Saved — publish to send it to the apps");
               else toast.error(res.error);
             })
