@@ -1,0 +1,49 @@
+import 'dart:ui' show PlatformDispatcher;
+
+import 'package:data/data.dart';
+
+import 'backend.dart';
+
+/// 9.5 In-app inbox from Supabase. Same payload as the phone.
+class InboxClient {
+  InboxClient._();
+
+  static bool get _signedIn => Backend.client?.auth.currentUser != null;
+  static String? get _country => PlatformDispatcher.instance.locale.countryCode;
+
+  static Future<NotificationsPage> list({int limit = 40}) async {
+    final client = Backend.client;
+    if (client == null || !_signedIn) {
+      return const NotificationsPage(unreadCount: 0, items: []);
+    }
+    final raw = await client.rpc('get_my_notifications', params: {
+      'p_platform': 'android_tv',
+      'p_country': _country,
+      'p_limit': limit,
+    }).timeout(const Duration(seconds: 12));
+    return parseInbox(raw);
+  }
+
+  static Future<int> unreadCount() async => (await list(limit: 1)).unreadCount;
+
+  static Future<int> markRead(String id) async {
+    final client = Backend.client;
+    if (client == null || !_signedIn) return 0;
+    final raw = await client.rpc('mark_notification_read', params: {'p_id': id}).timeout(const Duration(seconds: 12));
+    if (raw is int) return raw;
+    if (raw is num) return raw.toInt();
+    return int.tryParse('$raw') ?? 0;
+  }
+
+  static Future<int> markAllRead() async {
+    final client = Backend.client;
+    if (client == null || !_signedIn) return 0;
+    final raw = await client.rpc('mark_all_notifications_read', params: {
+      'p_platform': 'android_tv',
+      'p_country': _country,
+    }).timeout(const Duration(seconds: 12));
+    if (raw is int) return raw;
+    if (raw is num) return raw.toInt();
+    return int.tryParse('$raw') ?? 0;
+  }
+}

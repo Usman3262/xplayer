@@ -15,6 +15,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'app_update.dart';
 import 'app_update_provider.dart';
+import 'inbox.dart';
 import 'providers.dart' show top10JumpProvider, top10Provider;
 import 'session_controller.dart';
 
@@ -87,10 +88,7 @@ class PushNotifications {
       return;
     }
     try {
-      final n = await container
-          .read(mediaRepositoryProvider)
-          .notifications
-          .unreadCount();
+      final n = await InboxClient.unreadCount();
       container.read(unreadNotificationsProvider.notifier).state = n;
     } catch (e) {
       debugPrint('[Push] unreadCount failed: $e');
