@@ -11,17 +11,17 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_update.dart';
 import '../../core/app_update_provider.dart';
+import '../../core/inbox.dart';
 import '../../core/providers.dart' show top10Provider;
 import '../../core/push_notifications.dart';
 import '../home/tv_home_screen.dart' show tvHomeScrollProvider, tvJumpToTop10;
 import '../../core/tv_locale.dart';
-import '../../core/tv_session.dart';
 import '../../widgets/focus_tile.dart';
 import '../../widgets/tv_page_header.dart';
 import '../../widgets/tv_ui.dart';
 
 final tvInboxProvider = FutureProvider.autoDispose<NotificationsPage>((ref) {
-  return ref.watch(tvMediaRepositoryProvider).notifications.list(limit: 40);
+  return InboxClient.list(limit: 40);
 });
 
 class TvInboxScreen extends ConsumerWidget {
@@ -109,10 +109,7 @@ class TvInboxScreen extends ConsumerWidget {
                           child: data.unreadCount > 0
                               ? FocusTile(
                                   onTap: () async {
-                                    final left = await ref
-                                        .read(tvMediaRepositoryProvider)
-                                        .notifications
-                                        .markAllRead();
+                                    final left = await InboxClient.markAllRead();
                                     ref
                                         .read(
                                           unreadNotificationsProvider.notifier,
@@ -211,10 +208,7 @@ class _TvInboxTile extends ConsumerWidget {
 
   Future<void> _open(BuildContext context, WidgetRef ref) async {
     try {
-      final left = await ref
-          .read(tvMediaRepositoryProvider)
-          .notifications
-          .markRead(item.id);
+      final left = await InboxClient.markRead(item.id);
       ref.read(unreadNotificationsProvider.notifier).state = left;
       ref.invalidate(tvInboxProvider);
       unawaited(PushNotifications.refreshUnread());

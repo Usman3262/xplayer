@@ -15,6 +15,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'app_update.dart';
 import 'app_update_provider.dart';
+import 'inbox.dart';
 import 'tv_locale.dart' show tvUiLanguage;
 import 'tv_session.dart';
 import 'providers.dart' show top10Provider;
@@ -86,12 +87,11 @@ class PushNotifications {
       return;
     }
     try {
-      final media = container.read(tvMediaRepositoryProvider);
-      final n = await media.notifications.unreadCount();
+      final n = await InboxClient.unreadCount();
       container.read(unreadNotificationsProvider.notifier).state = n;
 
       AppNotificationDto? update;
-      final page = await media.notifications.list(limit: 20);
+      final page = await InboxClient.list(limit: 20);
       for (final item in page.items) {
         final type = (item.dataType ?? item.kind).toUpperCase();
         if ((type == 'APP_UPDATE' || type == 'UPDATE') &&

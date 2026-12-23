@@ -52,7 +52,7 @@ export default function NotificationsPage({ searchParams }: PageProps<"/notifica
     <>
       <PageHeader
         title="Notifications"
-        description="Push messages to the apps through Firebase. Guests get them too. Messages are sent straight away or at a set time."
+        description="Messages land in the signed-in app inbox. Push to the tray uses Firebase when it is set up. Guests get push only. Send now or at a set time."
       />
       <Suspense fallback={<CardsSkeleton count={2} />}>
         <NotificationsContent searchParams={searchParams} />

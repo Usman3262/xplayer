@@ -9,13 +9,14 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_update.dart';
 import '../../core/app_update_provider.dart';
+import '../../core/inbox.dart';
 import '../../core/providers.dart' show top10JumpProvider, top10Provider;
 import '../../core/push_notifications.dart';
 import '../../core/session_controller.dart';
 import '../../widgets/main_app_bar.dart';
 
 final inboxProvider = FutureProvider.autoDispose<NotificationsPage>((ref) {
-  return ref.watch(mediaRepositoryProvider).notifications.list(limit: 40);
+  return InboxClient.list(limit: 40);
 });
 
 class InboxScreen extends ConsumerWidget {
@@ -81,10 +82,7 @@ class InboxScreen extends ConsumerWidget {
                     if (data.unreadCount > 0)
                       TextButton(
                         onPressed: () async {
-                          final left = await ref
-                              .read(mediaRepositoryProvider)
-                              .notifications
-                              .markAllRead();
+                          final left = await InboxClient.markAllRead();
                           ref.read(unreadNotificationsProvider.notifier).state =
                               left;
                           ref.invalidate(inboxProvider);
@@ -190,10 +188,7 @@ class _InboxTile extends ConsumerWidget {
 
   Future<void> _open(BuildContext context, WidgetRef ref) async {
     try {
-      final left = await ref
-          .read(mediaRepositoryProvider)
-          .notifications
-          .markRead(item.id);
+      final left = await InboxClient.markRead(item.id);
       ref.read(unreadNotificationsProvider.notifier).state = left;
       ref.invalidate(inboxProvider);
     } catch (_) {}

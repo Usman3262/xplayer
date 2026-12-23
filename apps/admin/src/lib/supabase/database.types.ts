@@ -1553,6 +1553,33 @@ export type Database = {
           },
         ]
       }
+      notification_reads: {
+        Row: {
+          campaign_id: string
+          read_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id: string
+          read_at?: string
+          user_id: string
+        }
+        Update: {
+          campaign_id?: string
+          read_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_reads_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "push_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       onboarding_panel_types: {
         Row: {
           description: string | null
@@ -2501,6 +2528,18 @@ export type Database = {
       _clean_plan_features: { Args: { p: Json }; Returns: Json }
       _coupons_flag_on: { Args: Record<PropertyKey, never>; Returns: boolean }
       _entitlement_json: { Args: { p_user: string }; Returns: Json }
+      _inbox_matches: {
+        Args: {
+          c: Omit<
+            Database["public"]["Tables"]["push_campaigns"]["Row"],
+            Database["public"]["Tables"]["push_campaigns"]["ComputedFields"]
+          >
+          p_country: string
+          p_platform: string
+          p_user: string
+        }
+        Returns: boolean
+      }
       _library_profile_ok: { Args: { p_profile: string }; Returns: boolean }
       _live_send: {
         Args: {
@@ -2971,6 +3010,10 @@ export type Database = {
         Returns: Json
       }
       get_my_entitlements: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_my_notifications: {
+        Args: { p_country?: string; p_limit?: number; p_platform?: string }
+        Returns: Json
+      }
       get_my_referral_code: { Args: Record<PropertyKey, never>; Returns: Json }
       get_standings: { Args: { p_competition: string }; Returns: Json }
       has_permission: { Args: { perm: string }; Returns: boolean }
@@ -3005,6 +3048,11 @@ export type Database = {
         }
         Returns: number
       }
+      mark_all_notifications_read: {
+        Args: { p_country?: string; p_platform?: string }
+        Returns: number
+      }
+      mark_notification_read: { Args: { p_id: string }; Returns: number }
       my_permissions: { Args: Record<PropertyKey, never>; Returns: string[] }
       parental_pin_set: {
         Args: { p_password: string; p_pin: string }
