@@ -20,6 +20,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/analytics.dart';
 import '../../core/library_controller.dart';
 import '../../core/tv_demo_mode.dart';
 import '../../core/providers.dart';
@@ -944,6 +945,12 @@ class _TvPlayerScreenState extends ConsumerState<TvPlayerScreen>
         }
       }
       unawaited(_sendPlaybackReport(opened ? 'open_ok' : 'open_failed'));
+      final playKind = _contentType == 'live' ? 'live' : (_media?.kind == MediaKind.series ? 'series' : 'movie');
+      if (opened) {
+        Analytics.play(kind: playKind, title: _media?.title, itemId: widget.seriesId ?? widget.id);
+      } else {
+        Analytics.error(_lastOpenFailureKind?.name ?? 'unavailable', playKind: playKind);
+      }
       return opened;
     } on PlaybackConflictException catch (e) {
       debugPrint('[Playback] conflict');

@@ -6,6 +6,7 @@ export 'src/backend/entitlements.dart';
 export 'src/backend/ads.dart';
 export 'src/backend/coupons.dart';
 export 'src/backend/inbox.dart';
+export 'src/backend/analytics.dart';
 export 'src/backend/remote_config.dart';
 export 'src/backend/remote_config_repository.dart';
 export 'src/backend/sports_models.dart';

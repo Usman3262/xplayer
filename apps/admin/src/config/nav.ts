@@ -46,7 +46,7 @@ export const NAV: NavGroup[] = [
     label: "Overview",
     items: [
       { title: "Dashboard", href: "/", icon: LayoutDashboard, permission: "dashboard.read", ready: true },
-      { title: "Analytics", href: "/analytics", icon: BarChart3, permission: "analytics.read", ready: false },
+      { title: "Analytics", href: "/analytics", icon: BarChart3, permission: "analytics.read", ready: true },
     ],
   },
   {

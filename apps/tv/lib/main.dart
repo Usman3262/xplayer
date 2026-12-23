@@ -17,6 +17,7 @@ import 'core/library_controller.dart';
 import 'core/tv_catalog_sync.dart';
 import 'core/tv_frame_stats.dart';
 import 'core/tv_input_activity.dart';
+import 'core/analytics.dart';
 import 'core/backend.dart';
 import 'core/providers.dart';
 import 'core/remote_config.dart';
@@ -79,6 +80,7 @@ Future<void> main() async {
   // (instant, no network); the fresh one arrives in the background.
   await Backend.init();
   await RemoteConfigService.init(appVersion: packageInfo.version);
+  unawaited(Analytics.start(appVersion: '${packageInfo.version}+${packageInfo.buildNumber}'));
   runApp(const ProviderScope(child: TvRootApp()));
 }
 
@@ -167,7 +169,10 @@ class _TvRootAppState extends ConsumerState<TvRootApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused) _pausedAt ??= DateTime.now();
+    if (state == AppLifecycleState.paused) {
+      _pausedAt ??= DateTime.now();
+      unawaited(Analytics.flush());
+    }
     if (state == AppLifecycleState.resumed) {
       unawaited(_catalogSync.check());
       applyPendingCatalogUpdate(ref);

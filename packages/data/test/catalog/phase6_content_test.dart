@@ -108,6 +108,22 @@ void main() {
       expect((await home().topRated(ContentKind.movie, limit: 2)).map((m) => m.id), ['2', '1']);
     });
 
+    test('watch stats match the panel, missing titles skipped, empty falls back to newest', () async {
+      HomeContentResolver ranked() => HomeContentResolver(
+            store: store,
+            panelId: 'p',
+            clock: () => now,
+            watchStats: (kind, {required limit}) async => const [
+              WatchStatTitle(kind: 'movie', title: 'Interstellar', plays: 9, panelItemId: '4'),
+              WatchStatTitle(kind: 'movie', title: 'Not on this panel', plays: 8),
+              WatchStatTitle(kind: 'movie', title: 'Dune', plays: 3, panelItemId: '2'),
+            ],
+          );
+      expect((await ranked().mostWatched(ContentKind.movie, limit: 2)).map((m) => m.id), ['4', '2']);
+      final empty = HomeContentResolver(store: store, panelId: 'p', clock: () => now, watchStats: (kind, {required limit}) async => const []);
+      expect((await empty.mostWatched(ContentKind.movie, limit: 2)).map((m) => m.id), ['4', '2']);
+    });
+
     test('admin picks: tmdb id → panel id (title must agree) → title; missing ones skipped', () async {
       final got = await home().refs(const [
         ContentRef(kind: ContentKind.movie, tmdbId: 550), // → 1

@@ -28,6 +28,7 @@ import 'core/providers.dart';
 import 'core/account.dart';
 import 'core/adult.dart';
 import 'core/catalog.dart';
+import 'core/analytics.dart';
 import 'core/remote_logs.dart';
 import 'core/panels.dart';
 import 'core/fcm_push.dart';
@@ -80,6 +81,7 @@ Future<void> main() async {
   DeviceCheckin.init(); // signed-in device ↔ account (8.3)
   EntitlementsService.init(); // 9.1 plan limits + feature offs
   await RemoteConfigService.init(appVersion: packageInfo.version);
+  unawaited(Analytics.start(appVersion: '${packageInfo.version}+${packageInfo.buildNumber}')); // 10.1
   unawaited(AdsService.init()); // 9.3 own promos (cache first, refresh in background)
   LiveUpdates.init(); // 8.7: config + own account changes arrive within seconds
   await PanelsService.init();
@@ -178,6 +180,7 @@ class _MobileRootAppState extends ConsumerState<MobileRootApp>
       CatalogService.pause(); // panel catalog sync continues on return
       AdultService.hide(); // 18+ needs the PIN again after leaving the app
       unawaited(RemoteLogs.flush());
+      unawaited(Analytics.flush());
       _pausedAt ??= DateTime.now();
       LiveUpdates.pause();
       if (!demo) ref.read(appDownloadsProvider.notifier).appPaused();

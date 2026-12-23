@@ -31,6 +31,7 @@ errors; **untested** = not run on a phone/TV yet.
 | Coupons and referral codes | Admin → Subscriptions | create a code; signed-in app user redeems it on Subscription. Flag `coupons` needs a publish to turn off |
 | Own promo images (home banner + rail) | Admin → Ads & promotions | save goes live; no publish. Flag `ads` needs a publish to turn off |
 | In-app inbox messages | Admin → Notifications (compose / send). Inbox RPCs read due campaigns | signed-in app rebuild to see them |
+| Usage analytics (opens, plays, errors, Top 10 watch stats) | Admin → Analytics. Flag `analytics`. Top 10 source “Most watched on XPlayer” | phone rebuild to send events; empty stats fall back to newest |
 | Notifications from a new source | build a `PushMessage` and call `PushNotifications.show(msg)` (`apps/*/lib/core/push_notifications.dart`) | — |
 
 ---

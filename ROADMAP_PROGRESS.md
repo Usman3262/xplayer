@@ -10,9 +10,9 @@ Spec: `new-platform.md` · Rules: `CLAUDE.md` · App "where to change": `XPLAYER
 ---
 
 ## ▶ NEXT
-**Status 2026-12-23.** 9.1–9.5 implemented. **9.2 = manual grants only**. Next: **10.1 Analytics**.
+**Status 2026-12-23.** 9.1–9.5 and 10.1 implemented. **9.2 = manual grants only**. Next: **10.2 Support**.
 Production admin: https://xplayer-sigma.vercel.app (Vercel auto-deploys `main`). Phone plan / promo /
-coupon UI needs a new phone build. TV wiring waits (TV still paused).
+coupon / analytics UI needs a new phone build. TV wiring waits (TV still paused).
 Turning the `ads` or `coupons` flag off needs a config publish (the flag rows are in the table now).
 Open in Phase 3: 3.2b overrides UI, 3.11 draft→preview, 3.12 reference-panel picker, 3.13 sports API.
 **Phases 8–12 planned 2026-11-19 (user: "work on all other phases").** Done: 8.1, 8.2, 8.3. Next: 8.4
@@ -121,6 +121,7 @@ Supabase: cloud sync of favorites/history, devices/sessions — replaces the old
 | D27 | **Payments = manual only for now** (user, 2026-12-23). No Google Play Billing, Stripe, or in-app checkout. Plans change only when an admin grants / extends / revokes them in Subscriptions | User does not want in-app payment yet |
 | D28 | **9.3 = own promo images only** (no ad SDK, no splash / interstitial). Slots: existing home hero carousel (`home_banner`) and a poster rail under it (`home_rail`). Ads go live via `get_ads` with no publish. Frequency cap is counted on the device (max shows per day). Impression analytics stay in Phase 10 | Roadmap + D17: keep the current home layout |
 | D29 | **9.4 coupons grant a plan; they are not checkout.** A signed-in account redeems a code for N days. Same active plan extends; a different active plan is refused (admin grant still switches plans). Referral codes are optional and off until admin turns them on. One personal referral code per account | Payments stay manual (D27) |
+| D30 | **10.1 analytics = batched aggregates, no stream URLs.** Apps send app open / play / error. Admin flag `analytics` (server stops ingest immediately; apps pick the flag up on the next config publish). Watch-stat Top 10 matches titles to the user's panel and falls back to newest if empty | Roadmap 10.1 + no credentials in logs |
 
 ---
 
@@ -748,9 +749,10 @@ own data (library, devices, settings). Every module has its admin page in the sa
   *(implemented 2026-12-23; inbox reads 8.8 `push_campaigns`; live list/read; production admin send; phone rebuild untested — see Log)*
 
 ## Phase 10 — Analytics, support, health, hardening, release
-- [ ] 10.1 Analytics: app sends small aggregated events (app open, play start by kind, panel type,
+- [x] 10.1 Analytics: app sends small aggregated events (app open, play start by kind, panel type,
   errors) in batches; daily rollup table + retention job. Admin: **Analytics** module (active devices,
   plays, panel types, top titles from XPlayer watch stats — also a Top 10 source).
+  *(implemented 2026-12-23; DB pushed; live ingest + admin overview; phone rebuild untested — see Log)*
 - [ ] 10.2 Support & reports: app "Help & feedback" → `support_tickets` (+ device info, last log lines,
   never credentials); "Report a problem" on a title. Admin: **Support** module (reply, status).
 - [ ] 10.3 Provider health: per panel host (never credentials) error / timeout / 429 rates from app
@@ -834,6 +836,16 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-23 — **10.1 Analytics (implemented; DB live on xplayer; phone not rebuilt).**
+  Migrations `20261223000007_analytics` + `20261223000008_analytics_day` + `20261223000009_analytics_vars`
+  pushed. Tables `analytics_events`, `analytics_daily`, `analytics_device_days`, `analytics_title_daily`
+  (RLS on). RPCs `record_analytics_events`, `get_watch_stats`, `admin_analytics_overview`. Flag
+  `analytics`. Retention cron `analytics-retention`. Phone batches opens / plays / errors. Top 10 and
+  popular/trending `watch_stats` match titles to the user's panel. Admin Analytics page.
+  *Tested:* `flutter test` analytics parser + watch-stats home matching; admin `tsc` + eslint.
+  Live REST: junk skipped, anon cannot read raw events or overview, watch stats returned the test
+  title, analyst overview showed the plays, flag off stored nothing. Test rows and users deleted.
+  *Not tested:* phone / TV rebuild and on-device event upload.
 - 2026-12-23 — **9.5 Notification center (implemented; DB live on xplayer; phone not rebuilt).**
   Migration `20261223000006_inbox` pushed. Table `notification_reads` (RLS own rows). RPCs
   `get_my_notifications`, `mark_notification_read`, `mark_all_notifications_read`. Inbox uses due
