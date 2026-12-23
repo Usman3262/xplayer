@@ -745,7 +745,7 @@ own data (library, devices, settings). Every module has its admin page in the sa
 - [x] 9.5 Notification center: `notifications` (title, body, image, deep link, targeting, schedule) +
   per-user read state; in-app inbox (existing screen) reads it; push (FCM) built but behind the admin
   flag `push_notifications` (off, Q5). Admin: **Notifications** module (compose, preview, send).
-  *(implemented 2026-12-23; inbox reads 8.8 `push_campaigns`; DB pushed; live list/read; phone rebuild untested — see Log)*
+  *(implemented 2026-12-23; inbox reads 8.8 `push_campaigns`; live list/read; production admin send; phone rebuild untested — see Log)*
 
 ## Phase 10 — Analytics, support, health, hardening, release
 - [ ] 10.1 Analytics: app sends small aggregated events (app open, play start by kind, panel type,
@@ -843,8 +843,12 @@ own data (library, devices, settings). Every module has its admin page in the sa
   *Tested:* `flutter test` inbox parser (1 pass); admin `tsc` + eslint on the notifications page.
   Live REST: anon inbox / reads → 401. Signed-in user saw a targeted campaign (unread 1), mark read
   → unread 0. Test user and campaign deleted.
-  *Not tested:* phone / TV rebuild and device inbox; admin compose click-through after this deploy;
-  real FCM delivery (Firebase still waiting). Next step: 10.1 Analytics.
+  *Not tested:* phone / TV rebuild and device inbox; real FCM delivery (Firebase still waiting).
+- 2026-12-23 — **9.5 production admin.** PR #4 merged. Vercel Ready
+  (`xplayer-59wdbq4ss` → https://xplayer-sigma.vercel.app). Notifications page showed the new inbox
+  copy and composer. Sent “Inbox check” to the test admin only. Status Failed: Firebase secret not
+  set. The same account’s inbox RPC returned that message (unread 1).
+  Next step: 10.1 Analytics.
 - 2026-12-23 — **9.4 Coupons / referral codes (implemented; DB live on xplayer; phone not rebuilt).**
   Migrations `20261223000004_coupons` + `20261223000005_redeem_coupon_code` pushed. Tables `coupons`,
   `coupon_redemptions`, `coupon_settings` (RLS on). RPCs: `redeem_coupon`, `get_my_referral_code`,
