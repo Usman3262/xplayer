@@ -33,6 +33,7 @@ class ConnectionManager {
     RemoteConfig Function()? config,
     DateTime Function()? clock,
     this.onRemoved,
+    this.planPanelLimit,
   })  : _store = store ?? ConnectionStore(),
         _create = createAdapter ?? ProviderAdapterFactory.create,
         _config = config ?? (() => RemoteConfig.empty),
@@ -45,6 +46,9 @@ class ConnectionManager {
 
   /// Called after a panel is removed (e.g. delete its local catalog).
   final Future<void> Function(String panelId)? onRemoved;
+
+  /// Plan panel cap for a signed-in account (9.1). Null = config only.
+  final int? Function()? planPanelLimit;
 
   /// Current panels (primary first). Screens listen to this.
   final ValueNotifier<List<PanelConnection>> connections = ValueNotifier(const []);
@@ -62,8 +66,13 @@ class ConnectionManager {
     return connections.value;
   }
 
-  /// Max panels a user may save (admin: Access → panel limit).
-  int get maxPanels => _config().intSetting('providers.max_connections', 5).clamp(1, 50);
+  /// Max panels a user may save (admin: Access → panel limit, then the plan).
+  int get maxPanels {
+    final cfg = _config().intSetting('providers.max_connections', 5).clamp(1, 50);
+    final plan = planPanelLimit?.call();
+    if (plan == null) return cfg;
+    return plan.clamp(1, cfg);
+  }
 
   /// Panel types the admin has switched on. Empty config (first start,
   /// offline) → every type the app knows.

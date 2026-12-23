@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'backend.dart';
+import 'entitlements.dart';
 
 /// Remote configuration from the admin panel (theme, flags, branding, home,
 /// login policy …). The app's screens stay as designed — config only changes
@@ -72,9 +73,17 @@ final remoteConfigProvider = Provider<RemoteConfig>((ref) {
 
 /// `ref.watch(featureEnabledProvider('sports'))` — unknown flags default to on,
 /// so an older config never hides a feature the app can't name.
-final featureEnabledProvider = Provider.family<bool, String>(
-  (ref, flag) => ref.watch(remoteConfigProvider).isEnabled(flag),
-);
+final entitlementsProvider = Provider<Entitlements>((ref) {
+  final l = EntitlementsService.current;
+  void listener() => ref.invalidateSelf();
+  l.addListener(listener);
+  ref.onDispose(() => l.removeListener(listener));
+  return l.value;
+});
+
+final featureEnabledProvider = Provider.family<bool, String>((ref, flag) {
+  return ref.watch(remoteConfigProvider).isEnabled(flag) && ref.watch(entitlementsProvider).allows(flag);
+});
 
 /// Pages that belong to a feature flag. A switched-off feature's page is never
 /// shown, whatever button, deep link or notification tried to open it.
@@ -99,9 +108,10 @@ const _routeFlags = <String, String>{
 /// Router guard: '/home' when [location] belongs to a switched-off feature.
 String? featureOffRedirect(String location, [RemoteConfig? override]) {
   final config = override ?? RemoteConfigService.current;
+  final plan = EntitlementsService.current.value;
   for (final e in _routeFlags.entries) {
     final matches = location == e.key || location.startsWith('${e.key}/');
-    if (matches && !config.isEnabled(e.value)) return '/home';
+    if (matches && (!config.isEnabled(e.value) || !plan.allows(e.value))) return '/home';
   }
   return null;
 }

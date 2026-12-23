@@ -148,7 +148,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   value: copy.profilesActive(session.profiles.length),
                   route: '/profiles/manage',
                 ),
-              if (oldAccount)
+              if (oldAccount || appAccount)
                 _nav(
                   context,
                   ref,

@@ -82,8 +82,8 @@ export const NAV: NavGroup[] = [
   {
     label: "Business",
     items: [
-      { title: "Subscriptions", href: "/subscriptions", icon: CreditCard, permission: "subscriptions.read", ready: false },
-      { title: "Ads & promotions", href: "/ads", icon: Megaphone, permission: "ads.read", ready: false },
+      { title: "Subscriptions", href: "/subscriptions", icon: CreditCard, permission: "subscriptions.read", ready: true },
+      { title: "Ads & promotions", href: "/ads", icon: Megaphone, permission: "ads.read", ready: true },
       { title: "Notifications", href: "/notifications", icon: Bell, permission: "notifications.read", ready: true },
     ],
   },

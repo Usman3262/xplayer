@@ -94,7 +94,8 @@ class SubscriptionScreen extends ConsumerWidget {
                       ),
                       // Client 23 Oct round 3 #16: the name stays from the server; the
                       // label under it reads "SPORT" (was the package code "SAUDI").
-                      ...[
+                      if (sub.packageCode != null &&
+                          !sub.features.any((f) => f.startsWith('profiles:') || f.startsWith('panels:'))) ...[
                         const SizedBox(height: 4),
                         Text(
                           'SPORT',
@@ -140,10 +141,12 @@ class SubscriptionScreen extends ConsumerWidget {
                 _perk(copy.activeStreamsAtTime(sub.maxConcurrentStreams!)),
               for (final f in sub.features)
                 if (f.toLowerCase() != 'sports')
-                  _perk(copy.subscriptionFeatureLabel(f)),
+                  _perk(_featureLabel(copy, f)),
               const SizedBox(height: 16),
               Text(
-                copy.subscriptionBillingFooter,
+                sub.features.any((f) => f.startsWith('profiles:') || f.startsWith('panels:'))
+                    ? copy.appPlanFooter
+                    : copy.subscriptionBillingFooter,
                 style: TextStyle(
                   color: AppColors.textSecondary,
                   height: 1.4,
@@ -185,6 +188,16 @@ class SubscriptionScreen extends ConsumerWidget {
       'Dec',
     ];
     return '${months[dt.month - 1]} ${dt.day}, ${dt.year}';
+  }
+
+  static String _featureLabel(AppCopy copy, String raw) {
+    if (raw.startsWith('profiles:')) {
+      return copy.maxProfilesOnPlan(int.tryParse(raw.split(':').last) ?? 0);
+    }
+    if (raw.startsWith('panels:')) {
+      return copy.maxPanelsOnPlan(int.tryParse(raw.split(':').last) ?? 0);
+    }
+    return copy.subscriptionFeatureLabel(raw);
   }
 
   Widget _perk(String text) {

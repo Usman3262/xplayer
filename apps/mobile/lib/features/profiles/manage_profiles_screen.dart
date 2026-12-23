@@ -40,7 +40,7 @@ class _ManageProfilesScreenState extends ConsumerState<ManageProfilesScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            copy.profilesOfLimitActive(session.profiles.length, max: ref.watch(remoteConfigProvider).intSetting('account.max_profiles', 5)),
+            copy.profilesOfLimitActive(session.profiles.length, max: ref.watch(entitlementsProvider).maxProfiles ?? ref.watch(remoteConfigProvider).intSetting('account.max_profiles', 5)),
             style: TextStyle(color: AppColors.textSecondary),
           ),
           const SizedBox(height: 16),
