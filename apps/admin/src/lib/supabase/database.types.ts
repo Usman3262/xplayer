@@ -321,6 +321,142 @@ export type Database = {
           },
         ]
       }
+      analytics_daily: {
+        Row: {
+          count: number
+          day: string
+          error_kind: string
+          event: string
+          kind: string
+          panel_type: string
+          platform: string
+        }
+        ComputedFields: never
+        Insert: {
+          count?: number
+          day: string
+          error_kind?: string
+          event: string
+          kind?: string
+          panel_type?: string
+          platform?: string
+        }
+        Update: {
+          count?: number
+          day?: string
+          error_kind?: string
+          event?: string
+          kind?: string
+          panel_type?: string
+          platform?: string
+        }
+        Relationships: []
+      }
+      analytics_device_days: {
+        Row: {
+          day: string
+          device_id: string
+          panel_type: string
+          platform: string
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          device_id: string
+          panel_type?: string
+          platform: string
+        }
+        Update: {
+          day?: string
+          device_id?: string
+          panel_type?: string
+          platform?: string
+        }
+        Relationships: []
+      }
+      analytics_events: {
+        Row: {
+          app_version: string | null
+          created_at: string
+          device_id: string
+          error_kind: string | null
+          event: string
+          id: number
+          kind: string | null
+          occurred_at: string
+          panel_item_id: string | null
+          panel_type: string | null
+          platform: string
+          title: string | null
+          tmdb_id: number | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          app_version?: string | null
+          created_at?: string
+          device_id: string
+          error_kind?: string | null
+          event: string
+          id?: never
+          kind?: string | null
+          occurred_at: string
+          panel_item_id?: string | null
+          panel_type?: string | null
+          platform: string
+          title?: string | null
+          tmdb_id?: number | null
+          user_id?: string | null
+        }
+        Update: {
+          app_version?: string | null
+          created_at?: string
+          device_id?: string
+          error_kind?: string | null
+          event?: string
+          id?: never
+          kind?: string | null
+          occurred_at?: string
+          panel_item_id?: string | null
+          panel_type?: string | null
+          platform?: string
+          title?: string | null
+          tmdb_id?: number | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      analytics_title_daily: {
+        Row: {
+          day: string
+          kind: string
+          panel_item_id: string | null
+          plays: number
+          title: string
+          title_key: string
+          tmdb_id: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          kind: string
+          panel_item_id?: string | null
+          plays?: number
+          title: string
+          title_key: string
+          tmdb_id?: number | null
+        }
+        Update: {
+          day?: string
+          kind?: string
+          panel_item_id?: string | null
+          plays?: number
+          title?: string
+          title_key?: string
+          tmdb_id?: number | null
+        }
+        Relationships: []
+      }
       app_logs: {
         Row: {
           app_version: string | null
@@ -2521,6 +2657,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _analytics_clean_title: { Args: { p_title: string }; Returns: string }
+      _analytics_maintenance: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      _analytics_title_key: {
+        Args: {
+          p_item: string
+          p_kind: string
+          p_title: string
+          p_tmdb: number
+        }
+        Returns: string
+      }
       _apply_coupon_grant: {
         Args: { p_days: number; p_note: string; p_plan: string; p_user: string }
         Returns: undefined
@@ -2608,6 +2758,7 @@ export type Database = {
       }
       _push_user_by_email: { Args: { p_email: string }; Returns: string }
       account_export: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_analytics_overview: { Args: { p_days?: number }; Returns: Json }
       admin_audit_entities: {
         Args: Record<PropertyKey, never>
         Returns: string[]
@@ -3016,6 +3167,10 @@ export type Database = {
       }
       get_my_referral_code: { Args: Record<PropertyKey, never>; Returns: Json }
       get_standings: { Args: { p_competition: string }; Returns: Json }
+      get_watch_stats: {
+        Args: { p_days?: number; p_kind?: string; p_limit?: number }
+        Returns: Json
+      }
       has_permission: { Args: { perm: string }; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       library_pull: {
@@ -3144,6 +3299,15 @@ export type Database = {
         }[]
       }
       push_unregister: { Args: { p_device: string }; Returns: undefined }
+      record_analytics_events: {
+        Args: {
+          p_device: string
+          p_events: Json
+          p_platform: string
+          p_version: string
+        }
+        Returns: number
+      }
       redeem_coupon: { Args: { p_code: string }; Returns: Json }
       search_catalog: {
         Args: { kinds?: string[]; max_results?: number; q: string }

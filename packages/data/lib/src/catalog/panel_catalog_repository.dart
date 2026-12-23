@@ -33,10 +33,12 @@ class PanelCatalogRepository implements CatalogRepository {
     this.metadataInLists = false,
     this.emptyCategoryKeep = const Duration(hours: 24),
     DateTime Function()? clock,
+    WatchStatsLookup? watchStats,
   })  : _adapter = adapter,
         _layout = layout ?? (() => HomeLayout.empty),
         _clock = clock ?? DateTime.now,
-        _home = HomeContentResolver(store: store, panelId: panelId, clock: clock);
+        _watchStats = watchStats,
+        _home = HomeContentResolver(store: store, panelId: panelId, clock: clock, watchStats: watchStats);
 
   final CatalogStore store;
   final String panelId;
@@ -85,6 +87,7 @@ class PanelCatalogRepository implements CatalogRepository {
         adultOnly: true,
         metadataInLists: metadataInLists,
         emptyCategoryKeep: emptyCategoryKeep,
+        watchStats: _watchStats,
       );
 
   /// Paged panels: a category found empty for a kind stays hidden (and is
@@ -96,6 +99,7 @@ class PanelCatalogRepository implements CatalogRepository {
   final Future<ProviderAdapter?> Function() _adapter;
   final HomeLayout Function() _layout;
   final HomeContentResolver _home;
+  final WatchStatsLookup? _watchStats;
 
   static const _page = 40;
   final _ext = <String, String>{};

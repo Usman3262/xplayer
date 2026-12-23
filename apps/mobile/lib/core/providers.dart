@@ -4,6 +4,7 @@ import 'package:data/data.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'backend.dart';
+import 'analytics.dart';
 import 'catalog.dart';
 import 'panels.dart';
 import 'remote_config.dart';
@@ -48,6 +49,7 @@ final catalogRepositoryProvider = Provider<CatalogRepository>((ref) {
       // (admin can widen it to lists / search).
       metadataInLists: config.boolSetting('content.metadata_in_lists', false),
       emptyCategoryKeep: Duration(hours: config.intSetting('cache.catalog_ttl_hours', 24).clamp(1, 24 * 14)),
+      watchStats: WatchStatsService.lookup,
     );
   }
   // Only what the catalog depends on. Watching the whole session rebuilt

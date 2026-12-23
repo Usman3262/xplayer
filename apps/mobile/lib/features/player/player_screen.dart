@@ -19,6 +19,7 @@ import 'package:go_router/go_router.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
+import '../../core/analytics.dart';
 import '../../core/screen_awake.dart';
 import '../../core/demo_mode.dart';
 import '../../core/library_controller.dart';
@@ -1537,6 +1538,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       }
       Diag.event('PLAY', 'panel: $_contentType ${widget.id} ${opened ? 'playing' : 'failed (${_lastOpenFailureKind?.name ?? '?'})'} '
           'after ${_diag!.msSinceTap()}ms');
+      final playKind = _contentType == 'live'
+          ? 'live'
+          : (sid != null ? 'series' : 'movie');
+      final playTitle = sid != null ? (await catalog.getById(sid, kind: MediaKind.series))?.title ?? m.title : m.title;
+      if (opened) {
+        Analytics.play(kind: playKind, title: playTitle, itemId: sid ?? playId);
+      } else {
+        Analytics.error(_lastOpenFailureKind?.name ?? 'unavailable', playKind: playKind);
+      }
       if (!opened && mounted) {
         setState(() {
           _failed = true;

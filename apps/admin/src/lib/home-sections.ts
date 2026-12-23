@@ -10,7 +10,7 @@ export const SOURCES = {
   provider_category: { label: "A panel category", hint: "Matches a category/group name in the user's panel" },
   manual: { label: "Your picks", hint: "Titles you choose; hidden if the user's panel doesn't have them" },
   random: { label: "Random from the panel", hint: "Fresh mix on each visit" },
-  watch_stats: { label: "Most watched on XPlayer", hint: "Needs analytics (later phase)" },
+  watch_stats: { label: "Most watched on XPlayer", hint: "From XPlayer play counts; titles the user's panel does not have are skipped" },
 } as const;
 export type SourceKey = keyof typeof SOURCES;
 

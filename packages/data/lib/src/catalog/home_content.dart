@@ -2,10 +2,14 @@ import 'dart:math';
 
 import 'package:domain/domain.dart';
 
+import '../backend/analytics.dart';
 import '../backend/home_layout.dart';
 import '../providers/provider_mappers.dart';
 import '../providers/provider_models.dart';
 import 'catalog_store.dart';
+
+/// Loads XPlayer watch-stat titles for a Home rail. Null = not collected yet.
+typedef WatchStatsLookup = Future<List<WatchStatTitle>> Function(ContentKind kind, {required int limit});
 
 /// Phase 6.4 — resolves the admin's Home config (sections, banners, Top 10)
 /// against the user's own panel catalog. What to show always comes from the
@@ -13,12 +17,17 @@ import 'catalog_store.dart';
 /// from admin picks matched to the user's panel — never from TMDB lists.
 /// Items the user's panel doesn't have are simply left out.
 class HomeContentResolver {
-  HomeContentResolver({required this.store, required this.panelId, DateTime Function()? clock})
-      : _clock = clock ?? DateTime.now;
+  HomeContentResolver({
+    required this.store,
+    required this.panelId,
+    DateTime Function()? clock,
+    this.watchStats,
+  }) : _clock = clock ?? DateTime.now;
 
   final CatalogStore store;
   final String panelId;
   final DateTime Function() _clock;
+  final WatchStatsLookup? watchStats;
 
   /// Panel tmdb ids of the items handed out (for metadata lookups).
   final Map<String, int> tmdbIds = {};
@@ -52,6 +61,9 @@ class HomeContentResolver {
       case HomeSectionType.popular:
       case HomeSectionType.trending:
       case HomeSectionType.recommended:
+        if (s.source == SectionSource.watchStats) {
+          return mostWatched(s.kind, limit: limit);
+        }
         return s.source == SectionSource.providerAdded
             ? newest(s.kind, limit: limit, days: s.intParam('days'))
             : topRated(s.kind, limit: limit);
@@ -84,10 +96,47 @@ class HomeContentResolver {
       case Top10Source.providerRating:
         return topRated(l.kind, limit: 10);
       case Top10Source.providerAdded:
-      case Top10Source.watchStats: // watch stats not collected yet → newest
       case Top10Source.unknown:
         return newest(l.kind, limit: 10, days: _int(l.params['days']));
+      case Top10Source.watchStats:
+        return mostWatched(l.kind, limit: 10);
     }
+  }
+
+  /// Most watched on XPlayer, matched to this panel. Empty stats fall back
+  /// to the panel's newest titles so the rail is never blank.
+  Future<List<MediaItem>> mostWatched(ContentKind kind, {required int limit}) async {
+    final lookup = watchStats;
+    if (lookup == null) return newest(kind, limit: limit);
+    List<WatchStatTitle> stats;
+    try {
+      stats = await lookup(kind, limit: limit * 3);
+    } catch (_) {
+      return newest(kind, limit: limit);
+    }
+    if (stats.isEmpty) return newest(kind, limit: limit);
+    final refs = [
+      for (final s in stats)
+        if (kind == ContentKind.mixed ||
+            (kind == ContentKind.movie && s.kind == 'movie') ||
+            (kind == ContentKind.series && s.kind == 'series'))
+          ContentRef(
+            kind: s.kind == 'series' ? ContentKind.series : ContentKind.movie,
+            tmdbId: s.tmdbId,
+            panelItemId: s.panelItemId,
+            title: s.title,
+            matchTitle: s.title,
+          ),
+    ];
+    final matched = await this.refs(refs, limit: limit);
+    if (matched.length >= limit) return matched;
+    final seen = {for (final m in matched) '${m.kind.name}:${m.id}'};
+    final fill = await newest(kind, limit: limit);
+    return [
+      ...matched,
+      for (final m in fill)
+        if (seen.add('${m.kind.name}:${m.id}')) m,
+    ].take(limit).toList();
   }
 
   /// Newest by the panel's `added` date (optionally only the last [days]).
