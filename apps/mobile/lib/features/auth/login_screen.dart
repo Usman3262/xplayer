@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/account.dart';
 import '../../core/session_controller.dart';
+import '../../core/support.dart';
 
 /// Figma: the app Mobile Login (14:4569)
 class LoginScreen extends ConsumerStatefulWidget {
@@ -693,10 +694,16 @@ class LoginHelpSheet extends ConsumerStatefulWidget {
   const LoginHelpSheet({
     required this.copy,
     required this.hostContext,
+    this.itemId,
+    this.itemKind,
+    this.itemTitle,
   });
 
   final AppCopy copy;
   final BuildContext hostContext;
+  final String? itemId;
+  final String? itemKind;
+  final String? itemTitle;
 
   @override
   ConsumerState<LoginHelpSheet> createState() => LoginHelpSheetState();
@@ -726,17 +733,21 @@ class LoginHelpSheetState extends ConsumerState<LoginHelpSheet> {
       return;
     }
     setState(() => _submitting = true);
-    // Sent to the Control Panel support inbox; kept on the device only if
-    // the server cannot be reached.
+    // Sent to XPlayer support; kept on the device only if the server cannot
+    // be reached.
     var sent = false;
     try {
       final info = await PackageInfo.fromPlatform();
-      await ref.read(authRepositoryProvider).sendSupportRequest(
+      await SupportService.send(
             contact: c,
             message: m,
             platform: Platform.isIOS ? 'ios' : 'android',
             appVersion: '${info.version} (${info.buildNumber})',
             language: widget.copy.lang.name,
+            kind: widget.itemId == null ? 'help' : 'title_report',
+            itemId: widget.itemId,
+            itemKind: widget.itemKind,
+            itemTitle: widget.itemTitle,
           );
       sent = true;
     } catch (_) {
@@ -784,7 +795,7 @@ class LoginHelpSheetState extends ConsumerState<LoginHelpSheet> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    copy.needHelpSub,
+                    widget.itemId == null ? copy.needHelpSub : copy.reportProblem,
                     style: const TextStyle(
                       fontWeight: FontWeight.w900,
                       fontSize: 18,
@@ -806,6 +817,13 @@ class LoginHelpSheetState extends ConsumerState<LoginHelpSheet> {
                 fontSize: 13,
               ),
             ),
+            if ((widget.itemTitle ?? '').trim().isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                widget.itemTitle!.trim(),
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+              ),
+            ],
             const SizedBox(height: 14),
             TextField(
               controller: _contact,
@@ -857,9 +875,15 @@ class LoginHelpSheetState extends ConsumerState<LoginHelpSheet> {
   }
 }
 
-/// Help / support form (contact + issue → Control Panel inbox), used on the
-/// login screen and in Settings → Help & Support.
-void showSupportHelpSheet(BuildContext context, AppCopy copy) {
+/// Help / support form (contact + issue → support tickets), used on the
+/// login screen, Settings → Help & Support, and title reports.
+void showSupportHelpSheet(
+  BuildContext context,
+  AppCopy copy, {
+  String? itemId,
+  String? itemKind,
+  String? itemTitle,
+}) {
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -867,6 +891,12 @@ void showSupportHelpSheet(BuildContext context, AppCopy copy) {
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
     ),
-    builder: (ctx) => LoginHelpSheet(copy: copy, hostContext: context),
+    builder: (ctx) => LoginHelpSheet(
+      copy: copy,
+      hostContext: context,
+      itemId: itemId,
+      itemKind: itemKind,
+      itemTitle: itemTitle,
+    ),
   );
 }

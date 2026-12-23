@@ -15,6 +15,7 @@ import '../../core/session_controller.dart';
 import '../../widgets/main_app_bar.dart';
 import '../../widgets/nav_loader.dart';
 import '../../widgets/rate_remind_bar.dart';
+import '../auth/login_screen.dart' show showSupportHelpSheet;
 import '../demo/demo_screens.dart' show DemoCreditLine;
 
 final _knownMovies = <String, MediaItem>{};
@@ -293,7 +294,20 @@ class MovieDetailsScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 14),
               RateRemindBar(id: id, item: resolved),
-              const SizedBox(height: 20),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                  onPressed: () => showSupportHelpSheet(
+                    context,
+                    copy,
+                    itemId: resolved.id,
+                    itemKind: 'movie',
+                    itemTitle: resolved.title,
+                  ),
+                  child: Text(copy.reportProblem),
+                ),
+              ),
+              const SizedBox(height: 8),
               Builder(
                 builder: (_) {
                   final syn = (resolved.synopsis ?? info?.plot ?? '').trim();

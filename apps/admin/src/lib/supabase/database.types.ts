@@ -2409,6 +2409,103 @@ export type Database = {
         }
         Relationships: []
       }
+      support_replies: {
+        Row: {
+          admin_id: string | null
+          body: string
+          created_at: string
+          id: string
+          ticket_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_id?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          ticket_id: string
+        }
+        Update: {
+          admin_id?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_replies_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_tickets: {
+        Row: {
+          app_version: string | null
+          contact: string
+          created_at: string
+          device_id: string | null
+          device_model: string | null
+          id: string
+          item_id: string | null
+          item_kind: string | null
+          item_title: string | null
+          kind: string
+          language: string | null
+          log_lines: NonNullable<Json>
+          message: string
+          panel_type: string | null
+          platform: string | null
+          status: string
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          app_version?: string | null
+          contact: string
+          created_at?: string
+          device_id?: string | null
+          device_model?: string | null
+          id?: string
+          item_id?: string | null
+          item_kind?: string | null
+          item_title?: string | null
+          kind?: string
+          language?: string | null
+          log_lines?: NonNullable<Json>
+          message: string
+          panel_type?: string | null
+          platform?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          app_version?: string | null
+          contact?: string
+          created_at?: string
+          device_id?: string | null
+          device_model?: string | null
+          id?: string
+          item_id?: string | null
+          item_kind?: string | null
+          item_title?: string | null
+          kind?: string
+          language?: string | null
+          log_lines?: NonNullable<Json>
+          message?: string
+          panel_type?: string | null
+          platform?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       top10_items: {
         Row: {
           image_url: string | null
@@ -2757,6 +2854,10 @@ export type Database = {
         Returns: boolean
       }
       _push_user_by_email: { Args: { p_email: string }; Returns: string }
+      _support_clean_text: {
+        Args: { p_max: number; p_text: string }
+        Returns: string
+      }
       account_export: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_analytics_overview: { Args: { p_days?: number }; Returns: Json }
       admin_audit_entities: {
@@ -2971,6 +3072,15 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      admin_list_support_tickets: {
+        Args: {
+          p_before?: string
+          p_limit?: number
+          p_search?: string
+          p_status?: string
+        }
+        Returns: Json
+      }
       admin_list_users: {
         Args: {
           p_before_created?: string
@@ -3019,6 +3129,10 @@ export type Database = {
         Returns: number
       }
       admin_remove: { Args: { p_user: string }; Returns: undefined }
+      admin_reply_support_ticket: {
+        Args: { p_body: string; p_id: string }
+        Returns: string
+      }
       admin_republish_version: {
         Args: { p_notes?: string; p_version: number }
         Returns: number
@@ -3090,6 +3204,10 @@ export type Database = {
       }
       admin_set_role: {
         Args: { p_role_key: string; p_user: string }
+        Returns: undefined
+      }
+      admin_set_support_status: {
+        Args: { p_id: string; p_status: string }
         Returns: undefined
       }
       admin_set_user_status: {
@@ -3319,6 +3437,24 @@ export type Database = {
           title: string
           year: number
         }[]
+      }
+      submit_support_ticket: {
+        Args: {
+          p_contact: string
+          p_device?: string
+          p_item_id?: string
+          p_item_kind?: string
+          p_item_title?: string
+          p_kind?: string
+          p_language?: string
+          p_logs?: Json
+          p_message: string
+          p_model?: string
+          p_panel?: string
+          p_platform?: string
+          p_version?: string
+        }
+        Returns: string
       }
       version_cmp: { Args: { a: string; b: string }; Returns: number }
     }

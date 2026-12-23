@@ -10,7 +10,7 @@ Spec: `new-platform.md` · Rules: `CLAUDE.md` · App "where to change": `XPLAYER
 ---
 
 ## ▶ NEXT
-**Status 2026-12-23.** 9.1–9.5 and 10.1 implemented. **9.2 = manual grants only**. Next: **10.2 Support**.
+**Status 2026-12-23.** 9.1–9.5, 10.1 and 10.2 implemented. **9.2 = manual grants only**. Next: **10.3 Provider health**.
 Production admin: https://xplayer-sigma.vercel.app (Vercel auto-deploys `main`). Phone plan / promo /
 coupon / analytics UI needs a new phone build. TV wiring waits (TV still paused).
 Turning the `ads`, `coupons` or `analytics` flag off needs a config publish for the apps (the server
@@ -754,8 +754,9 @@ own data (library, devices, settings). Every module has its admin page in the sa
   errors) in batches; daily rollup table + retention job. Admin: **Analytics** module (active devices,
   plays, panel types, top titles from XPlayer watch stats — also a Top 10 source).
   *(implemented 2026-12-23; DB pushed; live ingest + admin overview; phone rebuild untested — see Log)*
-- [ ] 10.2 Support & reports: app "Help & feedback" → `support_tickets` (+ device info, last log lines,
+- [x] 10.2 Support & reports: app "Help & feedback" → `support_tickets` (+ device info, last log lines,
   never credentials); "Report a problem" on a title. Admin: **Support** module (reply, status).
+  *(implemented 2026-12-23; DB pushed; live submit/list/reply; phone rebuild untested — see Log)*
 - [ ] 10.3 Provider health: per panel host (never credentials) error / timeout / 429 rates from app
   logs, rolled up daily. Admin: **Providers** + **Health** modules (Supabase status, edge function
   errors, log volume).
@@ -852,6 +853,17 @@ own data (library, devices, settings). Every module has its admin page in the sa
   batch then showed 1 device, 1 open, 1 play, M3U, Android, and title “Production Analytics Title”.
   Feature flags listed Usage analytics. Top 10 edit listed “Most watched on XPlayer”. Test rows deleted.
   Next step: 10.2 Support.
+- 2026-12-23 — **10.2 Support (implemented; DB live on xplayer; phone not rebuilt).**
+  Migration `20261223000010_support` pushed. Tables `support_tickets`, `support_replies` (RLS on).
+  RPCs `submit_support_ticket`, `admin_list_support_tickets`, `admin_reply_support_ticket`,
+  `admin_set_support_status`. Phone Help & Support and movie/series “Report a problem” send tickets
+  with device id and the last scrubbed log lines. TV Help uses the same RPC. Admin Support lists,
+  replies and closes tickets.
+  *Tested:* admin `tsc` + eslint on Support. `flutter analyze` on the touched phone/TV files (no new
+  errors). Live REST: anon submit, URLs/password log lines dropped, anon cannot read, support agent
+  list/reply/close, 6th ticket in an hour refused. Test rows and users deleted.
+  *Not tested:* phone / TV rebuild and on-device send.
+  Next step: production admin check, then 10.3 Provider health.
 - 2026-12-23 — **9.5 Notification center (implemented; DB live on xplayer; phone not rebuilt).**
   Migration `20261223000006_inbox` pushed. Table `notification_reads` (RLS own rows). RPCs
   `get_my_notifications`, `mark_notification_read`, `mark_all_notifications_read`. Inbox uses due
