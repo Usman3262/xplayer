@@ -76,7 +76,7 @@ export const NAV: NavGroup[] = [
     items: [
       { title: "Users", href: "/users", icon: Users, permission: "users.read", ready: true },
       { title: "Devices", href: "/devices", icon: Monitor, permission: "devices.read", ready: true },
-      { title: "Support", href: "/support", icon: LifeBuoy, permission: "support.read", ready: false },
+      { title: "Support", href: "/support", icon: LifeBuoy, permission: "support.read", ready: true },
     ],
   },
   {

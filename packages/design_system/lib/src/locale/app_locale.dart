@@ -840,6 +840,8 @@ class AppCopy {
       _t('Vertical trailer feed', 'مقاطع إعلانية عمودية', 'عمودی ٹریلر فیڈ');
   String get helpSupport =>
       _t('Help & Support', 'المساعدة والدعم', 'مدد اور سپورٹ');
+  String get reportProblem =>
+      _t('Report a problem', 'الإبلاغ عن مشكلة', 'مسئلہ رپورٹ کریں');
   String get passwordMfa =>
       _t('Password & MFA', 'كلمة المرور والمصادقة', 'پاس ورڈ اور MFA');
   String get mfaOn => _t('MFA on', 'المصادقة مفعّلة', 'MFA آن');

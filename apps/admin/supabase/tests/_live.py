@@ -8,12 +8,39 @@ import base64, hashlib, hmac, json, secrets, struct, time, urllib.request, urlli
 
 U = "https://phkqmojtdyaohiixakvv.supabase.co"
 env = dict(l.strip().split("=", 1) for l in open(".env.local") if "=" in l and not l.startswith("#"))
-PUB, SEC = env["NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"], env["SUPABASE_SECRET_KEY"]
+PUB, SEC = env.get("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", ""), env.get("SUPABASE_SECRET_KEY", "")
+
+
+def _usable(value):
+    return bool(value) and "SENSITIVE" not in value and not value.startswith("[") and len(value) > 20
+
+
+def load_keys():
+    """Use .env.local when it has real keys; otherwise the linked Supabase CLI."""
+    global PUB, SEC
+    if _usable(PUB) and _usable(SEC):
+        return
+    import json as _json, subprocess
+    raw = subprocess.check_output(
+        ["supabase", "projects", "api-keys", "--project-ref", "phkqmojtdyaohiixakvv", "-o", "json"],
+        text=True,
+    )
+    rows = _json.loads(raw)
+    by_name = {str(row.get("name") or "").lower(): row.get("api_key") for row in rows}
+    by_type = {str(row.get("type") or "").lower(): row.get("api_key") for row in rows}
+    PUB = by_name.get("anon") or by_type.get("publishable") or PUB
+    SEC = by_name.get("service_role") or by_type.get("secret") or SEC
+    if not _usable(PUB) or not _usable(SEC):
+        raise SystemExit("could not load API keys")
+
+
+load_keys()
 _created = []
 _fails = [0]
 
 
-def req(method, path, body=None, key=PUB, tok=None, headers=None, raw=None, content_type="application/json"):
+def req(method, path, body=None, key=None, tok=None, headers=None, raw=None, content_type="application/json"):
+    key = key or PUB
     data = raw if raw is not None else (None if body is None else json.dumps(body).encode())
     h = {"apikey": key, "Authorization": "Bearer " + (tok or key), "Content-Type": content_type}
     h.update(headers or {})

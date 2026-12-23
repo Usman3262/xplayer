@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/tv_clock.dart';
 import '../../core/tv_demo_mode.dart';
 import '../../core/tv_locale.dart';
+import '../../core/support.dart';
 import '../../core/tv_session.dart';
 import '../../widgets/focus_tile.dart';
 import '../../widgets/tv_poster.dart';
@@ -1628,15 +1629,14 @@ class _TvHelpDialogState extends ConsumerState<TvHelpDialog> {
     final c = _contact.text.trim();
     final m = _message.text.trim();
     if (c.isEmpty || m.isEmpty) return;
-    // Sent to the Control Panel support inbox; kept on the TV only if the
-    // server cannot be reached.
+    // Sent to XPlayer support; kept on the TV only if the server cannot
+    // be reached.
     var sent = false;
     try {
       final info = await PackageInfo.fromPlatform();
-      await ref.read(tvAuthRepositoryProvider).sendSupportRequest(
+      await SupportService.send(
             contact: c,
             message: m,
-            platform: 'tv',
             appVersion: '${info.version} (${info.buildNumber})',
             language: widget.copy.lang.name,
           );
