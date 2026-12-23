@@ -12,6 +12,31 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.18"
   }
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
   public: {
     Tables: {
       account_parental_pins: {
@@ -80,6 +105,37 @@ export type Database = {
           sort_order?: number
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      ad_placements: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          is_enabled: boolean
+          key: string
+          name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          id?: string
+          is_enabled?: boolean
+          key: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          is_enabled?: boolean
+          key?: string
+          name?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -193,6 +249,99 @@ export type Database = {
             columns: ["role_id"]
             isOneToOne: false
             referencedRelation: "admin_roles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ads: {
+        Row: {
+          action_type: string
+          action_value: string | null
+          countries: string[] | null
+          created_at: string
+          cta_label: string | null
+          ends_at: string | null
+          frequency_cap: number
+          id: string
+          image_url: string
+          image_url_tv: string | null
+          is_enabled: boolean
+          item_kind: string | null
+          name: string
+          panel_item_id: string | null
+          panel_key: string | null
+          placement_id: string
+          plan_keys: string[] | null
+          platforms: string[] | null
+          priority: number
+          requires_login: boolean
+          sort_order: number
+          starts_at: string | null
+          tmdb_id: number | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action_type?: string
+          action_value?: string | null
+          countries?: string[] | null
+          created_at?: string
+          cta_label?: string | null
+          ends_at?: string | null
+          frequency_cap?: number
+          id?: string
+          image_url: string
+          image_url_tv?: string | null
+          is_enabled?: boolean
+          item_kind?: string | null
+          name: string
+          panel_item_id?: string | null
+          panel_key?: string | null
+          placement_id: string
+          plan_keys?: string[] | null
+          platforms?: string[] | null
+          priority?: number
+          requires_login?: boolean
+          sort_order?: number
+          starts_at?: string | null
+          tmdb_id?: number | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          action_type?: string
+          action_value?: string | null
+          countries?: string[] | null
+          created_at?: string
+          cta_label?: string | null
+          ends_at?: string | null
+          frequency_cap?: number
+          id?: string
+          image_url?: string
+          image_url_tv?: string | null
+          is_enabled?: boolean
+          item_kind?: string | null
+          name?: string
+          panel_item_id?: string | null
+          panel_key?: string | null
+          placement_id?: string
+          plan_keys?: string[] | null
+          platforms?: string[] | null
+          priority?: number
+          requires_login?: boolean
+          sort_order?: number
+          starts_at?: string | null
+          tmdb_id?: number | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ads_placement_id_fkey"
+            columns: ["placement_id"]
+            isOneToOne: false
+            referencedRelation: "ad_placements"
             referencedColumns: ["id"]
           },
         ]
@@ -498,6 +647,51 @@ export type Database = {
           name?: string
         }
         Relationships: []
+      }
+      entitlement_events: {
+        Row: {
+          action: string
+          actor_id: string | null
+          after: Json | null
+          before: Json | null
+          created_at: string
+          id: number
+          note: string | null
+          plan_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          after?: Json | null
+          before?: Json | null
+          created_at?: string
+          id?: never
+          note?: string | null
+          plan_id?: string | null
+          user_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          after?: Json | null
+          before?: Json | null
+          created_at?: string
+          id?: never
+          note?: string | null
+          plan_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entitlement_events_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       feature_flags: {
         Row: {
@@ -1276,6 +1470,64 @@ export type Database = {
         }
         Relationships: []
       }
+      plans: {
+        Row: {
+          created_at: string
+          description: string
+          duration_days: number | null
+          features: NonNullable<Json>
+          id: string
+          is_active: boolean
+          is_default: boolean
+          is_visible: boolean
+          key: string
+          max_devices: number
+          max_panels: number
+          max_profiles: number
+          name: string
+          price_label: string
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          duration_days?: number | null
+          features?: NonNullable<Json>
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          is_visible?: boolean
+          key: string
+          max_devices?: number
+          max_panels?: number
+          max_profiles?: number
+          name: string
+          price_label?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          duration_days?: number | null
+          features?: NonNullable<Json>
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          is_visible?: boolean
+          key?: string
+          max_devices?: number
+          max_panels?: number
+          max_profiles?: number
+          name?: string
+          price_label?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -2005,6 +2257,51 @@ export type Database = {
         }
         Relationships: []
       }
+      user_entitlements: {
+        Row: {
+          created_at: string
+          ends_at: string | null
+          granted_by: string | null
+          note: string | null
+          plan_id: string
+          starts_at: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          ends_at?: string | null
+          granted_by?: string | null
+          note?: string | null
+          plan_id: string
+          starts_at?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          ends_at?: string | null
+          granted_by?: string | null
+          note?: string | null
+          plan_id?: string
+          starts_at?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_entitlements_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_library: {
         Row: {
           changed_at: string
@@ -2071,6 +2368,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _clean_plan_features: { Args: { p: Json }; Returns: Json }
+      _entitlement_json: { Args: { p_user: string }; Returns: Json }
       _library_profile_ok: { Args: { p_profile: string }; Returns: boolean }
       _live_send: {
         Args: {
@@ -2084,6 +2383,33 @@ export type Database = {
       _max_profiles: { Args: Record<PropertyKey, never>; Returns: number }
       _other_active_super_admins: { Args: { p_user: string }; Returns: number }
       _pin_failed: { Args: { uid: string }; Returns: undefined }
+      _plan_for: {
+        Args: { p_user: string }
+        Returns: {
+          created_at: string
+          description: string
+          duration_days: number | null
+          features: NonNullable<Json>
+          id: string
+          is_active: boolean
+          is_default: boolean
+          is_visible: boolean
+          key: string
+          max_devices: number
+          max_panels: number
+          max_profiles: number
+          name: string
+          price_label: string
+          sort_order: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "plans"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       _profile_json: {
         Args: {
           p: Omit<
@@ -2157,6 +2483,19 @@ export type Database = {
           total: number
         }[]
       }
+      admin_entitlement_counts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          active: number
+          expired: number
+          grants: number
+          plans: number
+        }[]
+      }
+      admin_extend_entitlement: {
+        Args: { p_days: number; p_note?: string; p_user: string }
+        Returns: undefined
+      }
       admin_find_user: { Args: { p_email: string }; Returns: string }
       admin_flag_overrides: {
         Args: Record<PropertyKey, never>
@@ -2170,6 +2509,15 @@ export type Database = {
           target_type: string
           target_value: string
         }[]
+      }
+      admin_grant_entitlement: {
+        Args: {
+          p_days?: number
+          p_email: string
+          p_note?: string
+          p_plan: string
+        }
+        Returns: undefined
       }
       admin_list_admins: {
         Args: Record<PropertyKey, never>
@@ -2198,6 +2546,55 @@ export type Database = {
           revoked_at: string
           user_id: string
         }[]
+      }
+      admin_list_entitlements: {
+        Args: { p_before?: string; p_limit?: number; p_search?: string }
+        Returns: {
+          email: string
+          ends_at: string
+          note: string
+          plan_id: string
+          plan_key: string
+          plan_name: string
+          starts_at: string
+          status: string
+          updated_at: string
+          user_id: string
+        }[]
+      }
+      admin_list_plan_keys: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          key: string
+          name: string
+        }[]
+      }
+      admin_list_plans: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          description: string
+          duration_days: number | null
+          features: NonNullable<Json>
+          id: string
+          is_active: boolean
+          is_default: boolean
+          is_visible: boolean
+          key: string
+          max_devices: number
+          max_panels: number
+          max_profiles: number
+          name: string
+          price_label: string
+          sort_order: number
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "plans"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       admin_list_users: {
         Args: {
@@ -2255,6 +2652,29 @@ export type Database = {
         Args: { p_device: string; p_reason?: string; p_user: string }
         Returns: undefined
       }
+      admin_revoke_entitlement: {
+        Args: { p_note?: string; p_user: string }
+        Returns: undefined
+      }
+      admin_save_plan: {
+        Args: {
+          p_description: string
+          p_duration_days: number
+          p_features: Json
+          p_id: string
+          p_is_active: boolean
+          p_is_default: boolean
+          p_is_visible: boolean
+          p_key: string
+          p_max_devices: number
+          p_max_panels: number
+          p_max_profiles: number
+          p_name: string
+          p_price_label: string
+          p_sort_order: number
+        }
+        Returns: string
+      }
       admin_security_state: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_session: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_set_active: {
@@ -2306,6 +2726,10 @@ export type Database = {
       }
       device_revoke_mine: { Args: { p_device: string }; Returns: undefined }
       device_revoke_others_mine: { Args: { p_keep: string }; Returns: number }
+      get_ads: {
+        Args: { p_country?: string; p_platform: string }
+        Returns: Json
+      }
       get_app_config: {
         Args: {
           p_app_version?: string
@@ -2329,6 +2753,7 @@ export type Database = {
         Args: { p_from: string; p_limit?: number; p_to: string }
         Returns: Json
       }
+      get_my_entitlements: { Args: Record<PropertyKey, never>; Returns: Json }
       get_standings: { Args: { p_competition: string }; Returns: Json }
       has_permission: { Args: { perm: string }; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -2593,6 +3018,9 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {},
   },

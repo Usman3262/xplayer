@@ -66,6 +66,21 @@ class DeviceCheckin {
         }
       }
     } catch (e) {
+      final msg = e.toString();
+      if (msg.contains('device_limit')) {
+        Diag.event('ACCOUNT', 'device limit reached for this plan: signing out here');
+        await AccountService.signOut();
+        final ctx = appMessengerKey.currentContext;
+        if (ctx != null) {
+          appMessengerKey.currentState
+            ?..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(
+              duration: const Duration(seconds: 8),
+              content: Text(AppCopy.ofContext(ctx).deviceLimitReached),
+            ));
+        }
+        return;
+      }
       // Offline: try again next time; the account stays signed in.
       Diag.event('ACCOUNT', 'device check-in failed: ${e.runtimeType}');
     }

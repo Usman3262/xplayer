@@ -564,6 +564,24 @@ final subscriptionsProvider = FutureProvider.autoDispose<List<SubscriptionDto>>(
   ref,
 ) async {
   ref.watch(catalogEpochProvider);
+  final plan = ref.watch(entitlementsProvider);
+  if (plan.loaded) {
+    return [
+      SubscriptionDto(
+        id: plan.planKey,
+        packageName: plan.planName,
+        packageCode: plan.planKey,
+        status: plan.status == 'default' || plan.status == 'active' ? 'ACTIVE' : plan.status.toUpperCase(),
+        renewsAt: plan.endsAt?.toIso8601String(),
+        startsAt: plan.startsAt?.toIso8601String(),
+        maxDevices: plan.maxDevices,
+        features: [
+          if (plan.maxProfiles != null) 'profiles:${plan.maxProfiles}',
+          if (plan.maxPanels != null) 'panels:${plan.maxPanels}',
+        ],
+      ),
+    ];
+  }
   final session = ref.watch(sessionProvider);
   if (!session.isLoggedIn) return const [];
   return ref.watch(mediaRepositoryProvider).subscriptions();

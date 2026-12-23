@@ -15,6 +15,7 @@ import 'cloud_profiles.dart';
 import 'live_updates.dart';
 import 'models/session_models.dart';
 import 'profile_scope.dart';
+import 'entitlements.dart';
 import 'remote_config.dart';
 import 'remote_logs.dart';
 
@@ -259,7 +260,7 @@ class SessionController extends StateNotifier<SessionState> {
   Exception _cloudError(ApiException e) {
     final copy = AppCopy.ofLanguage(state.language);
     return switch (e.code) {
-      'PROFILE_LIMIT' => Exception(copy.profileLimitReached((e.data?['max'] as int?) ?? RemoteConfigService.current.intSetting('account.max_profiles', 5))),
+      'PROFILE_LIMIT' => Exception(copy.profileLimitReached((e.data?['max'] as int?) ?? EntitlementsService.current.value.maxProfiles ?? RemoteConfigService.current.intSetting('account.max_profiles', 5))),
       'NAME_INVALID' => Exception(copy.profileNameInvalid),
       'MAIN_PROFILE' => Exception(copy.profileMainCannotDelete),
       'PIN_REQUIRED' => const ParentalPinRequired(),

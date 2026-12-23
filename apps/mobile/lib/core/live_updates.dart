@@ -7,7 +7,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'account.dart';
 import 'backend.dart';
+import 'ads.dart';
 import 'device_checkin.dart';
+import 'entitlements.dart';
 import 'library_cloud.dart';
 import 'remote_config.dart';
 
@@ -95,6 +97,7 @@ class LiveUpdates {
     _configLater = Timer(Duration(milliseconds: _rand.nextInt(4000)), () {
       Diag.event('LIVE', 'config changed → refresh');
       unawaited(RemoteConfigService.refresh());
+      unawaited(AdsService.refresh());
     });
   }
 
@@ -116,6 +119,8 @@ class LiveUpdates {
       case 'devices':
         devicesChanged.value++;
         unawaited(DeviceCheckin.run(force: true));
+      case 'entitlements':
+        unawaited(EntitlementsService.refresh());
     }
   }
 }

@@ -10,10 +10,10 @@ Spec: `new-platform.md` · Rules: `CLAUDE.md` · App "where to change": `XPLAYER
 ---
 
 ## ▶ NEXT
-**Status 2026-12-04.** Phases 0–2, 4–7 done. Recent: stream4k/Stalker speed, background sync,
-auto-reconnect (phone, not yet verified on device); admin redesign + light/dark + live pages (pushed,
-not yet checked in a browser). Phase 8 done (8.1–8.8; push delivery waits on your Firebase project, see Waiting on you).
-Next in order: **Phase 9** (payments decision pending) → 8.8 Firebase push → Phase 9 (payments decision pending) → 10 → 11 (domain pending).
+**Status 2026-12-23.** 9.1–9.3 implemented. **9.2 = manual grants only**. Next: **9.4 Coupons**.
+Admin Subscriptions + Ads UI is in the repo; production admin on Vercel is still the 4 Dec build until you
+ask to deploy. Phone plan / promo UI needs a new phone build. TV wiring waits (TV still paused).
+Turning the `ads` flag off needs a config publish (the flag row is in the table now).
 Open in Phase 3: 3.2b overrides UI, 3.11 draft→preview, 3.12 reference-panel picker, 3.13 sports API.
 **Phases 8–12 planned 2026-11-19 (user: "work on all other phases").** Done: 8.1, 8.2, 8.3. Next: 8.4
 profiles → 8.5 account deletion/export → 8.6 Settings rows → Phase 9 (payments decision pending) →
@@ -117,6 +117,9 @@ Supabase: cloud sync of favorites/history, devices/sessions — replaces the old
 | D16 | Vercel functions pinned to **Tokyo `hnd1`** (Supabase region ap-northeast-1); auth = local JWT verification (`getClaims`) + one `admin_session()` DB call per request | Speed: was 5–6 trans-Pacific round trips per page |
 | D17 | **Keep the current app UI design + architecture**; admin changes colours, flags, texts/images, rails, settings only. Flow: choose panel → credentials → Connect → home; account creation **optional, offered after connecting** (sync favorites/history/progress/settings) | User decision 2026-11-15 |
 | D10 | Provider credentials on device in secure storage; cloud sync of them only encrypted + opt-in | Spec §15.4 |
+| D26 | Default **Free** plan keeps today's limits (5 devices / 5 profiles / 5 panels) and does not turn features off. Example Basic / Premium / VIP plans are seeded with the spec limits; admin can edit. Only a manual admin grant changes someone's plan | Avoid locking existing accounts when 9.1 landed |
+| D27 | **Payments = manual only for now** (user, 2026-12-23). No Google Play Billing, Stripe, or in-app checkout. Plans change only when an admin grants / extends / revokes them in Subscriptions | User does not want in-app payment yet |
+| D28 | **9.3 = own promo images only** (no ad SDK, no splash / interstitial). Slots: existing home hero carousel (`home_banner`) and a poster rail under it (`home_rail`). Ads go live via `get_ads` with no publish. Frequency cap is counted on the device (max shows per day). Impression analytics stay in Phase 10 | Roadmap + D17: keep the current home layout |
 
 ---
 
@@ -723,15 +726,20 @@ own data (library, devices, settings). Every module has its admin page in the sa
   (`npm run db:types`, `next typegen`), mobile 55 + data 77 pass.
 
 ## Phase 9 — Business (all controlled from the admin)
-- [ ] 9.1 Plans & entitlements: `plans` (features, device / profile limits, price label),
+- [x] 9.1 Plans & entitlements: `plans` (features, device / profile limits, price label),
   `user_entitlements` (written only by admin / server, never by clients); RPC `get_my_entitlements`;
   app gates features by entitlement (config + plan). Admin: **Subscriptions** module (plans, grant /
   revoke / extend per user, audit).
-- [ ] 9.2 Payments — **needs your decision** (Google Play Billing / Stripe / manual only). Default
-  until then: manual grants in the admin (9.1).
-- [ ] 9.3 Ads & promotions: `ad_placements` + `ads` (own promos: image, link, schedule, targeting,
+  *(implemented 2026-12-23; DB pushed; unit + SQL live checks; REST grant/RLS suite and admin UI
+  click-through untested — see Log)*
+- [x] 9.2 Payments — **manual only** (user, 2026-12-23). No Play Billing, Stripe, or in-app checkout.
+  Plans change only by admin grant / extend / revoke in Subscriptions (9.1). Revisit if you later
+  want users to buy a plan themselves.
+- [x] 9.3 Ads & promotions: `ad_placements` + `ads` (own promos: image, link, schedule, targeting,
   frequency cap); app shows them in the existing banner / rail slots only; no ad SDK until decided.
   Admin: **Ads & promotions** module.
+  *(implemented 2026-12-23; DB pushed; unit + SQL/REST live checks; admin UI click-through and
+  device home untested — see Log)*
 - [ ] 9.4 Coupons / referral codes (grant a plan for N days, usage limits). Admin: inside Subscriptions.
 - [ ] 9.5 Notification center: `notifications` (title, body, image, deep link, targeting, schedule) +
   per-user read state; in-app inbox (existing screen) reads it; push (FCM) built but behind the admin
@@ -824,6 +832,44 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-23 — **9.3 Ads & promotions (implemented; DB live on xplayer; not verified on a device;
+  admin UI not opened in a browser).** Migration `20261223000003_ads_promotions` pushed. Tables
+  `ad_placements` (`home_banner`, `home_rail`) and `ads` (RLS on). RPC `get_ads` (anon + signed-in;
+  schedule / country / platform / login / plan). Marketing managers can upload to `app-assets/ads/`.
+  Flag `ads` inserted (publish to turn it off). Admin `/ads` (nav ready): placements, image, tap
+  action, schedule, targeting, plan keys, daily cap. Phone: promo slides prepended to the existing
+  hero carousel; poster rail under it when rail ads exist; cap counted on device. TV not wired
+  (paused). No ad SDK. No impression writes.
+  *Tested:* `flutter test` ads parser (2 pass); `flutter analyze` on touched Dart (infos only);
+  admin `tsc` + eslint on ads files. Live SQL: 2 placements, RLS on, RPCs present, flag `ads` on.
+  Live REST: anon `ads` / `ad_placements` → 401; anon `get_ads(android)` → 200 `[]`; bad platform → `[]`.
+  *Not tested:* `live_ads_check.py` (`.env.local` still has Vercel `[SENSITIVE]` placeholders);
+  admin `/ads` click-through; phone rebuild / device. Next step: 9.4 Coupons.
+- 2026-12-23 — **9.2 Payments = manual only** (user). No store billing or checkout. Admin grants stay
+  the only way to change a plan. Next step: 9.3 Ads & promotions.
+- 2026-12-23 — **9.1 Plans & entitlements (implemented; DB live on xplayer; not verified on a device;
+  admin UI not opened in a browser).** Migrations `20261223000001_plans_entitlements` +
+  `20261223000002_plan_flag_names` pushed to the linked project. Tables `plans`, `user_entitlements`,
+  `entitlement_events` (RLS on). Seed: Free (default, 5/5/5), Basic, Premium, VIP. RPCs:
+  `get_my_entitlements`, admin plan save / grant / extend / revoke. Device check-in refuses a *new*
+  device over the plan limit; profile create uses the plan's profile cap; `get_app_config` turns off
+  flags the plan marks false. Admin `/subscriptions` (nav ready). Phone: loads the plan when signed
+  in, Settings → Subscription shows it, plan panel cap on add-panel. Guests unchanged.
+  *Tested:* `flutter test` entitlements + backend models + connection manager (31 pass, 1 skip);
+  mobile `feature_routes_test` 3 pass; `flutter analyze` on touched files (infos only); admin
+  `tsc` + eslint clean.   Live SQL: 4 plans, RPCs present, RLS on. Live REST: anon `get_my_entitlements` → 401;
+  anon `plans` → 200 with 0 rows. *Not tested:* `live_plans_check.py` (grant / device
+  limit / isolation) — this Mac has no usable Supabase keys in `apps/admin/.env.local` (Vercel
+  pull wrote `[SENSITIVE]`). Admin page not clicked; production Vercel not redeployed.
+- 2026-12-23 — **Supabase + Vercel CLIs installed with npm (not logged in yet).**
+  `npm install -g supabase vercel` → Supabase CLI 3.8.0, Vercel CLI 69.8.0, both on PATH
+  under `~/.local/node24/bin`. `supabase projects list` needs `supabase login`;
+  `vercel whoami` is logged out. Homebrew install was stopped when you asked for npm.
+- 2026-12-23 — **Release APKs built (not installed / not verified on a device).**
+  `flutter build apk --release --dart-define-from-file=../../env/app.json` in `apps/mobile`
+  (6.0.36+145, 125.4 MB) and `apps/tv` (6.0.36+146, 117.5 MB). No `key.properties` → signed
+  with the **debug key** (fine for sideloading, not for Play). Warnings only: Kotlin 2.4.10
+  support ending (upgrade to ≥ 2.4.20), `mobile_scanner` still applies KGP.
 - 2026-12-04 — **Stalker details on device, faster live links, Start over; stream4k guide fix
   (implemented + unit-tested; not verified on a device).** Direct check of the stream4k line (gentle,
   MAC never stored/printed): API 0.3–0.9 s, links 0.3 s, but video only ~0.1 Mbit/s from their servers

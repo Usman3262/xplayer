@@ -15,6 +15,8 @@ import 'package:media_kit/media_kit.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'core/device_checkin.dart';
+import 'core/ads.dart';
+import 'core/entitlements.dart';
 import 'core/library_cloud.dart';
 import 'core/appearance_controller.dart';
 import 'core/catalog_sync.dart';
@@ -76,7 +78,9 @@ Future<void> main() async {
   AccountService.init();
   LibraryCloud.init(); // signed-in library ↔ account (Phase 8)
   DeviceCheckin.init(); // signed-in device ↔ account (8.3)
+  EntitlementsService.init(); // 9.1 plan limits + feature offs
   await RemoteConfigService.init(appVersion: packageInfo.version);
+  unawaited(AdsService.init()); // 9.3 own promos (cache first, refresh in background)
   LiveUpdates.init(); // 8.7: config + own account changes arrive within seconds
   await PanelsService.init();
   runApp(const ProviderScope(child: MobileRootApp()));
@@ -203,6 +207,7 @@ class _MobileRootAppState extends ConsumerState<MobileRootApp>
       unawaited(_pulseDeviceHeartbeat());
       unawaited(PushNotifications.onAppResumed());
       unawaited(RemoteConfigService.refresh());
+      unawaited(AdsService.refresh());
     }
   }
 

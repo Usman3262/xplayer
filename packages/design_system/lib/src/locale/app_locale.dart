@@ -176,6 +176,8 @@ class AppCopy {
   String get allSeries => _t('All Series', 'كل المسلسلات', 'تمام سیریز');
   String get viewAll => _t('View All', 'عرض الكل', 'سب دیکھیں');
   String titlesCount(int n) => _t('$n Titles', '$n عنوان', '$n عنوانات');
+  String get promotions => _t('Promotions', 'عروض', 'پروموشنز');
+  String get openPromo => _t('OPEN', 'افتح', 'کھولیں');
   String get featuredMovie => _t('FEATURED MOVIE', 'فيلم مميز', 'نمایاں فلم');
   String get featuredSeries =>
       _t('FEATURED SERIES', 'مسلسل مميز', 'نمایاں سیریز');
@@ -699,6 +701,21 @@ class AppCopy {
   );
   String get subscriptionPackage =>
       _t('Account / Package', 'الحساب / الباقة', 'اکاؤنٹ / پیکج');
+  String get appPlanFooter => _t(
+    '${AppBrand.name} plans control devices, profiles and app features. Playback still comes from your own panel.',
+    'باقات ${AppBrand.name} تتحكم في الأجهزة والملفات وميزات التطبيق. التشغيل يبقى من لوحتك.',
+    '${AppBrand.name} پلان آلات، پروفائلز اور ایپ فیچرز طے کرتے ہیں۔ پلے بیک آپ کے اپنے پینل سے ہی آتا ہے۔',
+  );
+  String maxProfilesOnPlan(int n) => _t(
+    'Up to $n profiles',
+    'حتى $n ملفات',
+    '$n تک پروفائلز',
+  );
+  String maxPanelsOnPlan(int n) => _t(
+    'Up to $n panels',
+    'حتى $n لوحات',
+    '$n تک پینلز',
+  );
   String get devicesSessions =>
       _t('Devices & Sessions', 'الأجهزة والجلسات', 'آلات اور سیشنز');
   String get security => _t('Security', 'الأمان', 'سیکیورٹی');

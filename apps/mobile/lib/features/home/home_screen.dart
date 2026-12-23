@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:data/data.dart' show ContentKind, HomeSection, HomeSectionType, SectionLayout, matchTodayTomorrow;
+import 'package:data/data.dart' show BannerAction, ContentKind, HomeSection, HomeSectionType, PromoAd, SectionLayout, matchTodayTomorrow;
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/material.dart';
@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/account.dart';
+import '../../core/ads.dart';
 import '../../core/providers.dart';
 import '../../core/session_controller.dart';
 import '../../core/library_controller.dart';
@@ -16,6 +17,8 @@ import '../../widgets/main_app_bar.dart';
 import '../../widgets/nav_loader.dart';
 import '../browse/catalog_view_all_screen.dart' show catalogNewestRoute;
 import '../sports/match_centre_screen.dart' show HomeMatchesRail;
+import 'home_promo_rail.dart';
+import 'promo_open.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -227,6 +230,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ref.invalidate(matchDayProvider(d));
               }
               await ref.read(libraryProvider.notifier).syncFromRemote();
+              await AdsService.refresh();
               await ref.read(homeFeedProvider.future);
             },
             child: CustomScrollView(
@@ -307,9 +311,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               SliverToBoxAdapter(
                 child: HomeHeroCarousel(
                   items: _heroCarouselItems(data),
+                  promos: ref.watch(homeBannerAdsProvider),
                   copy: copy,
                 ),
               ),
+              SliverToBoxAdapter(child: HomePromoRail(copy: copy)),
               // Retest #12: honor Customize Home order (same ids as TV).
               ..._homeSectionSlivers(
                 sections: sections,
@@ -743,8 +749,9 @@ class _LiveRail extends StatelessWidget {
 }
 
 class HomeHeroCarousel extends ConsumerStatefulWidget {
-  const HomeHeroCarousel({required this.items, required this.copy});
+  const HomeHeroCarousel({required this.items, required this.copy, this.promos = const []});
   final List<MediaItem> items;
+  final List<PromoAd> promos;
   final AppCopy copy;
 
   @override
@@ -758,7 +765,7 @@ class _HomeHeroCarouselState extends ConsumerState<HomeHeroCarousel> {
   int _index = 0;
   bool _userHolding = false;
 
-  int get _n => widget.items.length;
+  int get _n => widget.promos.length + widget.items.length;
 
   int get _loopStart => _n < 2 ? 0 : _n * 500;
 
@@ -772,7 +779,7 @@ class _HomeHeroCarouselState extends ConsumerState<HomeHeroCarousel> {
   @override
   void didUpdateWidget(covariant HomeHeroCarousel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.items.length != widget.items.length) {
+    if (oldWidget.items.length != widget.items.length || oldWidget.promos.length != widget.promos.length) {
       _index = 0;
       if (_page.hasClients && _n >= 2) {
         _page.jumpToPage(_loopStart);
@@ -850,7 +857,12 @@ class _HomeHeroCarouselState extends ConsumerState<HomeHeroCarousel> {
   Widget build(BuildContext context) {
     final items = widget.items;
     final copy = widget.copy;
-    if (items.isEmpty) return const SizedBox.shrink();
+    if (_n == 0) return const SizedBox.shrink();
+    if (widget.promos.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        AdsService.noteShown(widget.promos);
+      });
+    }
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -879,7 +891,10 @@ class _HomeHeroCarouselState extends ConsumerState<HomeHeroCarousel> {
                   // Infinite both directions via modulo.
                   itemBuilder: (context, i) {
                     final logical = _n < 2 ? i : i % _n;
-                    final item = items[logical];
+                    if (logical < widget.promos.length) {
+                      return _promoSlide(widget.promos[logical], copy);
+                    }
+                    final item = items[logical - widget.promos.length];
                     return Stack(
                       fit: StackFit.expand,
                       children: [
@@ -1074,6 +1089,95 @@ class _HomeHeroCarouselState extends ConsumerState<HomeHeroCarousel> {
             ),
           ),
           _dots(),
+        ],
+      ),
+    );
+  }
+
+  Widget _promoSlide(PromoAd ad, AppCopy copy) {
+    return GestureDetector(
+      onTap: ad.action == BannerAction.none ? null : () => openPromo(context, ref, ad),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          RemoteImage(url: ad.imageUrl),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.black.withValues(alpha: 0.15),
+                  Colors.black.withValues(alpha: 0.55),
+                  Colors.black.withValues(alpha: 0.92),
+                ],
+              ),
+            ),
+          ),
+          if (_n > 1) ...[
+            PositionedDirectional(
+              start: 8,
+              top: 0,
+              bottom: 0,
+              child: Center(
+                child: _HeroArrowButton(
+                  icon: Icons.chevron_left_rounded,
+                  onTap: () {
+                    if (!_page.hasClients) return;
+                    final cur = _page.page?.round() ?? _loopStart;
+                    _page.animateToPage(
+                      cur - 1,
+                      duration: const Duration(milliseconds: 360),
+                      curve: Curves.easeInOutCubic,
+                    );
+                  },
+                ),
+              ),
+            ),
+            PositionedDirectional(
+              end: 8,
+              top: 0,
+              bottom: 0,
+              child: Center(
+                child: _HeroArrowButton(
+                  icon: Icons.chevron_right_rounded,
+                  onTap: () {
+                    if (!_page.hasClients) return;
+                    final cur = _page.page?.round() ?? _loopStart;
+                    _page.animateToPage(
+                      cur + 1,
+                      duration: const Duration(milliseconds: 360),
+                      curve: Curves.easeInOutCubic,
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 16,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  ad.title.toUpperCase(),
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.4,
+                      ),
+                ),
+                if (ad.action != BannerAction.none) ...[
+                  const SizedBox(height: 14),
+                  PrimaryButton(
+                    label: (ad.cta == null || ad.cta!.isEmpty) ? copy.openPromo : ad.cta!,
+                    onPressed: () => openPromo(context, ref, ad),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ],
       ),
     );

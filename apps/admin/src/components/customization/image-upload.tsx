@@ -14,8 +14,9 @@ const MAX_BYTES = 2 * 1024 * 1024;
 
 /**
  * Upload an image to Storage (bucket `app-assets`) straight from the browser with
- * the admin's session. The bucket enforces type/size and only customization.write
- * admins may write (RLS). Calls onChange with the public URL.
+ * the admin's session. The bucket enforces type/size. Writes need
+ * customization.write, or ads.write when the folder is `ads`. Calls onChange
+ * with the public URL.
  */
 export function ImageUpload({
   value,

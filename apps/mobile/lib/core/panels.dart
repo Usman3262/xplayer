@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'catalog.dart';
+import 'entitlements.dart';
 import 'remote_config.dart';
 import 'session_controller.dart';
 
@@ -18,6 +19,7 @@ class PanelsService {
   static ConnectionManager get manager => _manager ??= ConnectionManager(
         config: () => RemoteConfigService.current,
         onRemoved: CatalogService.clearPanel,
+        planPanelLimit: () => EntitlementsService.current.value.maxPanels,
       );
 
   /// Test hook: use a manager with fake adapters / storage.

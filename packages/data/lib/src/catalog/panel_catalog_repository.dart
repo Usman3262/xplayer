@@ -426,6 +426,19 @@ class PanelCatalogRepository implements CatalogRepository {
 
   // ── Details ──────────────────────────────────────────────────────────────
 
+  /// Promo / banner "open a title" by TMDB id, matched on this panel.
+  Future<MediaItem?> findByTmdb(int tmdbId, {MediaKind? kind}) async {
+    if (kind == null || kind == MediaKind.movie) {
+      final m = await store.movieByTmdb(panelId, tmdbId);
+      if (m != null) return (await _enrich([_movie(m)])).first;
+    }
+    if (kind == null || kind == MediaKind.series) {
+      final s = await store.seriesByTmdb(panelId, tmdbId);
+      if (s != null) return (await _enrich([_series(s)])).first;
+    }
+    return null;
+  }
+
   @override
   Future<MediaItem?> getById(String id, {MediaKind? kind}) async {
     if (kind == null || kind == MediaKind.movie) {
