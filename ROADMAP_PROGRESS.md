@@ -10,7 +10,8 @@ Spec: `new-platform.md` · Rules: `CLAUDE.md` · App "where to change": `XPLAYER
 ---
 
 ## ▶ NEXT
-**Status 2026-12-23.** 9.1–9.5 and 10.1–10.5 implemented. **9.2 = manual grants only**. Next: **10.6 Release prep**.
+**Status 2026-12-23.** 9.1–9.5 and 10.1–10.6 implemented. **9.2 = manual grants only**. Next unchecked: **11.1 website** (needs your domain). Open Phase 3 leftovers: 3.2b, 3.11, 3.12, 3.13.
+10.6 texts and version-bump flow are in the repo. Release signing still waits on your keystore. Store screenshots wait on a real phone/TV build. Low-end TV performance waits until TV work resumes.
 Production admin Support, Providers, Health and Settings were checked. Phone Help & Support needs a new phone build.
 Production admin: https://xplayer-sigma.vercel.app (Vercel auto-deploys `main`). Phone plan / promo /
 coupon / analytics UI needs a new phone build. TV wiring waits (TV still paused).
@@ -63,6 +64,9 @@ Supabase: cloud sync of favorites/history, devices/sessions — replaces the old
 - [ ] **Sports API**: which provider? (e.g. API-Football / football-data.org / TheSportsDB)
   — needed at step 3.9; key goes in Supabase secrets.
 - [x] Super admin created by you (2026-11-15). Secret key added to `.env.local`. Root `supabase/` folder deleted.
+- [ ] **Release keystore (10.6):** put `apps/mobile/android/key.properties` and `apps/tv/android/key.properties` (and the `.jks` files). Until then release APKs use the debug key. Do not paste passwords into chat or git. See `docs/RELEASE.md`.
+- [ ] **Store screenshots (10.6):** capture the six screens listed in `docs/STORE_LISTING.md` from a real phone (and TV later). Hide panel hostnames, usernames and stream URLs.
+- [ ] **Public website domain (Phase 11):** needed before 11.4 deploy.
 
 ## Answers received (2026-11-14)
 - Q1 Supabase: hosted project `phkqmojtdyaohiixakvv` (free tier). CLI linked from `apps/admin`.
@@ -768,8 +772,9 @@ own data (library, devices, settings). Every module has its admin page in the sa
 - [x] 10.5 Security audit: RLS tests for every table (`supabase/tests`), secret scan of the repo,
   storage bucket policies, rate limits on public RPCs.
   *(implemented 2026-12-23; 63/63 tables RLS on; live audit + secret scan passed — see Log)*
-- [ ] 10.6 Release prep: release signing (user's keystore), privacy policy + data-safety form text,
+- [x] 10.6 Release prep: release signing (user's keystore), privacy policy + data-safety form text,
   store listing texts/screenshots, version bump flow. Low-end TV box performance waits for TV.
+  *(implemented 2026-12-23; privacy/store texts + bump script; signing waits on keystore; screenshots and TV perf wait — see Log)*
 
 ## Phase 11 — Public website (download page, about, legal)
 - [ ] 11.1 `apps/web` (Next.js, separate from the admin so the public site ships no admin code):
@@ -908,6 +913,17 @@ own data (library, devices, settings). Every module has its admin page in the sa
   *Tested:* `live_security_audit.py` ALL PASS; `secret_scan.py` ALL PASS; hosted table list 63/63 RLS;
   admin `tsc`. Phone coupon screen handles the returned error (rebuild untested).
   Next step: 10.6 Release prep. Signing still waits on your keystore.
+- 2026-12-23 — **10.6 Release prep (implemented; signing waits on your keystore).**
+  In-app privacy copy updated (EN/AR/UR). Store texts: `docs/PRIVACY_POLICY.md`,
+  `docs/PLAY_DATA_SAFETY.md`, `docs/STORE_LISTING.md`. Version bump:
+  `python3 tool/release/bump_version.py` (show) or `--patch/--minor/--major` for phone + TV.
+  iOS `PrivacyInfo.xcprivacy` lists email, support, analytics and diagnostics (tracking off).
+  Current versions left at phone `6.0.36+145` and TV `6.0.36+146`.
+  *Tested:* `flutter analyze` on legal copy (no issues); `flutter test` legal copy (2 pass);
+  bump script show + `--patch` then restore. No `key.properties` on this Mac.
+  *Not tested:* signed Play/App Store build; store screenshots; low-end TV box; phone rebuild
+  showing the new privacy screen.
+  Next step: 11.1 website when you want it (domain pending). Phase 3 leftovers still open.
 - 2026-12-23 — **9.5 Notification center (implemented; DB live on xplayer; phone not rebuilt).**
   Migration `20261223000006_inbox` pushed. Table `notification_reads` (RLS own rows). RPCs
   `get_my_notifications`, `mark_notification_read`, `mark_all_notifications_read`. Inbox uses due

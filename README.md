@@ -37,6 +37,8 @@ the Supabase URL + publishable key). Without it the app runs, but accounts and a
 
 Release builds are signed with the debug key unless you add
 `apps/<app>/android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`).
+Version bump, store texts and signing notes: `docs/RELEASE.md`, `docs/STORE_LISTING.md`,
+`docs/PRIVACY_POLICY.md`, `docs/PLAY_DATA_SAFETY.md`.
 
 ## Plan
 

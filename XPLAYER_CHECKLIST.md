@@ -36,6 +36,7 @@ errors; **untested** = not run on a phone/TV yet.
 | Provider host health and platform health | Admin → Providers (host errors / timeouts / 429). Admin → Health (Supabase, functions, log volume) | needs uploaded panel logs from a rebuilt phone |
 | Every app setting | Admin → Settings (search by key). Versions / Login / Theme stay as shortcuts | save, then publish for the apps |
 | Security audit checks | `apps/admin/supabase/tests/live_security_audit.py` and `secret_scan.py` | run from `apps/admin` / repo root |
+| Privacy / store listing / version bump | in-app: `packages/design_system/lib/src/legal/app_legal_copy.dart`. Store: `docs/PRIVACY_POLICY.md`, `docs/PLAY_DATA_SAFETY.md`, `docs/STORE_LISTING.md`. Bump: `python3 tool/release/bump_version.py --patch` then Admin → Versions | rebuild phone to show new privacy text; screenshots need a real device |
 | Notifications from a new source | build a `PushMessage` and call `PushNotifications.show(msg)` (`apps/*/lib/core/push_notifications.dart`) | — |
 
 ---
@@ -134,7 +135,7 @@ errors; **untested** = not run on a phone/TV yet.
 - [ ] Login/sign-up/catalog need the new backend (Neo + Supabase). Until then: "Try demo" shows the sample catalog.
 - [ ] Server-dependent features currently off: push messages, in-app APK updates, signed remote config, device sessions, MFA, subscription info.
 - [ ] Theme JSON is not yet fetched/cached from anywhere — wire `AppThemeConfig.applyJson` to Supabase (admin panel) and cache it locally.
-- [ ] Legal texts (terms/privacy in `app_legal_copy.dart`, `app_locale.dart`) are the old wording with the new name — rewrite for XPlayer.
+- [x] Privacy texts in `app_legal_copy.dart` rewritten for XPlayer (December 2026). Store copies: `docs/PRIVACY_POLICY.md`. Phone rebuild still needed to show the new in-app text.
 - [ ] Old-feature screens still present (sports match centre, clips, kids, TV pairing, Windows text in TV settings) — decide what to keep for Neo.
 - [ ] Code comments still mention old dates / people in places (no effect on the app).
 
