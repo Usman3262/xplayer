@@ -223,7 +223,7 @@ function NewMaintenanceDialog() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="m-msg">Message</Label>
-            <Textarea id="m-msg" name="message" maxLength={500} rows={3} required placeholder="We're improving XPlayer. Please try again at 18:00." />
+            <Textarea id="m-msg" name="message" maxLength={500} rows={3} required placeholder="We're improving Onn Player. Please try again at 18:00." />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">

@@ -12,7 +12,7 @@ errors; **untested** = not run on a phone/TV yet.
 
 | What you want to change | Change it here | Then |
 |---|---|---|
-| App name (launcher, home screen, in-app text) | `app.config` → `APP_NAME` | `flutter clean`, rebuild |
+| App name (launcher, home screen, in-app text) | `app.config` → `APP_NAME` (now Onn Player). Admin: `NEXT_PUBLIC_APP_NAME`. Logo later | `flutter clean`, rebuild |
 | App ID (Android applicationId + iOS bundle id, phone + TV) | `app.config` → `APP_ID` | `flutter clean`, rebuild (a new ID = a new app on the device) |
 | Apple signing team | `app.config` → `APP_DEVELOPMENT_TEAM` (or pick in Xcode) | rebuild |
 | Logo / icons / splash / TV banner art | `tool/branding/make_xplayer_brand.py` (colours, sizes, shapes) | `python tool/branding/make_xplayer_brand.py` (needs Pillow) |
@@ -31,7 +31,8 @@ errors; **untested** = not run on a phone/TV yet.
 | Coupons and referral codes | Admin → Subscriptions | create a code; signed-in app user redeems it on Subscription. Flag `coupons` needs a publish to turn off |
 | Own promo images (home banner + rail) | Admin → Ads & promotions | save goes live; no publish. Flag `ads` needs a publish to turn off |
 | In-app inbox messages | Admin → Notifications (compose / send). Inbox RPCs read due campaigns | signed-in app rebuild to see them |
-| Usage analytics (opens, plays, errors, Top 10 watch stats) | Admin → Analytics. Flag `analytics`. Top 10 source “Most watched on XPlayer” | phone rebuild to send events; empty stats fall back to newest |
+| Usage analytics (opens, plays, errors, Top 10 watch stats) | Admin → Analytics. Flag `analytics`. Top 10 source “Most watched on Onn Player” | phone rebuild to send events; empty stats fall back to newest |
+| Live TV 18+ and channel search | Phone Live TV: Adult 18+ button (`content.adult_section`). Search box finds channel names | phone rebuild |
 | Help & Support, title reports | Admin → Support. App Help sheet and movie/series “Report a problem” call `submit_support_ticket` | phone rebuild to send tickets |
 | Provider host health and platform health | Admin → Providers (host errors / timeouts / 429). Admin → Health (Supabase, functions, log volume) | needs uploaded panel logs from a rebuilt phone |
 | Every app setting | Admin → Settings (search by key). Versions / Login / Theme stay as shortcuts | save, then publish for the apps |

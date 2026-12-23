@@ -3,6 +3,7 @@ import 'package:domain/domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/adult.dart';
 import '../../core/session_controller.dart';
 import '../../widgets/category_channel_trails.dart';
 
@@ -18,6 +19,8 @@ class LiveTvScreen extends ConsumerWidget {
       eyebrow: copy.liveTv,
       searchHint: copy.searchLive,
       sportsOnly: false,
+      adultSection: true,
+      header: const AdultButton(kind: MediaKind.live),
     );
   }
 }

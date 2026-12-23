@@ -1,8 +1,8 @@
-# XPlayer privacy policy (store / website text)
+# Onn Player privacy policy (store / website text)
 
 Last updated: December 2026. In-app copy lives in `packages/design_system/lib/src/legal/app_legal_copy.dart`. Keep both in step.
 
-XPlayer is a media player. It does not sell channels or video. Playback goes from the device to the user's own IPTV provider. Our servers never proxy, store or transcode video.
+Onn Player is a media player. It does not sell channels or video. Playback goes from the device to the user's own IPTV provider. Our servers never proxy, store or transcode video.
 
 ## What we collect
 

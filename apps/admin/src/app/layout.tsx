@@ -4,6 +4,7 @@ import { ThemeProvider } from "next-themes";
 
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { publicEnv } from "@/lib/env";
 
 import "./globals.css";
 
@@ -19,9 +20,10 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const appName = publicEnv.NEXT_PUBLIC_APP_NAME;
+
 export const metadata: Metadata = {
-  // Brand name will come from app settings (Supabase) in Phase 3.
-  title: { default: "Admin", template: "%s · Admin" },
+  title: { default: `${appName} Admin`, template: `%s · ${appName}` },
   description: "Platform administration",
   robots: { index: false, follow: false },
 };

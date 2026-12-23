@@ -1,6 +1,6 @@
 # Store listing texts
 
-App name comes from `app.config` (`APP_NAME`, currently XPlayer). Do not hard-code a different name in the store console.
+App name comes from `app.config` (`APP_NAME`, currently Onn Player). Do not hard-code a different name in the store console.
 
 ## Short description (Play, ≤80 characters)
 
@@ -8,7 +8,7 @@ Universal IPTV player for your own Xtream, M3U or MAC panel.
 
 ## Full description
 
-XPlayer plays live TV, movies and series from the IPTV panel you already have.
+Onn Player plays live TV, movies and series from the IPTV panel you already have.
 
 - Connect with Xtream Codes, an M3U playlist, or a Stalker / MAC portal
 - Home, search, favorites, continue watching and a TV guide
@@ -16,7 +16,7 @@ XPlayer plays live TV, movies and series from the IPTV panel you already have.
 - Optional account to sync favorites and history
 - Video plays directly from your provider
 
-XPlayer does not provide channels, playlists or subscriptions. You need a service from your own provider.
+Onn Player does not provide channels, playlists or subscriptions. You need a service from your own provider.
 
 ## What's new (template)
 

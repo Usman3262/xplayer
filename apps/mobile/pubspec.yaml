@@ -1,7 +1,7 @@
 name: player_mobile
 description: XPlayer media player for Android and iOS.
 publish_to: "none"
-version: 6.0.36+145
+version: 6.0.37+146
 
 environment:
   sdk: ^3.13.2

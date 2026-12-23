@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/adult.dart';
 import '../core/catalog.dart';
 import '../core/library_controller.dart';
 import '../core/media_nav.dart';
@@ -29,6 +30,7 @@ class CategoryChannelTrailsScreen extends ConsumerStatefulWidget {
     this.kidsOnly = false,
     this.header,
     this.showAppBar = true,
+    this.adultSection = false,
   });
 
   final MediaKind kind;
@@ -47,6 +49,9 @@ class CategoryChannelTrailsScreen extends ConsumerStatefulWidget {
   /// False when embedded in a screen that has its own app bar.
   final bool showAppBar;
 
+  /// Live TV: after the 18+ PIN, list only adult live packages (same as Movies).
+  final bool adultSection;
+
   @override
   ConsumerState<CategoryChannelTrailsScreen> createState() =>
       _CategoryChannelTrailsScreenState();
@@ -57,6 +62,8 @@ class _CategoryChannelTrailsScreenState
   final _scroll = ScrollController();
   Timer? _searchDebounce;
   String _query = '';
+  List<MediaItem>? _searchHits;
+  bool _searching = false;
   List<CatalogCategory> _categories = const [];
   List<CatalogCategory> _providerCategories = const [];
   final Map<String, List<MediaItem>> _itemsByCat = {};
@@ -77,6 +84,7 @@ class _CategoryChannelTrailsScreenState
   /// How many package rows are on the current UI page (paginated).
   int _shownCatCount = CatalogPaging.categoriesPageSize;
   bool _loadingCats = true;
+  bool _catsReady = false;
   Object? _error;
   bool _started = false;
 
@@ -119,13 +127,32 @@ class _CategoryChannelTrailsScreenState
     }
   }
 
-  Future<void> _boot() async {
+  /// After the PIN, Live TV lists only 18+ packages (Movies/Series do the same).
+  CatalogRepository _repo() {
+    final repo = ref.read(catalogRepositoryProvider);
+    if (widget.adultSection &&
+        ref.read(adultUnlockedProvider) &&
+        repo is PanelCatalogRepository) {
+      return repo.adultView();
+    }
+    return repo;
+  }
+
+  Future<void> _boot({bool resetForAdult = false}) async {
     setState(() {
       _loadingCats = true;
       _error = null;
+      if (resetForAdult) {
+        _itemsByCat.clear();
+        _totalByCat.clear();
+        _failedCat.clear();
+        _queue.clear();
+        _searchHits = null;
+        _shownCatCount = CatalogPaging.categoriesPageSize;
+      }
     });
     try {
-      final repo = ref.read(catalogRepositoryProvider);
+      final repo = _repo();
       var cats = await repo.getCategories(MediaKind.live);
       // Every sports package id, before the Live / Sports split below: the
       // Live TV tab dropped them and then could not tell a sports favourite
@@ -170,6 +197,7 @@ class _CategoryChannelTrailsScreenState
         _providerCategories = unique;
         _categories = ordered;
         _loadingCats = false;
+        _catsReady = true;
         _shownCatCount = CatalogPaging.categoriesPageSize;
         _queue.clear();
         // All packages expanded by default (client 20 Oct — was first 2 only).
@@ -263,7 +291,7 @@ class _CategoryChannelTrailsScreenState
       // The full package is paged on its own screen.
       const maxPages = 1;
       do {
-        final page = await ref.read(catalogRepositoryProvider).browse(
+        final page = await _repo().browse(
               kind: MediaKind.live,
               categoryId: categoryId,
               limit: _trailLimit,
@@ -369,13 +397,64 @@ class _CategoryChannelTrailsScreenState
     openMediaBrowse(context, item);
   }
 
-  List<CatalogCategory> get _filteredCategories {
-    final q = _query.trim().toLowerCase();
-    if (q.isEmpty) return _categories;
-    return [
-      for (final c in _categories)
-        if (c.name.toLowerCase().contains(q)) c,
-    ];
+  List<CatalogCategory> get _filteredCategories => _categories;
+
+  bool _keepSearchHit(MediaItem m) {
+    if (isProviderAdOrHeaderChannel(m.title)) return false;
+    final sports = RemoteCatalogRepository.isSportsHit(m, _sportsIds);
+    final cat = m.categoryId ?? '';
+    final kids = !sports &&
+        (cat.isNotEmpty
+            ? _kidsIds.contains(cat)
+            : KidsPanelCategories.looksKids(m.title));
+    if (widget.kidsOnly) return kids;
+    if (widget.sportsOnly) return sports;
+    return !sports && !kids;
+  }
+
+  Future<void> _runSearch(String q) async {
+    final trimmed = q.trim();
+    if (trimmed.isEmpty) {
+      setState(() {
+        _query = '';
+        _searchHits = null;
+        _searching = false;
+      });
+      return;
+    }
+    setState(() {
+      _query = trimmed;
+      _searching = true;
+    });
+    try {
+      if (!_catsReady) await _boot();
+      if (!mounted) return;
+      final found = <MediaItem>[];
+      String? cursor;
+      for (var pageNo = 0; pageNo < 8; pageNo++) {
+        final page = await _repo().searchPage(
+          trimmed,
+          kind: MediaKind.live,
+          cursor: cursor,
+          limit: 40,
+        );
+        final seen = {for (final m in found) m.id};
+        found.addAll(page.items.where((m) => seen.add(m.id) && _keepSearchHit(m)));
+        if (!page.hasMore) break;
+        cursor = page.nextCursor;
+      }
+      if (!mounted) return;
+      setState(() {
+        _searchHits = found;
+        _searching = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _searchHits = const [];
+        _searching = false;
+      });
+    }
   }
 
   /// Current UI page of packages (15 at a time).
@@ -465,7 +544,14 @@ class _CategoryChannelTrailsScreenState
           _totalByCat.clear();
           unawaited(_boot());
         }));
+    if (widget.adultSection) {
+      ref.listen(adultUnlockedProvider, (_, _) => later(() {
+            unawaited(_boot(resetForAdult: true));
+            if (_query.isNotEmpty) unawaited(_runSearch(_query));
+          }));
+    }
 
+    final searching = _query.trim().isNotEmpty;
     final filtered = _filteredCategories;
     final paged = _pagedCategories;
     final hasMore = _shownCatCount < filtered.length;
@@ -488,17 +574,7 @@ class _CategoryChannelTrailsScreenState
                 _searchDebounce?.cancel();
                 _searchDebounce = Timer(const Duration(milliseconds: 280), () {
                   if (!mounted) return;
-                  setState(() {
-                    _query = v.trim();
-                    _shownCatCount = CatalogPaging.categoriesPageSize;
-                  });
-                  // Only expand/load a few search hits — never the full catalog.
-                  if (_query.isEmpty) return;
-                  final hits = _pagedCategories.take(4);
-                  for (final c in hits) {
-                    _expanded.add(c.id);
-                    unawaited(_loadCategory(c.id));
-                  }
+                  unawaited(_runSearch(v));
                 });
               },
               decoration: InputDecoration(
@@ -582,7 +658,35 @@ class _CategoryChannelTrailsScreenState
             ),
           ),
           Expanded(
-            child: _loadingCats
+            child: searching
+                ? (_searching
+                    ? Center(child: AppLoader.inline(size: 28))
+                    : (_searchHits == null || _searchHits!.isEmpty)
+                        ? Center(
+                            child: Text(
+                              copy.noChannelsMatch(_query),
+                              style: TextStyle(color: AppColors.textSecondary),
+                            ),
+                          )
+                        : GridView.builder(
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 3,
+                              mainAxisSpacing: 14,
+                              crossAxisSpacing: 10,
+                              childAspectRatio: 0.72,
+                            ),
+                            itemCount: _searchHits!.length,
+                            itemBuilder: (_, i) {
+                              final item = _searchHits![i];
+                              return NeonTap(
+                                onTap: () => _open(item),
+                                child: _ChannelCard(item: item),
+                              );
+                            },
+                          ))
+                : _loadingCats
                 ? ListView(
                     padding: const EdgeInsets.all(16),
                     children: [

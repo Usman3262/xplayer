@@ -27,6 +27,10 @@ void main() {
       ProviderCategory(id: 's1', name: 'Drama'),
       ProviderCategory(id: 's2', name: 'XXX Night'),
     ], isAdult: (c) => AdultClassifier().isAdultName(c.name));
+    await store.saveCategories('p', CatalogKind.live, const [
+      ProviderCategory(id: 'l1', name: 'News'),
+      ProviderCategory(id: 'l2', name: 'XXX Live'),
+    ], isAdult: (c) => AdultClassifier().isAdultName(c.name));
   });
   tearDown(() => store.close());
 
@@ -50,6 +54,10 @@ void main() {
     await t.pumpWidget(app(const AdultButton(kind: MediaKind.movie))); // no adult movies
     await t.pumpAndSettle();
     expect(find.byKey(const Key('adult-button')), findsNothing);
+
+    await t.pumpWidget(app(const AdultButton(kind: MediaKind.live)));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('adult-button')), findsOneWidget);
 
     final off = RemoteConfig.tryParse({'version': 2, 'settings': {'content.adult_section': false}})!;
     await t.pumpWidget(app(const AdultButton(kind: MediaKind.series), config: off));
@@ -122,6 +130,8 @@ void main() {
     final repo = PanelCatalogRepository(store: store, panelId: 'p', adapter: () async => null);
     expect((await repo.adultView().getCategories(MediaKind.series)).map((c) => c.id), ['s2']);
     expect((await repo.getCategories(MediaKind.series)).map((c) => c.id), ['s1']);
+    expect((await repo.adultView().getCategories(MediaKind.live)).map((c) => c.id), ['l2']);
+    expect((await repo.getCategories(MediaKind.live)).map((c) => c.id), ['l1']);
   });
 
   testWidgets('unlocked → the button says "Hide 18+" and hides again', (t) async {

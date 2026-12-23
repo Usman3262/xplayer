@@ -510,6 +510,11 @@ class AppCopy {
     'ابحث عن قنوات مباشرة…',
     'لائیو چینلز تلاش کریں…',
   );
+  String noChannelsMatch(String q) => _t(
+    'No channels match "$q".',
+    'لا توجد قنوات تطابق "$q".',
+    '"$q" سے کوئی چینل نہیں ملا۔',
+  );
   String get searchSports => _t(
     'Search your sports channels…',
     'ابحث عن قنوات الرياضة…',
@@ -3063,7 +3068,7 @@ class AppCopy {
   String get adultHide => _t('Hide 18+', 'إخفاء +18', 'Hide 18+');
   String get adultPinTitle => _t('Enter adult PIN', 'أدخل رمز المحتوى للكبار', 'Enter adult PIN');
   String get adultPinPanelHint => _t('Use the parental PIN of your panel account.', 'استخدم رمز الرقابة الأبوية لحساب لوحتك.', 'Use the parental PIN of your panel account.');
-  String get adultPinAppHint => _t('Enter your XPlayer adult PIN.', 'أدخل رمز XPlayer للمحتوى للكبار.', 'Enter your XPlayer adult PIN.');
+  String get adultPinAppHint => _t('Enter your ${AppBrand.name} adult PIN.', 'أدخل رمز ${AppBrand.name} للمحتوى للكبار.', 'Enter your ${AppBrand.name} adult PIN.');
   String get adultPinCreateTitle => _t('Create adult PIN', 'أنشئ رمز المحتوى للكبار', 'Create adult PIN');
   String get adultPinCreateHint => _t("Your panel doesn't share its PIN with apps, so choose a 4-digit PIN for 18+ content on this device.", 'لوحتك لا تشارك رمزها مع التطبيقات، لذا اختر رمزًا من 4 أرقام للمحتوى +18 على هذا الجهاز.', "Your panel doesn't share its PIN with apps, so choose a 4-digit PIN for 18+ content on this device.");
   String get adultPinRepeat => _t('Enter the same PIN again', 'أدخل الرمز نفسه مرة أخرى', 'Enter the same PIN again');

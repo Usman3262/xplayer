@@ -1,11 +1,12 @@
 import 'dart:async';
 
-import 'package:data/data.dart' show isProviderAdOrHeaderChannel;
+import 'package:data/data.dart' show PanelCatalogRepository;
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/adult.dart';
 import '../../core/library_controller.dart';
 import '../../core/media_nav.dart';
 import '../../core/providers.dart';
@@ -67,7 +68,10 @@ class _LiveCategoryScreenState extends ConsumerState<LiveCategoryScreen> {
       return;
     }
     try {
-      final repo = ref.read(catalogRepositoryProvider);
+      final base = ref.read(catalogRepositoryProvider);
+      final repo = ref.read(adultUnlockedProvider) && base is PanelCatalogRepository
+          ? base.adultView()
+          : base;
       String? cursor;
       final seen = <String>{};
       for (var guard = 0; guard < 10; guard++) {

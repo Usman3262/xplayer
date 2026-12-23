@@ -31,7 +31,7 @@ const SOURCE: Record<Top10ListInput["source"], string> = {
   provider_rating: "Best-rated in the user's panel",
   provider_added: "Newest in the user's panel",
   manual: "Your ranking",
-  watch_stats: "Most watched on XPlayer",
+  watch_stats: "Most watched on Onn Player",
 };
 const KIND = { mixed: "Movies + series", movie: "Movies", series: "Series" } as const;
 const selectCls = "field w-full";

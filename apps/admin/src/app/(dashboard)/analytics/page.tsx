@@ -39,7 +39,7 @@ export default function AnalyticsPage({ searchParams }: { searchParams: Promise<
     <>
       <PageHeader
         title="Analytics"
-        description="Batched app opens, plays and errors. No panel logins or stream links. Top titles can fill a Top 10 list set to most watched on XPlayer."
+        description="Batched app opens, plays and errors. No panel logins or stream links. Top titles can fill a Top 10 list set to most watched on Onn Player."
       />
       <Suspense fallback={<CardsSkeleton count={4} />}>
         <AnalyticsContent searchParams={searchParams} />

@@ -1,6 +1,6 @@
 {
-    "name": "XPlayer",
-    "short_name": "XPlayer",
+    "name": "Onn Player",
+    "short_name": "Onn Player",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

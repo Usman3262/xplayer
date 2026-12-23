@@ -1,4 +1,4 @@
-# XPlayer
+# Onn Player
 
 Personal Flutter test app: media player for phone and Android TV.
 

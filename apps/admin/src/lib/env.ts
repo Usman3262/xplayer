@@ -7,7 +7,7 @@ import { z } from "zod";
 const publicSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.url(),
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(10),
-  NEXT_PUBLIC_APP_NAME: z.string().min(1).default("Admin"),
+  NEXT_PUBLIC_APP_NAME: z.string().min(1).default("Onn Player"),
 });
 
 export const publicEnv = publicSchema.parse({

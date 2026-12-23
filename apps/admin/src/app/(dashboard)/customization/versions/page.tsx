@@ -113,7 +113,7 @@ async function VersionsContent() {
         <SettingsCard title="Player" description="Defaults for every user; users can change some in their settings." rows={pick(PLAYER_KEYS)} labels={LABELS} units={UNITS} canWrite={canWrite} />
         <SettingsCard title="Cache & refresh" description="How long the apps keep data before refreshing." rows={pick(CACHE_KEYS)} labels={LABELS} units={UNITS} canWrite={canWrite} />
         <SettingsCard title="Panel connections" description="How the apps talk to users' panels (login timeout and panel limit are under Access)." rows={pick(PANEL_KEYS)} labels={LABELS} units={UNITS} canWrite={canWrite} />
-        <SettingsCard title="Adult content" description="18+ categories are hidden everywhere in the apps. With the section on, an Adult 18+ button opens them after a PIN (the panel PIN on MAG/Stalker, an XPlayer PIN on Xtream/M3U)." rows={pick(CONTENT_KEYS)} labels={LABELS} units={UNITS} canWrite={canWrite} />
+        <SettingsCard title="Adult content" description="18+ categories are hidden everywhere in the apps. With the section on, an Adult 18+ button opens them after a PIN (the panel PIN on MAG/Stalker, an Onn Player PIN on Xtream/M3U)." rows={pick(CONTENT_KEYS)} labels={LABELS} units={UNITS} canWrite={canWrite} />
         <SettingsCard title="Diagnostics" description="Important app log lines (panel requests, sync, sign-in, crashes) are uploaded for support. Scrubbed on the device: no passwords, MACs or stream links." rows={pick(DIAG_KEYS)} labels={LABELS} units={UNITS} canWrite={canWrite} />
       </div>
     </div>

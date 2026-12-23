@@ -10,7 +10,8 @@ Spec: `new-platform.md` · Rules: `CLAUDE.md` · App "where to change": `XPLAYER
 ---
 
 ## ▶ NEXT
-**Status 2026-12-23.** 9.1–9.5 and 10.1–10.6 implemented. **9.2 = manual grants only**. Next unchecked: **11.1 website** (needs your domain). Open Phase 3 leftovers: 3.2b, 3.11, 3.12, 3.13.
+**Status 2026-12-24.** 9.1–9.5 and 10.1–10.6 implemented. **9.2 = manual grants only**. Next unchecked: **11.1 website**. Domain `onnplayer.com` is on Cloudflare; admin is live at https://admin.onnplayer.com. Open Phase 3 leftovers: 3.2b, 3.11, 3.12, 3.13.
+Phone Live TV 18+ + channel search and the **Onn Player** display name are implemented in code. Phone version **6.0.37+146**. Admin redeploy still needed after this push. Logo unchanged.
 10.6 texts and version-bump flow are in the repo. Release signing still waits on your keystore. Store screenshots wait on a real phone/TV build. Low-end TV performance waits until TV work resumes.
 Production admin Support, Providers, Health and Settings were checked. Phone Help & Support needs a new phone build.
 Production admin: https://xplayer-sigma.vercel.app (Vercel auto-deploys `main`). Phone plan / promo /
@@ -66,14 +67,15 @@ Supabase: cloud sync of favorites/history, devices/sessions — replaces the old
 - [x] Super admin created by you (2026-11-15). Secret key added to `.env.local`. Root `supabase/` folder deleted.
 - [ ] **Release keystore (10.6):** put `apps/mobile/android/key.properties` and `apps/tv/android/key.properties` (and the `.jks` files). Until then release APKs use the debug key. Do not paste passwords into chat or git. See `docs/RELEASE.md`.
 - [ ] **Store screenshots (10.6):** capture the six screens listed in `docs/STORE_LISTING.md` from a real phone (and TV later). Hide panel hostnames, usernames and stream URLs.
-- [ ] **Public website domain (Phase 11):** needed before 11.4 deploy.
+- [x] **Domain `onnplayer.com`:** Hostinger registrar, Cloudflare DNS (`brit` / `jason.ns.cloudflare.com`). Admin: https://admin.onnplayer.com → Vercel project `xplayer`. Apex/`www` stay free for the Phase 11 website.
 
 ## Answers received (2026-11-14)
 - Q1 Supabase: hosted project `phkqmojtdyaohiixakvv` (free tier). CLI linked from `apps/admin`.
 - Q2 Admin in this repo at `apps/admin`, self-contained like its own repo; **all Supabase
   files (migrations, functions, seed, tests) live in `apps/admin/supabase/`**.
 - Q3 TMDB key → you add it as a Supabase secret.
-- Q4 Name stays **XPlayer**.
+- Q4 Name stays **XPlayer**. (Superseded 2026-12-24.)
+- Q4b (2026-12-24) Display name is **Onn Player**. App ID stays `com.xplayer.app`. Logo later.
 - Q5 Build FCM push but **disabled by a feature flag** in admin; in-app inbox for now.
 - Q6 Sports (matches & lineups) from an **external API** (provider to choose).
 
@@ -924,6 +926,22 @@ own data (library, devices, settings). Every module has its admin page in the sa
   *Not tested:* signed Play/App Store build; store screenshots; low-end TV box; phone rebuild
   showing the new privacy screen.
   Next step: 11.1 website when you want it (domain pending). Phase 3 leftovers still open.
+- 2026-12-23 — **Domain connected (admin subdomain live).** `onnplayer.com` added to Cloudflare.
+  Hostinger nameservers set to `brit.ns.cloudflare.com` and `jason.ns.cloudflare.com`.
+  `admin.onnplayer.com` CNAME → Vercel project `xplayer` (DNS only, not proxied).
+  *Tested:* public DNS `1.1.1.1` / `8.8.8.8` show Cloudflare NS; Vercel reports configured + cert issued;
+  browser opened https://admin.onnplayer.com/login (Admin sign in). Cloudflare zone still showed
+  `pending` on the last activation check even though public NS already point at Cloudflare.
+  Apex and `www` are unused, reserved for the public website.
+- 2026-12-24 — **Live TV 18+ + channel search; name Onn Player (implemented; phone not rebuilt).**
+  Live TV now has the same Adult 18+ button as Movies/Series. After the PIN it lists only 18+ live
+  packages. Live TV search finds channel names (Sports/Kids on the same screen too). Display name
+  is Onn Player in `app.config`, admin env default, and store/privacy texts. App ID and logo unchanged.
+  Vercel `NEXT_PUBLIC_APP_NAME=Onn Player` is set (Production / Preview / Development). Live admin
+  still shows the old name until the next deploy of this code.
+  *Tested:* `flutter analyze` on touched phone files (infos only); `flutter test` adult (6 pass,
+  includes live 18+); admin `tsc`. *Not tested:* phone rebuild / device Live TV with a real panel;
+  live admin after redeploy.
 - 2026-12-23 — **9.5 Notification center (implemented; DB live on xplayer; phone not rebuilt).**
   Migration `20261223000006_inbox` pushed. Table `notification_reads` (RLS own rows). RPCs
   `get_my_notifications`, `mark_notification_read`, `mark_all_notifications_read`. Inbox uses due
