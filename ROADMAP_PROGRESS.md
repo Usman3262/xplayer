@@ -11,7 +11,7 @@ Spec: `new-platform.md` · Rules: `CLAUDE.md` · App "where to change": `XPLAYER
 
 ## ▶ NEXT
 **Status 2026-12-24.** 9.1–9.5 and 10.1–10.6 implemented. **9.2 = manual grants only**. Next unchecked: **11.1 website**. Domain `onnplayer.com` is on Cloudflare; admin is live at https://admin.onnplayer.com. Open Phase 3 leftovers: 3.2b, 3.11, 3.12, 3.13.
-Phone Live TV 18+ + channel search and the **Onn Player** display name are implemented in code. Phone version **6.0.37+146**. Admin redeploy still needed after this push. Logo unchanged.
+Phone Live TV 18+ + channel search and the **Onn Player** display name are implemented. Phone APK **6.0.37+146** built and signed with the local debug certificate; not installed on a device yet. Logo unchanged.
 10.6 texts and version-bump flow are in the repo. Release signing still waits on your keystore. Store screenshots wait on a real phone/TV build. Low-end TV performance waits until TV work resumes.
 Production admin Support, Providers, Health and Settings were checked. Phone Help & Support needs a new phone build.
 Production admin: https://xplayer-sigma.vercel.app (Vercel auto-deploys `main`). Phone plan / promo /
@@ -942,6 +942,12 @@ own data (library, devices, settings). Every module has its admin page in the sa
   *Tested:* `flutter analyze` on touched phone files (infos only); `flutter test` adult (6 pass,
   includes live 18+); admin `tsc`. *Not tested:* phone rebuild / device Live TV with a real panel;
   live admin after redeploy.
+- 2026-12-24 — **Pushed Live TV / Onn Player; phone APK 6.0.37+146 built (not installed).**
+  Commit `c1bf669` on `main`. `flutter build apk --release` in `apps/mobile`.
+  APK: `apps/mobile/build/app/outputs/flutter-apk/app-release.apk` (120 MB).
+  Label **Onn Player**, package `com.xplayer.app`, versionCode 146.
+  No `key.properties` → signed with the local Android debug certificate (same as the 23 Dec APK).
+  *Tested:* `aapt` label/version; `apksigner` debug cert. *Not tested:* install / Live TV on a phone.
 - 2026-12-23 — **9.5 Notification center (implemented; DB live on xplayer; phone not rebuilt).**
   Migration `20261223000006_inbox` pushed. Table `notification_reads` (RLS own rows). RPCs
   `get_my_notifications`, `mark_notification_read`, `mark_all_notifications_read`. Inbox uses due
