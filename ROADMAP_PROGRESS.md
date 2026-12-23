@@ -741,7 +741,7 @@ own data (library, devices, settings). Every module has its admin page in the sa
   *(implemented 2026-12-23; DB pushed; production admin `/ads` opened; image save and phone home
   untested — see Log)*
 - [x] 9.4 Coupons / referral codes (grant a plan for N days, usage limits). Admin: inside Subscriptions.
-  *(implemented 2026-12-23; DB pushed; live redeem REST; admin UI after Vercel deploy — see Log)*
+  *(implemented 2026-12-23; DB pushed; live redeem; production admin Subscriptions click-through — see Log)*
 - [ ] 9.5 Notification center: `notifications` (title, body, image, deep link, targeting, schedule) +
   per-user read state; in-app inbox (existing screen) reads it; push (FCM) built but behind the admin
   flag `push_notifications` (off, Q5). Admin: **Notifications** module (compose, preview, send).
@@ -843,8 +843,12 @@ own data (library, devices, settings). Every module has its admin page in the sa
   infos only; admin `tsc` + eslint on subscriptions files. Live SQL: 3 tables RLS on, RPCs present,
   flag on. Live REST: anon table/RPC → 401. Live redeem as a new user → Basic active; second redeem
   refused; bad code refused. Test user deleted; test codes turned off.
-  *Not tested:* admin Subscriptions coupon form in the browser (after this merge / Vercel); phone
-  rebuild / device; TV. Next step: 9.5 Notifications.
+  *Not tested:* phone rebuild / device; TV; referral settings save in the browser.
+- 2026-12-23 — **9.4 production admin.** PR #2 merged. Vercel production Ready
+  (`xplayer-podtiff11` → https://xplayer-sigma.vercel.app). Subscriptions showed referral settings
+  (off) and Create a code. Created `AGENT94TEST` (Basic, 7 days, 5 uses). A new signed-in user
+  redeemed it → Basic active; admin list showed Uses 1 / 5. Code then turned off.
+  Next step: 9.5 Notifications.
 - 2026-12-23 — **9.1–9.3 shipped to production admin.** Branch `phase-9-plans-ads` → PR #1 → `main`.
   Vercel production aliased at https://xplayer-sigma.vercel.app. Signed in as a test admin (2FA on).
   Subscriptions showed 4 plans; granted Basic for 7 days. Ads page: Home banner / Home rail on, empty;
