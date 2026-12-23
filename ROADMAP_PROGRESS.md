@@ -13,7 +13,8 @@ Spec: `new-platform.md` · Rules: `CLAUDE.md` · App "where to change": `XPLAYER
 **Status 2026-12-23.** 9.1–9.5 and 10.1 implemented. **9.2 = manual grants only**. Next: **10.2 Support**.
 Production admin: https://xplayer-sigma.vercel.app (Vercel auto-deploys `main`). Phone plan / promo /
 coupon / analytics UI needs a new phone build. TV wiring waits (TV still paused).
-Turning the `ads` or `coupons` flag off needs a config publish (the flag rows are in the table now).
+Turning the `ads`, `coupons` or `analytics` flag off needs a config publish for the apps (the server
+stops analytics ingest as soon as the flag is off).
 Open in Phase 3: 3.2b overrides UI, 3.11 draft→preview, 3.12 reference-panel picker, 3.13 sports API.
 **Phases 8–12 planned 2026-11-19 (user: "work on all other phases").** Done: 8.1, 8.2, 8.3. Next: 8.4
 profiles → 8.5 account deletion/export → 8.6 Settings rows → Phase 9 (payments decision pending) →
@@ -846,6 +847,11 @@ own data (library, devices, settings). Every module has its admin page in the sa
   Live REST: junk skipped, anon cannot read raw events or overview, watch stats returned the test
   title, analyst overview showed the plays, flag off stored nothing. Test rows and users deleted.
   *Not tested:* phone / TV rebuild and on-device event upload.
+- 2026-12-23 — **10.1 production admin.** PR #6 merged. Vercel Ready
+  (`xplayer-jz8b249gw` → https://xplayer-sigma.vercel.app). Analytics page opened (zeros). One test
+  batch then showed 1 device, 1 open, 1 play, M3U, Android, and title “Production Analytics Title”.
+  Feature flags listed Usage analytics. Top 10 edit listed “Most watched on XPlayer”. Test rows deleted.
+  Next step: 10.2 Support.
 - 2026-12-23 — **9.5 Notification center (implemented; DB live on xplayer; phone not rebuilt).**
   Migration `20261223000006_inbox` pushed. Table `notification_reads` (RLS own rows). RPCs
   `get_my_notifications`, `mark_notification_read`, `mark_all_notifications_read`. Inbox uses due
