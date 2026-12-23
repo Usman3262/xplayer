@@ -10,7 +10,7 @@ Spec: `new-platform.md` · Rules: `CLAUDE.md` · App "where to change": `XPLAYER
 ---
 
 ## ▶ NEXT
-**Status 2026-12-23.** 9.1–9.5 and 10.1–10.3 implemented. **9.2 = manual grants only**. Next: **10.4 Admin Settings**.
+**Status 2026-12-23.** 9.1–9.5 and 10.1–10.4 implemented. **9.2 = manual grants only**. Next: **10.5 Security audit**.
 Production admin Support, Providers and Health were checked. Phone Help & Support needs a new phone build.
 Production admin: https://xplayer-sigma.vercel.app (Vercel auto-deploys `main`). Phone plan / promo /
 coupon / analytics UI needs a new phone build. TV wiring waits (TV still paused).
@@ -762,8 +762,9 @@ own data (library, devices, settings). Every module has its admin page in the sa
   logs, rolled up daily. Admin: **Providers** + **Health** modules (Supabase status, edge function
   errors, log volume).
   *(implemented 2026-12-23; DB pushed; live rollup + admin RPCs; production admin checked; phone rebuild untested — see Log)*
-- [ ] 10.4 Admin **Settings** module: every `app_settings` key in one searchable page (the cards on
+- [x] 10.4 Admin **Settings** module: every `app_settings` key in one searchable page (the cards on
   Versions stay as shortcuts).
+  *(implemented 2026-12-23; settings.read can list keys; production check pending — see Log)*
 - [ ] 10.5 Security audit: RLS tests for every table (`supabase/tests`), secret scan of the repo,
   storage bucket policies, rate limits on public RPCs.
 - [ ] 10.6 Release prep: release signing (user's keystore), privacy policy + data-safety form text,
@@ -884,8 +885,14 @@ own data (library, devices, settings). Every module has its admin page in the sa
 - 2026-12-23 — **10.3 production admin.** PR #10 merged. Vercel Ready
   (`xplayer-bkjx37k19` → https://xplayer-sigma.vercel.app). Providers listed test host
   `prod-health.example` with 3 requests, 1 OK, 1 timeout, 1× 429. Health showed log volume,
-  Auth 200, REST 401 as Up, and the three edge functions answering 405. Test rows deleted.
+  Auth 200, REST 401 as Up, and the three edge functions answering 405.   Test rows deleted.
   Next step: 10.4 Settings.
+- 2026-12-23 — **10.4 Settings (implemented; DB live on xplayer).**
+  Migration `20261223000012_settings_read` lets `settings.read` list `app_settings`. Admin Settings
+  page lists every key, searchable, grouped by category. Versions / Login / Theme stay as shortcuts.
+  *Tested:* admin `tsc` + eslint. Live REST: anon and plain user cannot list settings; admin lists
+  player and diagnostics keys. Test users deleted.
+  Next step: production admin check, then 10.5 Security audit.
 - 2026-12-23 — **9.5 Notification center (implemented; DB live on xplayer; phone not rebuilt).**
   Migration `20261223000006_inbox` pushed. Table `notification_reads` (RLS own rows). RPCs
   `get_my_notifications`, `mark_notification_read`, `mark_all_notifications_read`. Inbox uses due

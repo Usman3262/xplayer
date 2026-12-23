@@ -34,6 +34,7 @@ errors; **untested** = not run on a phone/TV yet.
 | Usage analytics (opens, plays, errors, Top 10 watch stats) | Admin → Analytics. Flag `analytics`. Top 10 source “Most watched on XPlayer” | phone rebuild to send events; empty stats fall back to newest |
 | Help & Support, title reports | Admin → Support. App Help sheet and movie/series “Report a problem” call `submit_support_ticket` | phone rebuild to send tickets |
 | Provider host health and platform health | Admin → Providers (host errors / timeouts / 429). Admin → Health (Supabase, functions, log volume) | needs uploaded panel logs from a rebuilt phone |
+| Every app setting | Admin → Settings (search by key). Versions / Login / Theme stay as shortcuts | save, then publish for the apps |
 | Notifications from a new source | build a `PushMessage` and call `PushNotifications.show(msg)` (`apps/*/lib/core/push_notifications.dart`) | — |
 
 ---
