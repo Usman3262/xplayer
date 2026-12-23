@@ -35,6 +35,7 @@ errors; **untested** = not run on a phone/TV yet.
 | Help & Support, title reports | Admin → Support. App Help sheet and movie/series “Report a problem” call `submit_support_ticket` | phone rebuild to send tickets |
 | Provider host health and platform health | Admin → Providers (host errors / timeouts / 429). Admin → Health (Supabase, functions, log volume) | needs uploaded panel logs from a rebuilt phone |
 | Every app setting | Admin → Settings (search by key). Versions / Login / Theme stay as shortcuts | save, then publish for the apps |
+| Security audit checks | `apps/admin/supabase/tests/live_security_audit.py` and `secret_scan.py` | run from `apps/admin` / repo root |
 | Notifications from a new source | build a `PushMessage` and call `PushNotifications.show(msg)` (`apps/*/lib/core/push_notifications.dart`) | — |
 
 ---
