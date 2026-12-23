@@ -10,10 +10,10 @@ Spec: `new-platform.md` · Rules: `CLAUDE.md` · App "where to change": `XPLAYER
 ---
 
 ## ▶ NEXT
-**Status 2026-12-23.** 9.1–9.3 implemented. **9.2 = manual grants only**. Next: **9.4 Coupons**.
-Admin Subscriptions + Ads UI is in the repo; production admin on Vercel is still the 4 Dec build until you
-ask to deploy. Phone plan / promo UI needs a new phone build. TV wiring waits (TV still paused).
-Turning the `ads` flag off needs a config publish (the flag row is in the table now).
+**Status 2026-12-23.** 9.1–9.4 implemented. **9.2 = manual grants only**. Next: **9.5 Notifications**.
+Production admin: https://xplayer-sigma.vercel.app (Vercel auto-deploys `main`). Phone plan / promo /
+coupon UI needs a new phone build. TV wiring waits (TV still paused).
+Turning the `ads` or `coupons` flag off needs a config publish (the flag rows are in the table now).
 Open in Phase 3: 3.2b overrides UI, 3.11 draft→preview, 3.12 reference-panel picker, 3.13 sports API.
 **Phases 8–12 planned 2026-11-19 (user: "work on all other phases").** Done: 8.1, 8.2, 8.3. Next: 8.4
 profiles → 8.5 account deletion/export → 8.6 Settings rows → Phase 9 (payments decision pending) →
@@ -120,6 +120,7 @@ Supabase: cloud sync of favorites/history, devices/sessions — replaces the old
 | D26 | Default **Free** plan keeps today's limits (5 devices / 5 profiles / 5 panels) and does not turn features off. Example Basic / Premium / VIP plans are seeded with the spec limits; admin can edit. Only a manual admin grant changes someone's plan | Avoid locking existing accounts when 9.1 landed |
 | D27 | **Payments = manual only for now** (user, 2026-12-23). No Google Play Billing, Stripe, or in-app checkout. Plans change only when an admin grants / extends / revokes them in Subscriptions | User does not want in-app payment yet |
 | D28 | **9.3 = own promo images only** (no ad SDK, no splash / interstitial). Slots: existing home hero carousel (`home_banner`) and a poster rail under it (`home_rail`). Ads go live via `get_ads` with no publish. Frequency cap is counted on the device (max shows per day). Impression analytics stay in Phase 10 | Roadmap + D17: keep the current home layout |
+| D29 | **9.4 coupons grant a plan; they are not checkout.** A signed-in account redeems a code for N days. Same active plan extends; a different active plan is refused (admin grant still switches plans). Referral codes are optional and off until admin turns them on. One personal referral code per account | Payments stay manual (D27) |
 
 ---
 
@@ -730,17 +731,17 @@ own data (library, devices, settings). Every module has its admin page in the sa
   `user_entitlements` (written only by admin / server, never by clients); RPC `get_my_entitlements`;
   app gates features by entitlement (config + plan). Admin: **Subscriptions** module (plans, grant /
   revoke / extend per user, audit).
-  *(implemented 2026-12-23; DB pushed; unit + SQL live checks; REST grant/RLS suite and admin UI
-  click-through untested — see Log)*
+  *(implemented 2026-12-23; DB pushed; production admin click-through on Vercel; phone device untested — see Log)*
 - [x] 9.2 Payments — **manual only** (user, 2026-12-23). No Play Billing, Stripe, or in-app checkout.
   Plans change only by admin grant / extend / revoke in Subscriptions (9.1). Revisit if you later
   want users to buy a plan themselves.
 - [x] 9.3 Ads & promotions: `ad_placements` + `ads` (own promos: image, link, schedule, targeting,
   frequency cap); app shows them in the existing banner / rail slots only; no ad SDK until decided.
   Admin: **Ads & promotions** module.
-  *(implemented 2026-12-23; DB pushed; unit + SQL/REST live checks; admin UI click-through and
-  device home untested — see Log)*
-- [ ] 9.4 Coupons / referral codes (grant a plan for N days, usage limits). Admin: inside Subscriptions.
+  *(implemented 2026-12-23; DB pushed; production admin `/ads` opened; image save and phone home
+  untested — see Log)*
+- [x] 9.4 Coupons / referral codes (grant a plan for N days, usage limits). Admin: inside Subscriptions.
+  *(implemented 2026-12-23; DB pushed; live redeem REST; admin UI after Vercel deploy — see Log)*
 - [ ] 9.5 Notification center: `notifications` (title, body, image, deep link, targeting, schedule) +
   per-user read state; in-app inbox (existing screen) reads it; push (FCM) built but behind the admin
   flag `push_notifications` (off, Q5). Admin: **Notifications** module (compose, preview, send).
@@ -832,6 +833,23 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-23 — **9.4 Coupons / referral codes (implemented; DB live on xplayer; phone not rebuilt).**
+  Migrations `20261223000004_coupons` + `20261223000005_redeem_coupon_code` pushed. Tables `coupons`,
+  `coupon_redemptions`, `coupon_settings` (RLS on). RPCs: `redeem_coupon`, `get_my_referral_code`,
+  admin list/save/settings. Flag `coupons` inserted. Admin Subscriptions: create codes, usage limits,
+  turn off, referral settings (off by default). Phone: redeem field + personal code on the existing
+  Subscription screen. Same active plan extends; a different active plan is refused.
+  *Tested:* `flutter test` coupons (2 pass); `flutter analyze` coupons.dart clean, subscription screen
+  infos only; admin `tsc` + eslint on subscriptions files. Live SQL: 3 tables RLS on, RPCs present,
+  flag on. Live REST: anon table/RPC → 401. Live redeem as a new user → Basic active; second redeem
+  refused; bad code refused. Test user deleted; test codes turned off.
+  *Not tested:* admin Subscriptions coupon form in the browser (after this merge / Vercel); phone
+  rebuild / device; TV. Next step: 9.5 Notifications.
+- 2026-12-23 — **9.1–9.3 shipped to production admin.** Branch `phase-9-plans-ads` → PR #1 → `main`.
+  Vercel production aliased at https://xplayer-sigma.vercel.app. Signed in as a test admin (2FA on).
+  Subscriptions showed 4 plans; granted Basic for 7 days. Ads page: Home banner / Home rail on, empty;
+  Add promo dialog opened; save without an image → “Upload a phone image”.
+  *Not tested:* promo image upload / save; phone rebuild / device.
 - 2026-12-23 — **9.3 Ads & promotions (implemented; DB live on xplayer; not verified on a device;
   admin UI not opened in a browser).** Migration `20261223000003_ads_promotions` pushed. Tables
   `ad_placements` (`home_banner`, `home_rail`) and `ads` (RLS on). RPC `get_ads` (anon + signed-in;

@@ -28,6 +28,7 @@ errors; **untested** = not run on a phone/TV yet.
 | Signed remote-config keys / mirrors | `packages/data/lib/src/security/config_keys.dart` | rebuild |
 | Android release signing | add `apps/<app>/android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) | otherwise release = debug key |
 | Plans, device/profile/panel limits, manual grants | Admin → Subscriptions | grant by email; payments stay manual (no Play / Stripe) |
+| Coupons and referral codes | Admin → Subscriptions | create a code; signed-in app user redeems it on Subscription. Flag `coupons` needs a publish to turn off |
 | Own promo images (home banner + rail) | Admin → Ads & promotions | save goes live; no publish. Flag `ads` needs a publish to turn off |
 | Notifications from a new source | build a `PushMessage` and call `PushNotifications.show(msg)` (`apps/*/lib/core/push_notifications.dart`) | — |
 

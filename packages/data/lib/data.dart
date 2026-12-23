@@ -4,6 +4,7 @@ export 'src/backend/home_layout.dart';
 export 'src/backend/json_util.dart';
 export 'src/backend/entitlements.dart';
 export 'src/backend/ads.dart';
+export 'src/backend/coupons.dart';
 export 'src/backend/remote_config.dart';
 export 'src/backend/remote_config_repository.dart';
 export 'src/backend/sports_models.dart';

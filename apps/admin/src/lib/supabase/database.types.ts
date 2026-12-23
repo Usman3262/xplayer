@@ -12,31 +12,6 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.18"
   }
-  graphql_public: {
-    Tables: {
-      [_ in never]: never
-    }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json
-          operationName?: string
-          query?: string
-          variables?: Json
-        }
-        Returns: Json
-      }
-    }
-    Enums: {
-      [_ in never]: never
-    }
-    CompositeTypes: {
-      [_ in never]: never
-    }
-  }
   public: {
     Tables: {
       account_parental_pins: {
@@ -647,6 +622,157 @@ export type Database = {
           name?: string
         }
         Relationships: []
+      }
+      coupon_redemptions: {
+        Row: {
+          coupon_id: string
+          created_at: string
+          days: number
+          id: string
+          plan_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          coupon_id: string
+          created_at?: string
+          days: number
+          id?: string
+          plan_id: string
+          user_id: string
+        }
+        Update: {
+          coupon_id?: string
+          created_at?: string
+          days?: number
+          id?: string
+          plan_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coupon_redemptions_coupon_id_fkey"
+            columns: ["coupon_id"]
+            isOneToOne: false
+            referencedRelation: "coupons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coupon_redemptions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coupon_settings: {
+        Row: {
+          id: number
+          referral_days: number
+          referral_max_redemptions: number | null
+          referral_plan_id: string | null
+          referral_reward_days: number
+          referrals_enabled: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          referral_days?: number
+          referral_max_redemptions?: number | null
+          referral_plan_id?: string | null
+          referral_reward_days?: number
+          referrals_enabled?: boolean
+          updated_at?: string
+        }
+        Update: {
+          id?: number
+          referral_days?: number
+          referral_max_redemptions?: number | null
+          referral_plan_id?: string | null
+          referral_reward_days?: number
+          referrals_enabled?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coupon_settings_referral_plan_id_fkey"
+            columns: ["referral_plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coupons: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string | null
+          duration_days: number
+          ends_at: string | null
+          id: string
+          is_active: boolean
+          kind: string
+          max_per_user: number
+          max_redemptions: number | null
+          note: string | null
+          owner_user_id: string | null
+          plan_id: string
+          redeemed_count: number
+          reward_days: number
+          starts_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          created_by?: string | null
+          duration_days: number
+          ends_at?: string | null
+          id?: string
+          is_active?: boolean
+          kind: string
+          max_per_user?: number
+          max_redemptions?: number | null
+          note?: string | null
+          owner_user_id?: string | null
+          plan_id: string
+          redeemed_count?: number
+          reward_days?: number
+          starts_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          duration_days?: number
+          ends_at?: string | null
+          id?: string
+          is_active?: boolean
+          kind?: string
+          max_per_user?: number
+          max_redemptions?: number | null
+          note?: string | null
+          owner_user_id?: string | null
+          plan_id?: string
+          redeemed_count?: number
+          reward_days?: number
+          starts_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coupons_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       entitlement_events: {
         Row: {
@@ -2368,7 +2494,12 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _apply_coupon_grant: {
+        Args: { p_days: number; p_note: string; p_plan: string; p_user: string }
+        Returns: undefined
+      }
       _clean_plan_features: { Args: { p: Json }; Returns: Json }
+      _coupons_flag_on: { Args: Record<PropertyKey, never>; Returns: boolean }
       _entitlement_json: { Args: { p_user: string }; Returns: Json }
       _library_profile_ok: { Args: { p_profile: string }; Returns: boolean }
       _live_send: {
@@ -2381,6 +2512,8 @@ export type Database = {
         Returns: undefined
       }
       _max_profiles: { Args: Record<PropertyKey, never>; Returns: number }
+      _new_coupon_code: { Args: Record<PropertyKey, never>; Returns: string }
+      _normalize_coupon_code: { Args: { p: string }; Returns: string }
       _other_active_super_admins: { Args: { p_user: string }; Returns: number }
       _pin_failed: { Args: { uid: string }; Returns: undefined }
       _plan_for: {
@@ -2510,6 +2643,24 @@ export type Database = {
           target_value: string
         }[]
       }
+      admin_get_coupon_settings: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: number
+          referral_days: number
+          referral_max_redemptions: number | null
+          referral_plan_id: string | null
+          referral_reward_days: number
+          referrals_enabled: boolean
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "coupon_settings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       admin_grant_entitlement: {
         Args: {
           p_days?: number
@@ -2529,6 +2680,40 @@ export type Database = {
           role_key: string
           role_name: string
           user_id: string
+        }[]
+      }
+      admin_list_coupon_redemptions: {
+        Args: { p_coupon?: string; p_limit?: number }
+        Returns: {
+          code: string
+          coupon_id: string
+          created_at: string
+          days: number
+          email: string
+          id: string
+          plan_name: string
+        }[]
+      }
+      admin_list_coupons: {
+        Args: { p_before?: string; p_limit?: number; p_search?: string }
+        Returns: {
+          code: string
+          created_at: string
+          duration_days: number
+          ends_at: string
+          id: string
+          is_active: boolean
+          kind: string
+          max_per_user: number
+          max_redemptions: number
+          note: string
+          owner_email: string
+          plan_id: string
+          plan_key: string
+          plan_name: string
+          redeemed_count: number
+          reward_days: number
+          starts_at: string
         }[]
       }
       admin_list_devices: {
@@ -2656,6 +2841,34 @@ export type Database = {
         Args: { p_note?: string; p_user: string }
         Returns: undefined
       }
+      admin_save_coupon: {
+        Args: {
+          p_code: string
+          p_duration_days: number
+          p_ends_at: string
+          p_id: string
+          p_is_active: boolean
+          p_kind: string
+          p_max_per_user: number
+          p_max_redemptions: number
+          p_note: string
+          p_owner_email: string
+          p_plan: string
+          p_reward_days: number
+          p_starts_at: string
+        }
+        Returns: string
+      }
+      admin_save_coupon_settings: {
+        Args: {
+          p_referral_days: number
+          p_referral_max_redemptions: number
+          p_referral_plan: string
+          p_referral_reward_days: number
+          p_referrals_enabled: boolean
+        }
+        Returns: undefined
+      }
       admin_save_plan: {
         Args: {
           p_description: string
@@ -2679,6 +2892,10 @@ export type Database = {
       admin_session: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_set_active: {
         Args: { p_active: boolean; p_user: string }
+        Returns: undefined
+      }
+      admin_set_coupon_active: {
+        Args: { p_active: boolean; p_id: string }
         Returns: undefined
       }
       admin_set_role: {
@@ -2754,6 +2971,7 @@ export type Database = {
         Returns: Json
       }
       get_my_entitlements: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_my_referral_code: { Args: Record<PropertyKey, never>; Returns: Json }
       get_standings: { Args: { p_competition: string }; Returns: Json }
       has_permission: { Args: { perm: string }; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -2878,6 +3096,7 @@ export type Database = {
         }[]
       }
       push_unregister: { Args: { p_device: string }; Returns: undefined }
+      redeem_coupon: { Args: { p_code: string }; Returns: Json }
       search_catalog: {
         Args: { kinds?: string[]; max_results?: number; q: string }
         Returns: {
@@ -3018,9 +3237,6 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
   public: {
     Enums: {},
   },
