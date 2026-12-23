@@ -11,7 +11,7 @@ Spec: `new-platform.md` · Rules: `CLAUDE.md` · App "where to change": `XPLAYER
 
 ## ▶ NEXT
 **Status 2026-12-23.** 9.1–9.5 and 10.1–10.3 implemented. **9.2 = manual grants only**. Next: **10.4 Admin Settings**.
-Production admin Support was checked after PR #8. Phone Help & Support needs a new phone build.
+Production admin Support, Providers and Health were checked. Phone Help & Support needs a new phone build.
 Production admin: https://xplayer-sigma.vercel.app (Vercel auto-deploys `main`). Phone plan / promo /
 coupon / analytics UI needs a new phone build. TV wiring waits (TV still paused).
 Turning the `ads`, `coupons` or `analytics` flag off needs a config publish for the apps (the server
@@ -761,7 +761,7 @@ own data (library, devices, settings). Every module has its admin page in the sa
 - [x] 10.3 Provider health: per panel host (never credentials) error / timeout / 429 rates from app
   logs, rolled up daily. Admin: **Providers** + **Health** modules (Supabase status, edge function
   errors, log volume).
-  *(implemented 2026-12-23; DB pushed; live rollup + admin RPCs; phone rebuild untested — see Log)*
+  *(implemented 2026-12-23; DB pushed; live rollup + admin RPCs; production admin checked; phone rebuild untested — see Log)*
 - [ ] 10.4 Admin **Settings** module: every `app_settings` key in one searchable page (the cards on
   Versions stay as shortcuts).
 - [ ] 10.5 Security audit: RLS tests for every table (`supabase/tests`), secret scan of the repo,
@@ -881,6 +881,11 @@ own data (library, devices, settings). Every module has its admin page in the sa
   admin reads Health overview. Test rows and users deleted.
   *Not tested:* phone rebuild uploading real panel logs. TV does not upload remote logs yet.
   Next step: production admin check, then 10.4 Settings.
+- 2026-12-23 — **10.3 production admin.** PR #10 merged. Vercel Ready
+  (`xplayer-bkjx37k19` → https://xplayer-sigma.vercel.app). Providers listed test host
+  `prod-health.example` with 3 requests, 1 OK, 1 timeout, 1× 429. Health showed log volume,
+  Auth 200, REST 401 as Up, and the three edge functions answering 405. Test rows deleted.
+  Next step: 10.4 Settings.
 - 2026-12-23 — **9.5 Notification center (implemented; DB live on xplayer; phone not rebuilt).**
   Migration `20261223000006_inbox` pushed. Table `notification_reads` (RLS own rows). RPCs
   `get_my_notifications`, `mark_notification_read`, `mark_all_notifications_read`. Inbox uses due
