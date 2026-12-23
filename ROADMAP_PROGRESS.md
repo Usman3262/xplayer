@@ -11,7 +11,7 @@ Spec: `new-platform.md` · Rules: `CLAUDE.md` · App "where to change": `XPLAYER
 
 ## ▶ NEXT
 **Status 2026-12-23.** 9.1–9.5 and 10.1–10.4 implemented. **9.2 = manual grants only**. Next: **10.5 Security audit**.
-Production admin Support, Providers and Health were checked. Phone Help & Support needs a new phone build.
+Production admin Support, Providers, Health and Settings were checked. Phone Help & Support needs a new phone build.
 Production admin: https://xplayer-sigma.vercel.app (Vercel auto-deploys `main`). Phone plan / promo /
 coupon / analytics UI needs a new phone build. TV wiring waits (TV still paused).
 Turning the `ads`, `coupons` or `analytics` flag off needs a config publish for the apps (the server
@@ -764,7 +764,7 @@ own data (library, devices, settings). Every module has its admin page in the sa
   *(implemented 2026-12-23; DB pushed; live rollup + admin RPCs; production admin checked; phone rebuild untested — see Log)*
 - [x] 10.4 Admin **Settings** module: every `app_settings` key in one searchable page (the cards on
   Versions stay as shortcuts).
-  *(implemented 2026-12-23; settings.read can list keys; production check pending — see Log)*
+  *(implemented 2026-12-23; settings.read can list keys; production admin checked — see Log)*
 - [ ] 10.5 Security audit: RLS tests for every table (`supabase/tests`), secret scan of the repo,
   storage bucket policies, rate limits on public RPCs.
 - [ ] 10.6 Release prep: release signing (user's keystore), privacy policy + data-safety form text,
@@ -893,6 +893,11 @@ own data (library, devices, settings). Every module has its admin page in the sa
   *Tested:* admin `tsc` + eslint. Live REST: anon and plain user cannot list settings; admin lists
   player and diagnostics keys. Test users deleted.
   Next step: production admin check, then 10.5 Security audit.
+- 2026-12-23 — **10.4 production admin.** PR #12 merged. Vercel Ready
+  (`xplayer-ogm0fvmd6` → https://xplayer-sigma.vercel.app). Settings listed every category, including
+  player, diagnostics and security. Search `player.buffer` showed only Target buffer. Versions still
+  showed the Player / Cache / Diagnostics cards.
+  Next step: 10.5 Security audit.
 - 2026-12-23 — **9.5 Notification center (implemented; DB live on xplayer; phone not rebuilt).**
   Migration `20261223000006_inbox` pushed. Table `notification_reads` (RLS own rows). RPCs
   `get_my_notifications`, `mark_notification_read`, `mark_all_notifications_read`. Inbox uses due
