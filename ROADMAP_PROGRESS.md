@@ -11,6 +11,7 @@ Spec: `new-platform.md` · Rules: `CLAUDE.md` · App "where to change": `XPLAYER
 
 ## ▶ NEXT
 **Status 2026-12-23.** 9.1–9.5, 10.1 and 10.2 implemented. **9.2 = manual grants only**. Next: **10.3 Provider health**.
+Production admin Support was checked after PR #8. Phone Help & Support needs a new phone build.
 Production admin: https://xplayer-sigma.vercel.app (Vercel auto-deploys `main`). Phone plan / promo /
 coupon / analytics UI needs a new phone build. TV wiring waits (TV still paused).
 Turning the `ads`, `coupons` or `analytics` flag off needs a config publish for the apps (the server
@@ -756,7 +757,7 @@ own data (library, devices, settings). Every module has its admin page in the sa
   *(implemented 2026-12-23; DB pushed; live ingest + admin overview; phone rebuild untested — see Log)*
 - [x] 10.2 Support & reports: app "Help & feedback" → `support_tickets` (+ device info, last log lines,
   never credentials); "Report a problem" on a title. Admin: **Support** module (reply, status).
-  *(implemented 2026-12-23; DB pushed; live submit/list/reply; phone rebuild untested — see Log)*
+  *(implemented 2026-12-23; DB pushed; live submit/list/reply; production admin checked; phone rebuild untested — see Log)*
 - [ ] 10.3 Provider health: per panel host (never credentials) error / timeout / 429 rates from app
   logs, rolled up daily. Admin: **Providers** + **Health** modules (Supabase status, edge function
   errors, log volume).
@@ -864,6 +865,11 @@ own data (library, devices, settings). Every module has its admin page in the sa
   list/reply/close, 6th ticket in an hour refused. Test rows and users deleted.
   *Not tested:* phone / TV rebuild and on-device send.
   Next step: production admin check, then 10.3 Provider health.
+- 2026-12-23 — **10.2 production admin.** PR #8 merged. Vercel Ready
+  (`xplayer-fg03q3uoi` → https://xplayer-sigma.vercel.app). Support listed the test ticket.
+  Reply saved and shown on the ticket. Status Closed. Audit log listed the support ticket writes.
+  Test ticket deleted.
+  Next step: 10.3 Provider health.
 - 2026-12-23 — **9.5 Notification center (implemented; DB live on xplayer; phone not rebuilt).**
   Migration `20261223000006_inbox` pushed. Table `notification_reads` (RLS own rows). RPCs
   `get_my_notifications`, `mark_notification_read`, `mark_all_notifications_read`. Inbox uses due
