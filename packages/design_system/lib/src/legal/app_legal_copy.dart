@@ -12,9 +12,9 @@ class AppLegalCopy {
       };
 
   static String privacyLastUpdated(AppLang lang) => switch (lang) {
-        AppLang.ar => 'آخر تحديث: يونيو 2026',
-        AppLang.ur => 'آخری اپ ڈیٹ: جون 2026',
-        AppLang.en => 'Last updated: June 2026',
+        AppLang.ar => 'آخر تحديث: ديسمبر 2026',
+        AppLang.ur => 'آخری اپ ڈیٹ: دسمبر 2026',
+        AppLang.en => 'Last updated: December 2026',
       };
 
   static String privacyTitle(AppLang lang) => switch (lang) {
@@ -36,17 +36,17 @@ class AppLegalCopy {
           (
             title: 'المعلومات التي نجمعها',
             body:
-                'نجمع فقط بيانات تسجيل الدخول ومعرّف جهازك وتحليلات الاستخدام الأساسية بموافقتك.',
+                'الحساب اختياري. إن أنشأت حسابًا نحفظ البريد والمفضلة والسجل. نحفظ معرّف تثبيت عشوائيًا (وليس رقم الجهاز). قد تُرفع سجلات تشخيص منقّحة وطلبات الدعم. تحليلات الاستخدام مجمّعة ويمكن إيقافها من لوحة الإدارة. بيانات لوحة IPTV تبقى على جهازك.',
           ),
           (
             title: 'كيف نستخدم البيانات',
             body:
-                'نستخدم البيانات لتقديم الخدمة وتحسين التطبيق وإرسال إشعارات متعلقة بحسابك فقط.',
+                'نستخدم البيانات لتشغيل التطبيق والمزامنة الاختيارية والدعم وتحسين الاستقرار. الفيديو يأتي مباشرة من مزوّدك ولا يمر عبر خوادمنا.',
           ),
           (
             title: 'مشاركة البيانات',
             body:
-                'لا نبيع أو نشارك بياناتك الشخصية مع أي طرف ثالث تحت أي ظرف.',
+                'لا نبيع بياناتك. نستضيف الحساب والإعداد على Supabase. بيانات TMDB الوصفية تُجلب من خادمنا فقط. مزوّد البث يرى طلبات التشغيل من جهازك.',
           ),
           (
             title: 'أمن البيانات',
@@ -56,7 +56,7 @@ class AppLegalCopy {
           (
             title: 'حقوقك',
             body:
-                'يمكنك حذف حسابك وبياناته في أي وقت من إعدادات التطبيق. يُحتفظ بمعرّف الجهاز المستخدم للتفعيل — ولا يحتوي بيانات شخصية — وتُحذف الملفات التي نزّلتها من قسم التنزيلات.',
+                'يمكنك تصدير حسابك أو حذفه من الإعدادات. الضيف يبقي البيانات على هذا الجهاز فقط. معرّف التثبيت عشوائي وليس رقم الجهاز. يمكن حذف الملفات التي نزّلتها من قسم التنزيلات.',
           ),
           (
             title: 'المحتوى',
@@ -69,17 +69,17 @@ class AppLegalCopy {
           (
             title: 'ہم کون سی معلومات جمع کرتے ہیں',
             body:
-                'ہم صرف لاگ اِن ڈیٹا، آپ کی ڈیوائس آئی ڈی، اور آپ کی رضامندی سے بنیادی استعمال کے تجزیات جمع کرتے ہیں۔',
+                'اکاؤنٹ اختیاری ہے۔ اکاؤنٹ بنانے پر ای میل، پسندیدہ اور ہسٹری محفوظ ہوتی ہے۔ ہم ایک بے ترتیب انسٹال آئی ڈی رکھتے ہیں (ہارڈویئر نمبر نہیں)۔ صاف کیے گئے ڈائگناسٹک لاگز اور سپورٹ درخواستیں بھیجی جا سکتی ہیں۔ استعمال کے تجزیات مجموعی ہیں اور ایڈمن انہیں بند کر سکتا ہے۔ IPTV پینل لاگ اِن ڈیوائس پر رہتا ہے۔',
           ),
           (
             title: 'ہم ڈیٹا کیسے استعمال کرتے ہیں',
             body:
-                'ہم سروس فراہم کرنے، ایپ بہتر بنانے، اور صرف آپ کے اکاؤنٹ سے متعلق نوٹیفکیشن بھیجنے کے لیے ڈیٹا استعمال کرتے ہیں۔',
+                'ڈیٹا ایپ چلانے، اختیاری سنک، سپورٹ اور استحکام کے لیے ہے۔ ویڈیو براہِ راست آپ کے پرووائیڈر سے آتی ہے، ہمارے سرور سے نہیں۔',
           ),
           (
             title: 'ڈیٹا شیئرنگ',
             body:
-                'ہم کسی بھی صورت میں آپ کا ذاتی ڈیٹا کسی تیسرے فریق کو فروخت یا شیئر نہیں کرتے۔',
+                'ہم آپ کا ڈیٹا نہیں بیچتے۔ اکاؤنٹ اور کنفگ Supabase پر ہیں۔ TMDB میٹا ڈیٹا صرف ہمارے سرور سے آتا ہے۔ اسٹریم درخواستیں آپ کی ڈیوائس سے پرووائیڈر تک جاتی ہیں۔',
           ),
           (
             title: 'ڈیٹا سیکیورٹی',
@@ -89,7 +89,7 @@ class AppLegalCopy {
           (
             title: 'آپ کے حقوق',
             body:
-                'آپ ایپ ترتیبات سے کسی بھی وقت اپنا اکاؤنٹ اور اس کا ڈیٹا حذف کر سکتے ہیں۔ ایکٹیویشن کے لیے استعمال ہونے والی ڈیوائس آئی ڈی محفوظ رہتی ہے — اس میں ذاتی ڈیٹا نہیں — اور ڈاؤن لوڈ شدہ فائلیں ڈاؤن لوڈز سیکشن سے ہٹا دی جاتی ہیں۔',
+                'آپ ترتیبات سے اکاؤنٹ برآمد یا حذف کر سکتے ہیں۔ مہمان کا ڈیٹا صرف اسی ڈیوائس پر رہتا ہے۔ انسٹال آئی ڈی بے ترتیب ہے، ہارڈویئر نمبر نہیں۔ ڈاؤن لوڈ شدہ فائلیں ڈاؤن لوڈز سے ہٹائی جا سکتی ہیں۔',
           ),
           (
             title: 'مواد',
@@ -102,17 +102,17 @@ class AppLegalCopy {
           (
             title: 'Information We Collect',
             body:
-                'We only collect login data, your device ID, and basic usage analytics with your consent.',
+                'An account is optional. If you create one we store the email, favorites and history you sync. We keep a random install id, not a hardware id. Scrubbed diagnostic logs and support requests may be uploaded. Usage analytics are batched and can be turned off in the admin panel. IPTV panel logins stay on your device.',
           ),
           (
             title: 'How We Use Data',
             body:
-                'We use data to provide the service, improve the app, and send notifications related to your account only.',
+                'We use data to run the app, optional sync, support, and stability. Video comes straight from your provider and never through our servers.',
           ),
           (
             title: 'Data Sharing',
             body:
-                'We never sell or share your personal data with any third party under any circumstances.',
+                'We do not sell your data. Account and config are hosted on Supabase. TMDB metadata is fetched only by our server. Stream requests go from your device to your provider.',
           ),
           (
             title: 'Data Security',
@@ -122,7 +122,7 @@ class AppLegalCopy {
           (
             title: 'Your Rights',
             body:
-                'You can delete your account and its data at any time from the app settings. The device identifier used for activation is kept — it holds no personal data — and files you downloaded are removed from the Downloads section.',
+                'You can export or delete your account from Settings. Guests keep data on this device only. The install id is random, not a hardware serial. Files you downloaded can be removed from Downloads.',
           ),
           (
             title: 'Content',
