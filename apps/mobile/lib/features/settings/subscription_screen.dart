@@ -285,9 +285,14 @@ class _CouponPanelState extends ConsumerState<_CouponPanel> {
       _error = null;
     });
     try {
-      await client.rpc('redeem_coupon', params: {'p_code': normalizeCouponCode(_code.text)}).timeout(
+      final data = await client.rpc('redeem_coupon', params: {'p_code': normalizeCouponCode(_code.text)}).timeout(
             const Duration(seconds: 12),
           );
+      if (data is Map && data['error'] is String) {
+        if (!mounted) return;
+        setState(() => _error = copy.couponRedeemError(data['error'] as String));
+        return;
+      }
       await EntitlementsService.refresh();
       ref.invalidate(subscriptionsProvider);
       if (!mounted) return;

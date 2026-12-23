@@ -736,6 +736,9 @@ class AppCopy {
     if (m.contains('already have an active plan')) {
       return _t('You already have an active plan.', 'لديك باقة نشطة بالفعل.', 'آپ کے پاس پہلے سے فعال پلان ہے۔');
     }
+    if (m.contains('too many')) {
+      return _t('Too many attempts. Try again later.', 'محاولات كثيرة. حاول لاحقاً.', 'بہت زیادہ کوششیں۔ بعد میں کوشش کریں۔');
+    }
     if (m.contains('not valid')) {
       return _t('That code is not valid.', 'هذا الرمز غير صالح.', 'یہ کوڈ درست نہیں ہے۔');
     }

@@ -2001,6 +2001,28 @@ export type Database = {
         }
         Relationships: []
       }
+      rpc_hits: {
+        Row: {
+          bucket: string
+          hit_key: string
+          hits: number
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          bucket: string
+          hit_key: string
+          hits?: number
+          window_start: string
+        }
+        Update: {
+          bucket?: string
+          hit_key?: string
+          hits?: number
+          window_start?: string
+        }
+        Relationships: []
+      }
       series_genres: {
         Row: {
           genre_id: number
@@ -2892,6 +2914,15 @@ export type Database = {
         Returns: boolean
       }
       _push_user_by_email: { Args: { p_email: string }; Returns: string }
+      _rpc_rate_ok: {
+        Args: {
+          p_bucket: string
+          p_key: string
+          p_max: number
+          p_window: string
+        }
+        Returns: boolean
+      }
       _support_clean_text: {
         Args: { p_max: number; p_text: string }
         Returns: string
