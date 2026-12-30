@@ -890,6 +890,10 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-30 — **Phone APK 6.0.38+147 built (not installed).** `flutter build apk --release` in
+  `apps/mobile` → `apps/mobile/build/app/outputs/flutter-apk/app-release.apk` (126.5 MB). Label "Onn Player",
+  package `com.xplayer.app`, signed with this Mac's debug certificate (installs over 6.0.37; not for Play).
+  Phone-only bump (TV paused at 6.0.36). *Checked:* aapt badging + apksigner. *Not checked:* on a device.
 - 2026-12-30 — **Migration pushed; remaining screens restyled.** `supabase db push --remote` applied
   `20261230000001` (dry run first: only that file). Details / Settings / Live TV tiles / shared button +
   badges restyled; hard-coded colours → tokens. Poster tests rewritten for the new layout.
