@@ -185,6 +185,22 @@ void main() {
       expect(await other.getJson(uri.replace(path: '/x')), <String, dynamic>{});
     });
 
+    test('429: login checks wait too (they kept a Cloudflare rate limit going)', () async {
+      var now = DateTime.utc(2026, 12, 30, 17);
+      ProviderHttp.clock = () => now;
+      var calls = 0;
+      final h = make((_) async {
+        calls++;
+        return calls == 1 ? http.Response('error code: 1015', 429) : http.Response('{"ok":1}', 200);
+      }, limits: const ProviderLimits(retries: 0));
+      await expectLater(h.getJson(uri), throwsA(isA<ProviderFailure>()));
+      await expectLater(h.getJson(uri, auth: true),
+          throwsA(isA<ProviderFailure>().having((f) => f.kind, 'kind', ProviderFailureKind.rateLimited)));
+      expect(calls, 1, reason: 'nothing sent during the pause, not even a login');
+      now = now.add(const Duration(seconds: 61));
+      expect(await h.getJson(uri, auth: true), {'ok': 1});
+    });
+
     test('403 pauses 5 min; a successful login check lifts it; other hosts unaffected', () async {
       final now = DateTime.utc(2026, 11, 19, 12);
       ProviderHttp.clock = () => now;

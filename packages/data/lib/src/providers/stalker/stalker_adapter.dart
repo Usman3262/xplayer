@@ -131,9 +131,28 @@ class StalkerAdapter implements ProviderAdapter, PagedLists, CatchupSource {
     return body is Map ? body['js'] : null;
   }
 
+  /// Prefs key of the API address that answered last time (per portal; the
+  /// portal address hash, never the MAC). Each start used to try two wrong
+  /// paths first (404s) — on a rate-limited portal that is 3 requests per try.
+  String get _apiKey => '$_filesFirstKey.api';
+
+  Future<Uri?> _savedApi() async {
+    try {
+      final v = (await SharedPreferences.getInstance()).getString(_apiKey);
+      final u = v == null ? null : Uri.tryParse(v);
+      return u != null && endpointCandidates.any((c) => '$c' == '$u') ? u : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _handshake() async {
     ProviderFailure? last;
-    for (final api in _api == null ? endpointCandidates : [_api!]) {
+    final saved = _api == null ? await _savedApi() : null;
+    final candidates = _api != null
+        ? [_api!]
+        : [if (saved != null) saved, for (final c in endpointCandidates) if ('$c' != '$saved') c];
+    for (final api in candidates) {
       try {
         _token = null;
         final js = jsonMap(await _get(api, {'type': 'stb', 'action': 'handshake', 'token': ''}, auth: true));
@@ -142,15 +161,29 @@ class StalkerAdapter implements ProviderAdapter, PagedLists, CatchupSource {
           Diag.panel('stalker endpoint ${Diag.panelUrl(api)} → handshake OK');
           _api = api;
           _token = token;
+          if ('$api' != '$saved') {
+            unawaited(() async {
+              try {
+                await (await SharedPreferences.getInstance()).setString(_apiKey, '$api');
+              } catch (_) {}
+            }());
+          }
           return;
         }
         Diag.panel('stalker endpoint ${Diag.panelUrl(api)} → no token in reply');
       } on ProviderFailure catch (f) {
         Diag.panel('stalker endpoint ${Diag.panelUrl(api)} → ${f.kind.name}, trying next');
         last = f;
-        // Wrong path answers 404/HTML: try the next one. Network errors and
-        // timeouts mean the portal itself is unreachable.
-        if (f.kind == ProviderFailureKind.network || f.kind == ProviderFailureKind.timeout) rethrow;
+        // Wrong path answers 404/HTML: try the next one. Network errors,
+        // timeouts and "too many requests" / "banned" are about the portal
+        // itself, not the path: stop (trying more paths only extended a
+        // Cloudflare rate limit, device log 30 Dec).
+        if (f.kind == ProviderFailureKind.network ||
+            f.kind == ProviderFailureKind.timeout ||
+            f.kind == ProviderFailureKind.rateLimited ||
+            f.kind == ProviderFailureKind.banned) {
+          rethrow;
+        }
       }
     }
     throw last ?? const ProviderFailure(ProviderFailureKind.badResponse, 'no portal endpoint');

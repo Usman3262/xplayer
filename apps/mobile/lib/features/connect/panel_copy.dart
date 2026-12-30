@@ -74,7 +74,7 @@ String panelFailureText(ProviderFailure f, AppCopy copy, {int maxPanels = 5}) =>
       ProviderFailureKind.banned => copy.panelErrBanned,
       ProviderFailureKind.network => copy.panelErrNetwork,
       ProviderFailureKind.timeout => copy.panelErrTimeout,
-      ProviderFailureKind.rateLimited => copy.panelErrBusy,
+      ProviderFailureKind.rateLimited => copy.panelErrRateLimited,
       ProviderFailureKind.server => copy.panelErrServer,
       ProviderFailureKind.badResponse => copy.panelErrBadResponse,
       ProviderFailureKind.unsupported =>
@@ -88,7 +88,8 @@ String panelStatusText(PanelConnection c, AppCopy copy) => switch (c.status) {
       ConnectionStatus.active || ConnectionStatus.connected || ConnectionStatus.synchronizing => copy.panelStatusActive,
       ConnectionStatus.expired => copy.panelStatusExpired,
       ConnectionStatus.unauthorized => copy.panelStatusRefused,
-      ConnectionStatus.temporarilyUnavailable => copy.panelStatusUnreachable,
+      ConnectionStatus.temporarilyUnavailable =>
+        c.lastFailure == ProviderFailureKind.rateLimited.name ? copy.panelStatusBusy : copy.panelStatusUnreachable,
       ConnectionStatus.disabled || ConnectionStatus.removed => copy.panelStatusOff,
       ConnectionStatus.pending || ConnectionStatus.connecting => copy.panelStatusChecking,
       ConnectionStatus.invalidConfiguration => copy.panelStatusCheckDetails,
@@ -99,7 +100,8 @@ String panelStatusMessage(PanelConnection c, AppCopy copy) => switch (c.status) 
       ConnectionStatus.active || ConnectionStatus.connected || ConnectionStatus.synchronizing => copy.panelCheckOk,
       ConnectionStatus.expired => copy.panelErrExpired,
       ConnectionStatus.unauthorized || ConnectionStatus.invalidConfiguration => copy.panelErrUnauthorized,
-      ConnectionStatus.temporarilyUnavailable => copy.panelErrNetwork,
+      ConnectionStatus.temporarilyUnavailable =>
+        c.lastFailure == ProviderFailureKind.rateLimited.name ? copy.panelErrRateLimited : copy.panelErrNetwork,
       _ => panelStatusText(c, copy),
     };
 
