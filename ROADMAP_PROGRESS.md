@@ -10,7 +10,7 @@ Spec: `new-platform.md` · Rules: `CLAUDE.md` · App "where to change": `XPLAYER
 ---
 
 ## ▶ NEXT
-**Status 2026-12-30.** Phase 13: 13.1–13.4 implemented; 13.5–13.8 first pass implemented (design, logo, trailers, admin card). Nothing verified on a device. Left: activate the Onn theme in admin (Theme → publish; live theme is blue), phone build + device test.
+**Status 2026-12-30.** Phase 13: 13.1–13.4 implemented; 13.5–13.8 first pass implemented (design, logo, trailers, admin card). Nothing verified on a device. Onn theme is live (config v52). Left: phone test of 6.0.38 on a device.
 
 **Status 2026-12-24.** 9.1–9.5 and 10.1–10.6 implemented. **9.2 = manual grants only**. Next unchecked: **11.1 website**. Domain `onnplayer.com` is on Cloudflare; admin is live at https://admin.onnplayer.com. Open Phase 3 leftovers: 3.2b, 3.11, 3.12, 3.13.
 Phone Live TV 18+ + channel search and the **Onn Player** display name are implemented. Phone APK **6.0.37+146** built and signed with the local debug certificate; not installed on a device yet. Logo unchanged.
@@ -890,6 +890,12 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-30 — **Onn theme activated + published (user: "activate the onn theme").** Migration
+  `20261230000002_activate_onn_theme`: active theme → "Onn Player (black & red)", config version **52**
+  published (same snapshot builder as Publish) + `audit_logs` row (actor null, via migration; `log_audit()`
+  needs an admin session — first attempt refused and rolled back, v51 id unused). Checked before: the
+  only other unpublished drafts were the two trailer settings. *Checked:* public `get_app_config`
+  (android) returns v52, primary `#E3121F`, background `#000000`. Old blue theme row kept (inactive).
 - 2026-12-30 — **Phone APK 6.0.38+147 built (not installed).** `flutter build apk --release` in
   `apps/mobile` → `apps/mobile/build/app/outputs/flutter-apk/app-release.apk` (126.5 MB). Label "Onn Player",
   package `com.xplayer.app`, signed with this Mac's debug certificate (installs over 6.0.37; not for Play).
