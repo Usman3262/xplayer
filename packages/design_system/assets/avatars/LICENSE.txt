@@ -1,8 +1,11 @@
-Profile avatars face01–face30
+Profile avatars face01–face30 (Onn Player, 30 Dec 2026)
 
-Art: "Lorelei" by Lisa Wischofsky (https://www.figma.com/community/file/1198749693280469639),
-remixed by DiceBear (https://www.dicebear.com/styles/lorelei/).
+Art: "Notionists" by Zoish (https://heyzoish.gumroad.com/l/notionists),
+remixed by DiceBear (https://www.dicebear.com/styles/notionists/).
 License: CC0 1.0 (public domain dedication, https://creativecommons.org/publicdomain/zero/1.0/).
 Free for commercial use; no attribution required.
 
-Generated 12 Nov 2026 with @dicebear/core 9.2.2 + @dicebear/collection 9.2.2
+Downloaded from the DiceBear HTTP API 9.x (PNG 256×256, solid backgrounds in the
+Onn Player black / red palette). The license is embedded in each SVG's metadata.
+Replaces the earlier "Lorelei" set (same file names, so saved profile avatars keep
+their slot).
