@@ -24,6 +24,12 @@ import {
   Tv,
   Users,
   type LucideIcon,
+  Brush,
+  Download,
+  FileText,
+  Globe,
+  Mail,
+  Rows3,
 } from "lucide-react";
 
 /**
@@ -60,6 +66,17 @@ export const NAV: NavGroup[] = [
       { title: "Login & panels", href: "/customization/access", icon: KeyRound, permission: "customization.read", ready: true },
       { title: "Versions & maintenance", href: "/customization/versions", icon: Smartphone, permission: "customization.read", ready: true },
       { title: "Publish history", href: "/customization/history", icon: History, permission: "customization.read", ready: true },
+    ],
+  },
+  {
+    label: "Website",
+    items: [
+      { title: "Website status", href: "/website", icon: Globe, permission: "website.read", ready: true },
+      { title: "Brand, menu & SEO", href: "/website/brand", icon: Brush, permission: "website.read", ready: true },
+      { title: "Home page blocks", href: "/website/sections", icon: Rows3, permission: "website.read", ready: true },
+      { title: "Website pages", href: "/website/pages", icon: FileText, permission: "website.read", ready: true },
+      { title: "App downloads", href: "/website/downloads", icon: Download, permission: "website.read", ready: true },
+      { title: "Waitlist", href: "/website/waitlist", icon: Mail, permission: "website.read", ready: true },
     ],
   },
   {

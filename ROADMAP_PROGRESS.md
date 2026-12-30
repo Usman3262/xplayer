@@ -784,10 +784,10 @@ own data (library, devices, settings). Every module has its admin page in the sa
   *(implemented 2026-12-23; privacy/store texts + bump script; signing waits on keystore; screenshots and TV perf wait — see Log)*
 
 ## Phase 11 — Public website (download page, about, legal)
-- [ ] 11.1 `apps/web` (Next.js, separate from the admin so the public site ships no admin code):
+- [x] 11.1 `apps/web` (Next.js 16.4.6, separate from the admin so the public site ships no admin code):
   Home (hero, features, screenshots), Download (APK link + Play Store / App Store badges), About, FAQ,
   Contact, Privacy policy, Terms. Fast static pages, SEO metadata, dark theme from the app's tokens.
-- [ ] 11.2 All website content from the admin: `site_content` (texts, images, FAQ, legal pages) +
+- [x] 11.2 All website content from the admin: `site_content` (texts, images, FAQ, legal pages) +
   `app_downloads` (APK version / file / size / SHA-256, store links) — admin **Website** module with
   preview + publish; the APK file in a public Storage bucket (or an external link).
 - [ ] 11.3 The app's own "update available" uses the same `app_downloads` row (one source).
@@ -890,6 +890,21 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-31 — **Phase 11 website (user: reference nowseen.app, 100% admin-controlled, Vercel, onnplayer.com +
+  download.onnplayer.com, SEO).** Migration `20261231000001_website` (live): `site_settings` (status
+  live/coming_soon/maintenance, brand, theme, nav, footer, socials, SEO, coming-soon screen, announcement),
+  `site_sections` (ordered blocks: hero/features/panels/devices/steps/showcase/stats/faq/cta/text),
+  `site_pages` (Markdown: privacy, terms, contact), `app_downloads`, `site_waitlist` (insert only via
+  rate-limited `join_waitlist`), permissions `website.read/write`, RLS + audit triggers, images in
+  `app-assets/site/`. Site `apps/web`: Cache Components, content cached under tag "site" (5 min) + admin
+  calls `/api/revalidate` (secret) after each save; coming-soon/maintenance gate (privacy/terms/contact
+  stay open, robots noindex); proxy rewrites `download.*` → /download; SEO: metadata from admin, canonical,
+  OG/Twitter, generated OG image + icons, sitemap, robots, manifest, JSON-LD (Organization,
+  SoftwareApplication, FAQPage). Admin module **Website**: status, brand/menu/SEO, home blocks, pages,
+  downloads, waitlist. Vercel project `onnplayer-web` (root apps/web, hnd1, env set; admin got WEBSITE_URL +
+  secret). *Tested:* anon REST (reads published only, writes 401), web lint/tsc/build, local run (home 200,
+  robots, sitemap, title/description, JSON-LD), revalidate 401/200, desktop + mobile screenshots; admin
+  tsc + eslint. *Not tested:* admin screens in a browser (needs an admin login), coming-soon live toggle.
 - 2026-12-30 — **Why stream4k blocked us + fixes (user: "gentler download and fix all"); phone 6.0.41+150.**
   Analysis (logs): first 429 at 17:32:19 after 5 logins in ~60 s. Causes: (1) my live probe from the Mac
   used the same MAC → the portal threw the phone's session out twice ("unauthorized (token)") → login
