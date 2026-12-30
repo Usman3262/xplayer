@@ -488,7 +488,7 @@ class AppCopy {
     'ضمن أفضل 10 في ${AppBrand.name} #$n',
     '${AppBrand.name} ٹاپ 10 میں #$n',
   );
-  String get myAccount => _t('My ${AppBrand.name}', 'ماي كرنش', 'مائی کرنچ');
+  String get myAccount => _t('My ${AppBrand.name}', '${AppBrand.name} الخاص بي', 'میرا ${AppBrand.name}');
   String get myAccountHint => _t(
     'Continue Watching, reminders, liked titles & profile',
     'متابعة المشاهدة والتذكيرات والعناوين المعجبة والملف',

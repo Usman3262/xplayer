@@ -892,6 +892,12 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-31 — **Store links: privacy + account deletion.** Privacy: https://onnplayer.com/privacy. New page
+  https://onnplayer.com/delete-account (migration `20261231000007`, admin-editable, footer, stays open in
+  coming-soon mode): in-app steps (Settings → Account → Onn Player account → Delete account, password re-check,
+  instant via `account-delete`), e-mail request to support@onnplayer.com (within 30 days), what is deleted / kept.
+  Also fixed the old "Crunch" name in the Arabic / Urdu "My Onn Player" label (next app build).
+  *Tested:* /delete-account 200 with content, footer link present.
 - 2026-12-31 — **Guest bell + inbox, avatar fix; phone 6.0.44+153 (installed LE2110).** Push arrived but guests had
   no bell (inbox was signed-in only) and the top-right avatar showed the old placeholder "CK" + "VIP" for everyone.
   Migration `20261231000005_guest_inbox`: `get_public_notifications` (anon; sent broadcasts for all/guests, no
