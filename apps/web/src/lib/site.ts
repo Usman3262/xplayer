@@ -164,7 +164,7 @@ export function siteUrl(): string {
 }
 
 /** Pages that stay reachable while the site is "coming soon" (store listings link to them). */
-export const ALWAYS_OPEN = new Set(["privacy", "terms", "contact"]);
+export const ALWAYS_OPEN = new Set(["privacy", "terms", "contact", "delete-account"]);
 
 export function formatBytes(n: number | null): string | null {
   if (!n) return null;
