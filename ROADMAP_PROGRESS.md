@@ -892,6 +892,16 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-31 — **Real screenshots, Downloader code, support e-mail.** Website: real Onn Player screens (demo
+  mode, Blender CC BY films, credited) in the hero + a phone gallery (`apps/web/public/screens`, migration
+  `20261231000003`); copying nowseen.app's images/videos declined (their copyright/brand). Downloader code
+  **1379665** (aftv.news/1379665 → onnplayer.com/download, checked) shown as a "Install on your TV" box on
+  /download, editable in admin → App downloads (`site_settings.downloader`, migration `20261231000004`).
+  Contact e-mail **support@onnplayer.com** (site footer + Contact page). Cloudflare Email Routing on
+  onnplayer.com: rule support@ → usmanalishan661@gmail.com (destination verified; MX route1–3.mx.cloudflare.net,
+  SPF). Receive only — replying *as* support@ from Gmail needs an SMTP sender (not set up).
+  *Tested:* live /download shows the code, /contact + footer show the address, MX/SPF resolve on 1.1.1.1.
+  *Not tested:* a real e-mail sent to support@ (please send one to confirm it lands in Gmail).
 - 2026-12-31 — **Website live on onnplayer.com.** Vercel project `onnplayer-web` connected to GitHub; domains
   onnplayer.com / www (308 → apex) / download.onnplayer.com added; Cloudflare records created with the `cf` CLI.
   APK 6.0.41 published as GitHub Release `v6.0.41` (public asset, SHA-256 a4dca991…e601) and listed via
