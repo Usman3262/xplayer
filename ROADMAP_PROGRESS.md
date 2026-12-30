@@ -890,6 +890,14 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-30 — **Device check LE2110 (6.0.38, user "check logs") + Stalker movie start fix.** Logs: no crash;
+  stream4k connected in 2.7 s; live plays (~4.5 s); catch-up guide from the epg module (24 programmes, 17
+  recorded) and a recorded programme played; movies played but every start paid one failing create_link
+  (~3 s). Sync paused after 119/543 categories (portal closed connections; 30 min back-off as designed).
+  Not in the logs (not tried yet): download, guest profile switch, Update login, EPG toggle (does not log).
+  Fix: file rows' own cmd answers "nothing_to_play" on stream4k, `/media/file_<id>.mpg` works → learned per
+  portal (`.fileid` pref) and tried first. *Tested:* live probe `test/live_probe/stream4k_movie_link_probe_test.dart`
+  — later movies 3.2 s → 0.7 s, 0 failed calls; data tests pass. *Not tested:* on the phone (needs a new build).
 - 2026-12-30 — **Onn theme activated + published (user: "activate the onn theme").** Migration
   `20261230000002_activate_onn_theme`: active theme → "Onn Player (black & red)", config version **52**
   published (same snapshot builder as Publish) + `audit_logs` row (actor null, via migration; `log_audit()`
