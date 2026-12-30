@@ -892,6 +892,12 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-31 — **App on Google Play (internal testing).** User created "Onn Player" (com.onnplayer.app), uploaded
+  6.0.45 (154) to Internal testing (Play App Signing) and invited the service account. *Checked via API:*
+  `play_upload.py --check` OK; track `internal` → release "154 (6.0.45)" status completed. Phone install from the
+  tester link first showed "Something went wrong on our end" (new-app propagation / opt-in; not the build).
+  From now on uploads go through `tool/release/play_upload.py`. Production needs a 12-tester / 14-day closed test
+  (personal account).
 - 2026-12-31 — **Play Console CLI publishing prepared.** User has a personal Play developer account ("Devithon";
   personal ⇒ 12 testers × 14 days closed test before production). Enabled `androidpublisher` API on
   `onnplayer-192fa`, created service account `play-publisher@onnplayer-192fa.iam.gserviceaccount.com`, key in
