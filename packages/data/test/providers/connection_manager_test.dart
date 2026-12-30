@@ -161,6 +161,31 @@ void main() {
     expect(r.lastCheckedAt, now);
   });
 
+  test('update login keeps the panel id; fresh recheck logs in again', () async {
+    final m = manager();
+    // First login works, then the line expires.
+    final c = await m.connect(neo);
+    logins['neo.tv'] = (_) async => throw const ProviderFailure(ProviderFailureKind.expired, 'expired');
+    final before = made.length;
+    final expired = await m.recheck(c.id, fresh: true);
+    expect(expired!.status, ConnectionStatus.expired);
+    expect(made.length, before + 1, reason: 'fresh = new adapter, not the cached session');
+    expect(made[before - 1].disposed, isTrue);
+
+    // Provider renewed with a new username on the same server.
+    logins.remove('neo.tv');
+    const renewed = XtreamCredentials(server: 'http://neo.tv:8080', username: 'alice2', password: 'new');
+    final updated = await m.connect(renewed, replaceId: c.id);
+    expect(updated.id, c.id);
+    expect(updated.status, ConnectionStatus.active);
+    expect(m.connections.value.length, 1);
+    final saved = await m.savedCredentials(c.id) as XtreamCredentials;
+    expect(saved.username, 'alice2');
+
+    // Another panel type cannot replace it.
+    await expectLater(m.connect(mag, replaceId: c.id), throwsA(isA<ProviderFailure>()));
+  });
+
   test('recheck when the vault can no longer open the credentials', () async {
     final m = manager();
     final c = await m.connect(neo);

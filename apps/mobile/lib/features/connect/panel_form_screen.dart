@@ -18,9 +18,12 @@ import 'panel_copy.dart';
 /// Panel login form (Xtream / M3U / Stalker) → Connect. Local checks first
 /// (instant), then one login call; the panel is saved only if it works.
 class PanelFormScreen extends ConsumerStatefulWidget {
-  const PanelFormScreen({super.key, required this.kind});
+  const PanelFormScreen({super.key, required this.kind, this.replaceId});
 
   final ProviderKind kind;
+
+  /// "Update login" for this saved panel (null = add a new panel).
+  final String? replaceId;
 
   @override
   ConsumerState<PanelFormScreen> createState() => _PanelFormScreenState();
@@ -40,6 +43,27 @@ class _PanelFormScreenState extends ConsumerState<PanelFormScreen> {
   @override
   void initState() {
     super.initState();
+    final replaceId = widget.replaceId;
+    if (replaceId != null) {
+      // Pre-fill server / username / MAC from the saved login (not the password).
+      PanelsService.manager.savedCredentials(replaceId).then((saved) {
+        if (!mounted || saved == null) return;
+        setState(() {
+          switch (saved) {
+            case XtreamCredentials x:
+              _a.text = x.server;
+              _b.text = x.username;
+            case M3uCredentials m:
+              _a.text = m.url;
+              _b.text = m.epgUrl ?? '';
+            case StalkerCredentials st:
+              _a.text = st.portal;
+              _b.text = st.mac;
+          }
+        });
+      });
+      return;
+    }
     if (widget.kind == ProviderKind.stalker) {
       PanelsService.manager.deviceMac().then((mac) {
         if (!mounted) return;
@@ -80,7 +104,7 @@ class _PanelFormScreenState extends ConsumerState<PanelFormScreen> {
     final manager = PanelsService.manager;
     final wasFirst = !PanelsService.hasPanel;
     try {
-      await manager.connect(creds, name: _name.text);
+      await manager.connect(creds, name: _name.text, replaceId: widget.replaceId);
       if (!mounted) return;
       final offer = wasFirst && await AccountService.shouldOffer(ref.read(accountPolicyProvider));
       if (!mounted) return;
@@ -262,7 +286,9 @@ class _PanelFormScreenState extends ConsumerState<PanelFormScreen> {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Text(
-                                  option?.title ?? copy.choosePanelTitle,
+                                  widget.replaceId != null
+                                      ? copy.panelUpdateLogin
+                                      : option?.title ?? copy.choosePanelTitle,
                                   style: TextStyle(
                                     color: AppColors.textPrimary,
                                     fontSize: 24,
@@ -271,7 +297,13 @@ class _PanelFormScreenState extends ConsumerState<PanelFormScreen> {
                                     height: 1.2,
                                   ),
                                 ),
-                                if ((option?.help ?? option?.subtitle) != null) ...[
+                                if (widget.replaceId != null) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    copy.panelUpdateLoginHint,
+                                    style: TextStyle(color: AppColors.textSecondary, fontSize: 14, height: 1.4),
+                                  ),
+                                ] else if ((option?.help ?? option?.subtitle) != null) ...[
                                   const SizedBox(height: 4),
                                   Text(
                                     option!.help ?? option.subtitle,

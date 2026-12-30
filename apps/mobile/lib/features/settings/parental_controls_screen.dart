@@ -19,7 +19,11 @@ class _ParentalControlsScreenState extends ConsumerState<ParentalControlsScreen>
   @override
   void initState() {
     super.initState();
-    ref.read(sessionProvider.notifier).refreshParentalPin();
+    // After the first frame: changing the session while the tree builds threw
+    // "Tried to modify a provider while the widget tree was building".
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(sessionProvider.notifier).refreshParentalPin();
+    });
   }
 
   Future<void> _setPin(AppCopy copy) async {

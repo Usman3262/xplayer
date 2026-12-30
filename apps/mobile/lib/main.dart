@@ -1,3 +1,7 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'core/design_preview.dart';
+
 import 'package:data/data.dart' show FavoriteCategories;
 
 import 'dart:async';
@@ -59,19 +63,29 @@ Future<void> main() async {
   FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
   applyAppOrientations();
   // Kick device caps + image-cache caps ASAP so low-end UI does not thrash.
-  unawaited(DeviceCapabilitiesStore.instance.ensureLoaded().then((c) {
-    RemoteLogs.setModel('${c.brand} ${c.model}'.trim());
-    Diag.event('APP', 'device ${c.brand} ${c.model}, android ${c.release} (sdk ${c.sdkInt}), tier ${c.tier.name}');
-  }));
+  unawaited(
+    DeviceCapabilitiesStore.instance.ensureLoaded().then((c) {
+      RemoteLogs.setModel('${c.brand} ${c.model}'.trim());
+      Diag.event(
+        'APP',
+        'device ${c.brand} ${c.model}, android ${c.release} (sdk ${c.sdkInt}), tier ${c.tier.name}',
+      );
+    }),
+  );
   widgetsBinding.addPostFrameCallback((_) {
     unawaited(logDeviceStartupDiag());
   });
   // App name comes from /app.config via the native launcher label.
   final packageInfo = await PackageInfo.fromPlatform();
   // Important log lines go to the server (support / remote testing).
-  await RemoteLogs.start(appVersion: '${packageInfo.version}+${packageInfo.buildNumber}');
-  Diag.event('APP', 'start ${packageInfo.version}+${packageInfo.buildNumber} '
-      '(${kDebugMode ? 'debug' : 'release'}), install ${RemoteLogs.deviceId}');
+  await RemoteLogs.start(
+    appVersion: '${packageInfo.version}+${packageInfo.buildNumber}',
+  );
+  Diag.event(
+    'APP',
+    'start ${packageInfo.version}+${packageInfo.buildNumber} '
+        '(${kDebugMode ? 'debug' : 'release'}), install ${RemoteLogs.deviceId}',
+  );
   AppBrand.init(packageInfo.appName);
   // Backend + admin config: cached config applies before the first frame
   // (instant, no network); the fresh one arrives in the background.
@@ -81,10 +95,28 @@ Future<void> main() async {
   DeviceCheckin.init(); // signed-in device ↔ account (8.3)
   EntitlementsService.init(); // 9.1 plan limits + feature offs
   await RemoteConfigService.init(appVersion: packageInfo.version);
-  unawaited(Analytics.start(appVersion: '${packageInfo.version}+${packageInfo.buildNumber}')); // 10.1
-  unawaited(AdsService.init()); // 9.3 own promos (cache first, refresh in background)
+  unawaited(
+    Analytics.start(
+      appVersion: '${packageInfo.version}+${packageInfo.buildNumber}',
+    ),
+  ); // 10.1
+  unawaited(
+    AdsService.init(),
+  ); // 9.3 own promos (cache first, refresh in background)
   LiveUpdates.init(); // 8.7: config + own account changes arrive within seconds
   await PanelsService.init();
+  if (isDesignPreview) {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('app_prefs_generation', 2);
+    await prefs.setBool('app_onboarding_done', true);
+    runApp(
+      ProviderScope(
+        overrides: [demoModeProvider.overrideWith((ref) => true)],
+        child: const MobileRootApp(),
+      ),
+    );
+    return;
+  }
   runApp(const ProviderScope(child: MobileRootApp()));
 }
 
@@ -113,7 +145,8 @@ class _MobileRootAppState extends ConsumerState<MobileRootApp>
     // Global theme (AppThemeConfig): a new theme rebuilds the whole app.
     AppThemeConfig.revision.addListener(_onThemeChanged);
     WidgetsBinding.instance.addObserver(this);
-    CatalogService.copy = () => AppCopy.ofLanguage(ref.read(sessionProvider).language);
+    CatalogService.copy = () =>
+        AppCopy.ofLanguage(ref.read(sessionProvider).language);
     _catalogSync.start();
     // Start the downloads controller with the app, not when a screen first
     // shows it: an interrupted download now continues after a restart
@@ -145,7 +178,9 @@ class _MobileRootAppState extends ConsumerState<MobileRootApp>
       container: ProviderScope.containerOf(context),
       router: ref.read(routerProvider),
     );
-    unawaited(FcmPush.init()); // 8.8 Firebase push (no-op without FIREBASE_* in env)
+    unawaited(
+      FcmPush.init(),
+    ); // 8.8 Firebase push (no-op without FIREBASE_* in env)
   }
 
   @override

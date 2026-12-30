@@ -8,6 +8,7 @@ import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/design_preview.dart';
 import '../../core/app_log.dart';
 import '../../core/app_update.dart';
 import '../../core/app_update_provider.dart';
@@ -171,6 +172,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         ? '/profiles'
         : '/home';
     AppLog.nav('splash→next', to: next);
+    if (isDesignPreview) {
+      context.go(kPreviewRoute);
+      return;
+    }
     context.go(next);
     // Client 18 Oct #4: started without internet → straight to downloads.
     if (session.offline && next == '/home') context.push('/downloads');
@@ -188,58 +193,100 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       if (ready) _tryGoNext();
     });
 
+    // Onn Player splash (design 2026-12-30): black fading to deep red, the
+    // ffmpeg-made intro animation in the middle, then the next page.
+    final introW = (size.shortestSide * 0.62).clamp(200.0, 340.0);
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          const DecoratedBox(
+          DecoratedBox(
             decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment(0, -0.15),
-                radius: 1.1,
-                colors: [Color(0xFF0A1520), Color(0xFF000000)],
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: const [0, 0.55, 1],
+                colors: [AppColors.background, AppColors.background, AppColors.secondary],
               ),
             ),
           ),
           Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 28),
-              child: AppSplashBrand(
+            child: _IntroAnimation(
+              width: introW,
+              onFirstFrame: _removeNativeSplash,
+              onComplete: _onAnimComplete,
+              fallback: AppSplashBrand(
                 markHeight: markH,
                 wordmarkHeight: wordH,
-                duration:
-                    DeviceCapabilitiesStore.instance.current?.tier ==
-                        DeviceTier.low
-                    ? const Duration(milliseconds: 1800)
-                    : const Duration(milliseconds: 3200),
+                duration: const Duration(milliseconds: 1800),
                 onFirstFrame: _removeNativeSplash,
                 onComplete: _onAnimComplete,
               ),
             ),
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 40,
-            child: SafeArea(
-              top: false,
-              child: Center(
-                child: Container(
-                  width: 128,
-                  height: 3,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(99),
-                    gradient: LinearGradient(
-                      colors: [AppColors.cyan, AppColors.magenta],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
         ],
       ),
+    );
+  }
+}
+
+
+/// Plays the intro animation once and reports when it is done. The image
+/// decoder plays animated WebP natively (no video player at start-up).
+class _IntroAnimation extends StatefulWidget {
+  const _IntroAnimation({
+    required this.width,
+    required this.onFirstFrame,
+    required this.onComplete,
+    required this.fallback,
+  });
+
+  final double width;
+  final VoidCallback onFirstFrame;
+  final VoidCallback onComplete;
+  final Widget fallback;
+
+  @override
+  State<_IntroAnimation> createState() => _IntroAnimationState();
+}
+
+class _IntroAnimationState extends State<_IntroAnimation> {
+  bool _failed = false;
+  bool _started = false;
+  Timer? _done;
+
+  @override
+  void dispose() {
+    _done?.cancel();
+    super.dispose();
+  }
+
+  void _start() {
+    if (_started) return;
+    _started = true;
+    widget.onFirstFrame();
+    _done = Timer(AppAssets.introDuration, widget.onComplete);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_failed) return widget.fallback;
+    return Image.asset(
+      AppAssets.introAnimation,
+      package: AppAssets.package,
+      width: widget.width,
+      gaplessPlayback: true,
+      frameBuilder: (context, child, frame, _) {
+        if (frame != null) WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+        return child;
+      },
+      errorBuilder: (context, _, _) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && !_failed) setState(() => _failed = true);
+        });
+        return const SizedBox.shrink();
+      },
     );
   }
 }

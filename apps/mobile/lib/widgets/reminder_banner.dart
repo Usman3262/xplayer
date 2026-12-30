@@ -54,7 +54,7 @@ class _ReminderBannerState extends ConsumerState<ReminderBanner> {
             top: 0,
             child: SafeArea(
               child: Material(
-                color: const Color(0xFF141A26),
+                color: AppColors.surface,
                 elevation: 8,
                 borderRadius: BorderRadius.circular(14),
                 child: Padding(

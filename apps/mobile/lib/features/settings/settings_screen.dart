@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 
 import '../auth/login_screen.dart' show showSupportHelpSheet;
 
+import '../../core/profile_nav.dart';
 import '../../core/demo_mode.dart';
 import '../../core/remote_config.dart';
 import '../../core/providers.dart';
@@ -76,25 +77,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             NeonTap(
               onTap: () {
                 playUiTap(ref);
-                context.push('/profiles');
+                openProfilePicker(context, ref);
               },
               child: Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(16),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Colors.white.withValues(alpha: 0.10), AppColors.surface.withValues(alpha: 0.94)],
-                  ),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.cyan.withValues(alpha: 0.10),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
+                  color: AppColors.surfaceElevated,
                 ),
                 child: Row(
                   children: [
@@ -423,21 +412,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           padding: const EdgeInsets.only(bottom: 8, top: 8),
           child: Text(
             title,
-            style: TextStyle(color: AppColors.cyan, fontWeight: FontWeight.w800, letterSpacing: 1, fontSize: 12),
+            style: TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600, letterSpacing: 0.4, fontSize: 13),
           ),
         ),
         Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Colors.white.withValues(alpha: 0.08), AppColors.surface.withValues(alpha: 0.94)],
-            ),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
-            boxShadow: [
-              BoxShadow(color: AppColors.cyan.withValues(alpha: 0.08), blurRadius: 18, offset: const Offset(0, 8)),
-            ],
+            color: AppColors.surfaceElevated,
           ),
           clipBehavior: Clip.antiAlias,
           child: Material(

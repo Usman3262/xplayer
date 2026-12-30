@@ -319,7 +319,7 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: const Color(0xCC111622),
+                      color: AppColors.surface.withValues(alpha: 0.8),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: Colors.white.withValues(alpha: 0.1),
@@ -509,7 +509,7 @@ class _RenameDeviceDialogState extends State<_RenameDeviceDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: const Color(0xFF111622),
+      backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
         side: BorderSide(color: Colors.white.withValues(alpha: 0.1)),

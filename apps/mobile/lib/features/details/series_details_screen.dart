@@ -160,9 +160,11 @@ class _SeriesDetailsScreenState extends ConsumerState<SeriesDetailsScreen> {
                             );
                           },
                           style: IconButton.styleFrom(
-                            backgroundColor: AppColors.cyan,
-                            foregroundColor: Colors.black,
-                            padding: const EdgeInsets.all(14),
+                            // Onn design: dark disc with a white ring.
+                            backgroundColor: Colors.black.withValues(alpha: 0.45),
+                            foregroundColor: Colors.white,
+                            side: const BorderSide(color: Colors.white, width: 1.6),
+                            padding: const EdgeInsets.all(12),
                           ),
                           icon: const Icon(Icons.play_arrow_rounded, size: 32),
                         ),
@@ -173,15 +175,15 @@ class _SeriesDetailsScreenState extends ConsumerState<SeriesDetailsScreen> {
               ),
               const SizedBox(height: 14),
               Text(
-                resolved.displayTitle.toUpperCase(),
+                resolved.displayTitle,
                 style: Theme.of(context).textTheme.headlineMedium
-                    ?.copyWith(fontWeight: FontWeight.w900),
+                    ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.3),
               ),
               if (resolved.subtitle != null)
                 Text(
-                  resolved.subtitle!.toUpperCase(),
+                  resolved.subtitle!,
                   style: TextStyle(
-                    color: AppColors.cyan,
+                    color: AppColors.textSecondary,
                     letterSpacing: 1.4,
                     fontWeight: FontWeight.w700,
                   ),
@@ -515,7 +517,7 @@ class _Action extends StatelessWidget {
       onTap: onTap,
       child: Column(
         children: [
-          Icon(icon, color: AppColors.cyan),
+          Icon(icon, color: AppColors.textPrimary),
           const SizedBox(height: 4),
           Text(label, style: const TextStyle(fontSize: 11)),
         ],

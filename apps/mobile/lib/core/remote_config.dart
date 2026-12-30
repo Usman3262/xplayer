@@ -1,3 +1,4 @@
+import 'design_preview.dart';
 import 'dart:io' show Platform;
 
 import 'package:data/data.dart';
@@ -55,7 +56,7 @@ class RemoteConfigService {
 
   static void _apply(RemoteConfig c) {
     if (c.version == 0) return; // nothing published / cached yet
-    if (c.theme.isNotEmpty) AppThemeConfig.applyJson(c.theme);
+    if (c.theme.isNotEmpty && !isDesignPreview) AppThemeConfig.applyJson(c.theme);
     AppBrand.setDisplayOverride(c.stringSetting('branding.display_name', ''));
     final logo = c.stringSetting('branding.logo_url', '').trim();
     AppLogo.remoteUrl = logo.startsWith('https://') ? logo : null;

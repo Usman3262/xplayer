@@ -40,6 +40,9 @@ class PanelsService {
     // Then fill / refresh the local catalog in the background.
     Future<void>.delayed(const Duration(seconds: 2), () async {
       await manager.recheckAll();
+      if (manager.connections.value.any((c) => c.enabled && c.status == ConnectionStatus.active)) {
+        await OfflineDownloadPolicy.recordPanelOnline();
+      }
       await CatalogService.syncAll();
     });
   }

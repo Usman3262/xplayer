@@ -1,7 +1,7 @@
 name: player_mobile
 description: XPlayer media player for Android and iOS.
 publish_to: "none"
-version: 6.0.37+146
+version: 6.0.38+147
 
 environment:
   sdk: ^3.13.2
@@ -44,6 +44,7 @@ dependencies:
   share_plus: ^13.3.1
   firebase_core: ^5.2.0
   firebase_messaging: ^17.1.0
+  webview_flutter: ^4.14.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -66,13 +67,13 @@ flutter_launcher_icons:
   # App icon source: packages/design_system/assets/branding (tool/branding/make_xplayer_brand.py).
   # Same art on Android, iPhone and TV.
   image_path: ../../packages/design_system/assets/branding/xplayer_launcher.png
-  adaptive_icon_background: "#0D0607"
+  adaptive_icon_background: "#000000"
   adaptive_icon_foreground: ../../packages/design_system/assets/branding/xplayer_launcher_fg.png
   # The frame reaches the edges: Android masks show the centre 72 of 108 dp,
   # so 18% keeps the whole frame inside the mask (as on TV).
-  adaptive_icon_foreground_inset: 18
+  adaptive_icon_foreground_inset: 8
   remove_alpha_ios: true
-  background_color_ios: "#0D0607"
+  background_color_ios: "#000000"
   web:
     generate: false
   macos:
@@ -81,13 +82,13 @@ flutter_launcher_icons:
 # Color-only native splash so Android 12+ does not enlarge the launcher icon
 # as a pre-splash. Flutter SplashScreen paints the brand mark.
 flutter_native_splash:
-  color: "#0D0607"
+  color: "#000000"
   # Android 12+ styles point to @drawable/splash_blank (no static
   # logo before the animation). Re-running flutter_native_splash resets
   # values-v31/styles.xml: put splash_blank back afterwards.
   android_12:
-    color: "#0D0607"
-    icon_background_color: "#0D0607"
+    color: "#000000"
+    icon_background_color: "#000000"
     # Explicit splash mark (not launcher) — prevents full-screen icon zoom.
     image: ../../packages/design_system/assets/branding/xplayer_splash.png
   ios: true

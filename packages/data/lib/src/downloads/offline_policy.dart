@@ -86,6 +86,19 @@ class OfflineDownloadPolicy {
     }
   }
 
+  /// Panel mode: a successful panel check counts as the online check-in
+  /// (the old server's `/me` is no longer called). Keeps the account owner
+  /// and wipe rules; clears the old server's subscription facts, which no
+  /// longer get refreshed. Never throws.
+  static Future<void> recordPanelOnline() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_kCheckedAt, _now().millisecondsSinceEpoch);
+      await prefs.remove(_kStatus);
+      await prefs.remove(_kEndsAt);
+    } catch (_) {}
+  }
+
   /// The user signed out: downloads are deleted and offline play stops.
   static Future<void> signedOut() async {
     try {

@@ -114,6 +114,20 @@ class CatalogStore {
         }
       });
 
+  /// Live categories that hold at least one channel with a programme guide
+  /// (the "EPG only" filter hides the rest).
+  Future<Set<String>> guideCategoryIds(String panelId, {bool? adult = false}) async {
+    final cat = db.channels.categoryId;
+    final q = db.selectOnly(db.channels, distinct: true)
+      ..addColumns([cat])
+      ..where(db.channels.panelId.equals(panelId) &
+          db.channels.epgId.isNotNull() &
+          db.channels.epgId.equals('').not() &
+          cat.isNotNull());
+    if (adult != null) q.where(db.channels.adult.equals(adult));
+    return {for (final r in await q.get()) r.read(cat)!};
+  }
+
   /// Channels the panel records (catch-up), for the sync log.
   Future<int> catchupChannelCount(String panelId) async {
     final n = db.channels.id.count();
@@ -203,9 +217,13 @@ class CatalogStore {
 
   /// A page of channels in panel order; pass the last row's `sort` as
   /// [afterSort] for the next page.
-  Future<List<(ProviderChannel, int)>> channels(String panelId, {String? categoryId, int limit = 60, int? afterSort, bool? adult = false}) async {
+  ///
+  /// [guideOnly]: only channels with a programme guide (EPG id from the panel).
+  Future<List<(ProviderChannel, int)>> channels(String panelId,
+      {String? categoryId, int limit = 60, int? afterSort, bool? adult = false, bool guideOnly = false}) async {
     final q = db.select(db.channels)..where((c) => c.panelId.equals(panelId));
     if (adult != null) q.where((c) => c.adult.equals(adult));
+    if (guideOnly) q.where((c) => c.epgId.isNotNull() & c.epgId.equals('').not());
     if (categoryId != null) q.where((c) => c.categoryId.equals(categoryId));
     if (afterSort != null) q.where((c) => c.sort.isBiggerThanValue(afterSort));
     q
@@ -629,12 +647,14 @@ class CatalogStore {
     return [for (final r in await query.get()) _series(r)];
   }
 
-  Future<List<ProviderChannel>> searchChannels(String panelId, String q, {int limit = 40, int offset = 0, String? categoryId, bool? adult = false}) async {
+  Future<List<ProviderChannel>> searchChannels(String panelId, String q,
+      {int limit = 40, int offset = 0, String? categoryId, bool? adult = false, bool guideOnly = false}) async {
     final pattern = _like(q);
     if (pattern == null) return const [];
     final query = db.select(db.channels)
       ..where((c) => c.panelId.equals(panelId) & _nameLike(c.name, pattern));
     if (adult != null) query.where((c) => c.adult.equals(adult));
+    if (guideOnly) query.where((c) => c.epgId.isNotNull() & c.epgId.equals('').not());
     if (categoryId != null) query.where((c) => c.categoryId.equals(categoryId));
     query
       ..orderBy([(c) => OrderingTerm(expression: c.sort)])

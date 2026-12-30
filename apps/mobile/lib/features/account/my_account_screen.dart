@@ -3,6 +3,7 @@ import 'package:domain/domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/profile_nav.dart';
 import '../../core/library_controller.dart';
 import '../home/home_screen.dart' show ContinueRow;
 import '../../core/media_nav.dart';
@@ -61,7 +62,7 @@ class MyAccountScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           NeonTap(
-            onTap: () => context.push('/profiles'),
+            onTap: () => openProfilePicker(context, ref),
             child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(

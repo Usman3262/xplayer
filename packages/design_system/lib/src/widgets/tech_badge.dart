@@ -22,7 +22,8 @@ class TechBadge extends StatelessWidget {
     final label = badgeText(this.label);
     final tone = soon ? BadgeTone.magenta : this.tone;
     final colors = switch (tone) {
-      BadgeTone.cyan => (AppColors.cyan, AppColors.cyan.withValues(alpha: 0.15)),
+      // Default tags (HD, 4K, DEMO…) are quiet grey in the Onn design.
+      BadgeTone.cyan => (Colors.white.withValues(alpha: 0.85), Colors.black.withValues(alpha: 0.55)),
       BadgeTone.magenta => (AppColors.magenta, AppColors.magenta.withValues(alpha: 0.18)),
       BadgeTone.gold => (AppColors.gold, AppColors.gold.withValues(alpha: 0.16)),
       BadgeTone.neutral => (AppColors.textPrimary, AppColors.surfaceElevated),
@@ -37,7 +38,7 @@ class TechBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.$2,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: colors.$1.withValues(alpha: 0.55)),
+        border: Border.all(color: colors.$1.withValues(alpha: tone == BadgeTone.cyan ? 0.25 : 0.55)),
       ),
       child: Text(
         label,

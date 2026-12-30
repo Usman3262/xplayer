@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/media_nav.dart';
 import '../../core/providers.dart';
 import '../../core/session_controller.dart';
 
@@ -13,12 +14,20 @@ const _maxDaysBack = 7;
 
 /// TV guide of one channel: today and, on channels the panel records, the
 /// past days. Recorded programmes that ended can be watched again.
-Future<void> showLiveGuideSheet(BuildContext context, MediaItem channel) => showModalBottomSheet<void>(
+///
+/// [fromList]: opened from a channel list (not the player): a recorded
+/// programme opens the catch-up player on top, the programme on now opens
+/// the live channel.
+Future<void> showLiveGuideSheet(BuildContext context, MediaItem channel, {bool fromList = false}) =>
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
       showDragHandle: true,
-      builder: (_) => FractionallySizedBox(heightFactor: 0.8, child: _LiveGuideSheet(channel: channel)),
+      builder: (_) => FractionallySizedBox(
+        heightFactor: 0.8,
+        child: _LiveGuideSheet(channel: channel, fromList: fromList),
+      ),
     );
 
 /// "Start over": the programme on now, from its beginning (catch-up link of
@@ -44,9 +53,10 @@ String catchupLocation(String channelId, EpgEntry p, {String? channelName}) => U
     ).toString();
 
 class _LiveGuideSheet extends ConsumerStatefulWidget {
-  const _LiveGuideSheet({required this.channel});
+  const _LiveGuideSheet({required this.channel, this.fromList = false});
 
   final MediaItem channel;
+  final bool fromList;
 
   @override
   ConsumerState<_LiveGuideSheet> createState() => _LiveGuideSheetState();
@@ -129,12 +139,20 @@ class _LiveGuideSheetState extends ConsumerState<_LiveGuideSheet> {
                   final e = list[i];
                   final onNow = e.isOnAt(now);
                   final past = e.end.isBefore(now);
-                  final canWatch = (past && e.archived && keeps > 0) || (onNow && keeps > 0);
+                  final recorded = past && e.archived && keeps > 0;
+                  final canWatch = recorded || (onNow && (keeps > 0 || widget.fromList));
                   return ListTile(
                     onTap: canWatch
                         ? () {
+                            final nav = GoRouter.of(context);
                             Navigator.of(context).pop();
-                            context.pushReplacement(catchupLocation(c.id, e, channelName: c.displayTitle));
+                            if (!widget.fromList) {
+                              nav.pushReplacement(catchupLocation(c.id, e, channelName: c.displayTitle));
+                            } else if (onNow) {
+                              openMediaBrowse(nav.routerDelegate.navigatorKey.currentContext ?? context, c);
+                            } else {
+                              nav.push(catchupLocation(c.id, e, channelName: c.displayTitle));
+                            }
                           }
                         : null,
                     leading: SizedBox(

@@ -40,7 +40,7 @@ class PrimaryButton extends StatelessWidget {
             mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 22, color: filled ? Colors.black : color),
+                Icon(icon, size: 22, color: filled ? Colors.white : color),
                 const SizedBox(width: 6),
               ],
               Flexible(
@@ -48,9 +48,9 @@ class PrimaryButton extends StatelessWidget {
                   label,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: filled ? Colors.black : AppColors.textPrimary,
-                    fontWeight: AppFonts.control(FontWeight.w800),
-                    fontSize: 14,
+                    color: AppColors.textPrimary,
+                    fontWeight: AppFonts.control(FontWeight.w700),
+                    fontSize: 15,
                   ),
                 ),
               ),
@@ -66,7 +66,7 @@ class PrimaryButton extends StatelessWidget {
               onPressed: enabled ? onPressed : null,
               style: FilledButton.styleFrom(
                 backgroundColor: color,
-                foregroundColor: Colors.black,
+                foregroundColor: Colors.white,
                 // Stay primary while loading (don't fade to grey).
                 disabledBackgroundColor: loading
                     ? color

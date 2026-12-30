@@ -19,6 +19,9 @@ class DownloadCancelToken {
   }
 
   void _onCancel(void Function() l) => _listeners.add(l);
+
+  /// Runs [l] when the token is cancelled (closes sockets at once).
+  void addListener(void Function() l) => _onCancel(l);
 }
 
 /// Thrown for HTTP status / transport failures (message has no URL).

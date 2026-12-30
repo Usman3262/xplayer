@@ -33,6 +33,7 @@ export 'src/device/tv_platform_profile.dart';
 export 'src/local/category_order_store.dart';
 export 'src/downloads/download_engine.dart';
 export 'src/downloads/download_space.dart';
+export 'src/downloads/hls_download.dart';
 export 'src/downloads/offline_policy.dart';
 export 'src/downloads/playback_arbiter.dart';
 export 'src/remote/downloads_api.dart';

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_fonts.dart';
-import '../theme/app_glass.dart';
 
 class CategoryChip extends StatelessWidget {
   const CategoryChip({
@@ -26,10 +25,13 @@ class CategoryChip extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: AppGlass.surface(
-            radius: BorderRadius.circular(999),
-            selected: selected,
+          // Onn Player chip (design 2026-12-30): small rounded red pill;
+          // unselected = red outline.
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.primary : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: AppColors.primary, width: 1.2),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -37,7 +39,7 @@ class CategoryChip extends StatelessWidget {
               Text(
                 label,
                 style: TextStyle(
-                  color: selected ? Colors.black : AppColors.textPrimary,
+                  color: AppColors.textPrimary,
                   fontWeight: AppFonts.control(FontWeight.w700),
                   fontSize: 12,
                 ),

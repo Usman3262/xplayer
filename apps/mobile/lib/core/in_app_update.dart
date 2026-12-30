@@ -25,7 +25,7 @@ Future<void> runInAppUpdate(BuildContext context, AppUpdateInfo info, {required 
         builder: (_) => PopScope(
           canPop: false,
           child: AlertDialog(
-            backgroundColor: const Color(0xFF1A1F2A),
+            backgroundColor: AppColors.surfaceElevated,
             title: Text(copy.updateDownloading,
                 style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
             content: ValueListenableBuilder<double?>(

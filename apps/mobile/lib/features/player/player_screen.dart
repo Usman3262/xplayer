@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'package:video_player/video_player.dart' as native_video;
+
 import 'native_playback_view.dart';
 import 'live_guide_sheet.dart';
 import 'video_screen_mode.dart';
@@ -67,6 +69,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   final List<StreamSubscription<dynamic>> _subs = [];
 
   bool showControls = true;
+
   /// Fit / Stretch / Fill screen / Zoom / 16:9 / 4:3 ([VideoScreenMode]).
   /// Movies / series always open in Fit (a change lasts for that title); Live TV
   /// and Sports always open in Stretch (CEO 25 Oct, the client's Strong 8K
@@ -74,6 +77,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   /// that channel only.
   VideoScreenMode _screenMode = VideoScreenMode.fit;
   bool _screenModePicked = false;
+
   /// Mode name shown for a moment after the chrome button changes it.
   String? _screenModeFlash;
   Timer? _screenModeFlashTimer;
@@ -109,35 +113,35 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   }
 
   String _screenModeLabel(AppCopy copy, VideoScreenMode m) => switch (m) {
-        VideoScreenMode.fit => copy.videoModeFit,
-        VideoScreenMode.stretch => copy.videoModeStretchFull,
-        VideoScreenMode.fill => copy.videoModeStretch,
-        VideoScreenMode.zoom => copy.videoModeZoom,
-        VideoScreenMode.ratio16x9 => '16:9',
-        VideoScreenMode.ratio4x3 => '4:3',
-      };
+    VideoScreenMode.fit => copy.videoModeFit,
+    VideoScreenMode.stretch => copy.videoModeStretchFull,
+    VideoScreenMode.fill => copy.videoModeStretch,
+    VideoScreenMode.zoom => copy.videoModeZoom,
+    VideoScreenMode.ratio16x9 => '16:9',
+    VideoScreenMode.ratio4x3 => '4:3',
+  };
 
   String _screenModeHint(AppCopy copy, VideoScreenMode m) => switch (m) {
-        VideoScreenMode.fit => copy.videoModeFitHint,
-        VideoScreenMode.stretch => copy.videoModeStretchFullHint,
-        VideoScreenMode.fill => copy.videoModeStretchHint,
-        VideoScreenMode.zoom => copy.videoModeZoomHint,
-        _ => copy.videoModeRatioHint,
-      };
+    VideoScreenMode.fit => copy.videoModeFitHint,
+    VideoScreenMode.stretch => copy.videoModeStretchFullHint,
+    VideoScreenMode.fill => copy.videoModeStretchHint,
+    VideoScreenMode.zoom => copy.videoModeZoomHint,
+    _ => copy.videoModeRatioHint,
+  };
 
   IconData _screenModeIcon(VideoScreenMode m) => switch (m) {
-        VideoScreenMode.fit => Icons.fit_screen_rounded,
-        VideoScreenMode.stretch => Icons.aspect_ratio_rounded,
-        VideoScreenMode.fill => Icons.settings_overscan_rounded,
-        VideoScreenMode.zoom => Icons.crop_free_rounded,
-        _ => Icons.aspect_ratio_rounded,
-      };
+    VideoScreenMode.fit => Icons.fit_screen_rounded,
+    VideoScreenMode.stretch => Icons.aspect_ratio_rounded,
+    VideoScreenMode.fill => Icons.settings_overscan_rounded,
+    VideoScreenMode.zoom => Icons.crop_free_rounded,
+    _ => Icons.aspect_ratio_rounded,
+  };
 
   Future<void> _pickScreenMode() async {
     final copy = _copy;
     final picked = await showModalBottomSheet<VideoScreenMode>(
       context: context,
-      backgroundColor: const Color(0xFF141414),
+      backgroundColor: AppColors.surface,
       builder: (ctx) => SafeArea(
         child: ListView(
           shrinkWrap: true,
@@ -158,13 +162,16 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     );
     if (picked != null && mounted) _setScreenMode(picked);
   }
+
   bool _showVolumeSlider = false;
   Timer? _hideControls;
+
   /// Player lock (client 17 Oct, like Netflix): controls hidden, touches and
   /// swipes ignored; a tap shows the lock button, which unlocks.
   bool _locked = false;
   bool _lockHint = false;
   Timer? _lockHintTimer;
+
   /// Double-tap seek flash (±10s). Null when idle.
   int? _seekFlashSec;
   DateTime? _lastTapAt;
@@ -173,6 +180,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   native_video.VideoPlayerController? _nativePlayer;
   bool _failed = false;
   bool _decoderLimited = false;
+
   /// HD copy of a 4K movie this device cannot decode (client 20 Oct).
   MediaItem? _hdAlternative;
   bool _initializing = false;
@@ -193,17 +201,20 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   double _speed = 1.0;
   double _volume = 1.0;
   double _volumeBeforeMute = 1.0;
+
   /// Task #143 #15: left-edge vertical drag dims video (no plugin).
   double _brightnessDim = 0.0;
   double? _gestureStartY;
   double? _gestureStartValue;
   bool _gestureVolume = false;
   String? _gestureHud;
+
   /// 0–1 fill for vertical volume/brightness HUD while dragging.
   double? _gestureHudLevel;
   String _title = AppBrand.name;
   MediaItem? _media;
   String? _playbackId;
+
   /// Active stream URL for iOS PiP handoff (C8).
   String? _deviceId;
   String _contentType = 'vod';
@@ -226,22 +237,27 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   Duration _duration = Duration.zero;
   DateTime? _liveOpenedAt;
   bool _userBehindLive = false;
+
   /// Buffered part of a live channel around the picture (mpv only); live
   /// seeking stays inside it (client 21 Oct mobile #4).
   LiveSeekWindow _liveWin = LiveSeekWindow.none;
   Timer? _liveWinTimer;
   bool _liveRawLogged = false;
   bool _liveWinLogged = false;
+
   /// How far the picture is behind live, from the viewer's own seeks. The
   /// buffer cannot tell: after a rewind the player stops reading until it
   /// catches up with its read-ahead limit, so the stream stays behind (seen
   /// on the emulator 21 Oct) and the newest part is not in memory.
   Duration _liveDelay = Duration.zero;
+
   /// Buffer as mpv reports it (before [_liveDelay] is applied).
   LiveSeekWindow _liveRaw = LiveSeekWindow.none;
   bool _liveExactSeek = false;
+
   /// A live seek is running; the window is re-measured after it lands.
   bool _liveSeeking = false;
+
   /// Where pending live seeks are heading, so quick repeated ±10 add up.
   Duration? _liveSeekTarget;
   AppMediaRepository? _mediaRepo;
@@ -275,12 +291,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   AppFailureKind? _lastOpenFailureKind;
   AppFailureKind? _midPlayFailureKind;
   AppRecoveryBudget _recovery = AppRecoveryBudget();
+
   /// M2 host failover budget across mid-play re-inits (stop+start for new host).
   int _hostFailoverBudget = 2;
   bool _recovering = false;
   AppDecoderMode _decoderMode = AppDecoderMode.auto;
 
   static const _speeds = [0.75, 1.0, 1.25, 1.5, 2.0];
+
   /// How close to the reported end counts as "caught up" after a DVR scrub.
   static const _liveEdgeTolerance = Duration(seconds: 20);
 
@@ -295,8 +313,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   bool _nativeEnded = false;
   String? _resolvedSeriesId;
 
-  bool get _isEpisode =>
-      _episodeIndex >= 0 && _episodePlaylist.isNotEmpty;
+  bool get _isEpisode => _episodeIndex >= 0 && _episodePlaylist.isNotEmpty;
 
   bool get _isLivePlayback =>
       _contentType == 'live' ||
@@ -325,7 +342,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     final raw = await appMpvGet(player, 'demuxer-cache-state');
     if (!_liveRawLogged) {
       _liveRawLogged = true;
-      _diag?.pb('LIVE_CACHE_STATE ${raw.length > 300 ? raw.substring(0, 300) : raw}');
+      _diag?.pb(
+        'LIVE_CACHE_STATE ${raw.length > 300 ? raw.substring(0, 300) : raw}',
+      );
     }
     if (raw == '?' || !mounted || !identical(_player, player)) return;
     _liveRaw = LiveSeekWindow.parse(raw);
@@ -333,8 +352,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     final w = LiveSeekWindow(behind: _liveRaw.behind, ahead: _liveDelay);
     if (!_liveWinLogged) {
       _liveWinLogged = true;
-      _diag?.pb('LIVE_WINDOW behind=${w.behind.inSeconds}s '
-          'buffered=${_liveRaw.ahead.inSeconds}s');
+      _diag?.pb(
+        'LIVE_WINDOW behind=${w.behind.inSeconds}s '
+        'buffered=${_liveRaw.ahead.inSeconds}s',
+      );
     }
     if (w.behind.inSeconds != _liveWin.behind.inSeconds ||
         w.ahead.inSeconds != _liveWin.ahead.inSeconds) {
@@ -349,8 +370,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     if (_liveWin.seekable || _liveSeeking) return;
     if (_duration.inMilliseconds <= 0) return;
     if (_position >= _duration - _liveEdgeTolerance) {
-      _diag?.pb('LIVE_EDGE by clock pos=${_position.inSeconds}s '
-          'dur=${_duration.inSeconds}s');
+      _diag?.pb(
+        'LIVE_EDGE by clock pos=${_position.inSeconds}s '
+        'dur=${_duration.inSeconds}s',
+      );
       _userBehindLive = false;
     }
   }
@@ -385,7 +408,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     ScreenAwake.acquire(this);
     WidgetsBinding.instance.addObserver(this);
     _liveWinTimer = Timer.periodic(
-        const Duration(seconds: 1), (_) => unawaited(_pollLiveWindow()));
+      const Duration(seconds: 1),
+      (_) => unawaited(_pollLiveWindow()),
+    );
     _mediaRepo = ref.read(mediaRepositoryProvider);
     _library = ref.read(libraryProvider.notifier);
     _pb.addListener(() {
@@ -409,8 +434,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     AppPip.inPip.addListener(_onPipChanged);
     // iPhone PiP window buttons drive our player.
     AppPip.onIosSetPlaying = _onIosPipSetPlaying;
-    AppPip.onIosSkip =
-        (ms) => unawaited(_seekBy(Duration(milliseconds: ms)));
+    AppPip.onIosSkip = (ms) => unawaited(_seekBy(Duration(milliseconds: ms)));
     // Background sound (client 23 Oct #7): Android silenced the player in the
     // background without a foreground media service. Started here (Android 12+
     // does not allow starting it from the background), stopped on close.
@@ -562,8 +586,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     await Future<void>.delayed(const Duration(milliseconds: 2500));
     if (!current()) return;
     if (advanced(before)) {
-      _diag?.pb('EOF ignored after picture switch; playback continues '
-          'pos=${player.state.position.inSeconds}s');
+      _diag?.pb(
+        'EOF ignored after picture switch; playback continues '
+        'pos=${player.state.position.inSeconds}s',
+      );
       return;
     }
     // Paused by the viewer: a still clock is expected. Never start it here;
@@ -699,9 +725,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     // Only a hint for the diagnostics log, so it no longer delays the start
     // (client 5 Nov: "opening videos is slow across all sections"; every
     // play waited for this DNS + TCP probe, up to 4 s, before the request).
-    unawaited(appServerReachable().then((up) {
-      if (!up) Diag.pb('PLAY probe: server not reached in 4 s; playback tried anyway');
-    }));
+    unawaited(
+      appServerReachable().then((up) {
+        if (!up)
+          Diag.pb(
+            'PLAY probe: server not reached in 4 s; playback tried anyway',
+          );
+      }),
+    );
     if (!mounted || _leaving) return;
     final ok = await _openRemotePlayback();
     if (!mounted) return;
@@ -719,10 +750,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     final m = _media;
     if (m == null) return (null, null);
     final sub = (m.subtitle ?? '').trim();
-    final isSeries = m.kind == MediaKind.series ||
+    final isSeries =
+        m.kind == MediaKind.series ||
         (m.seriesId != null && m.seriesId!.isNotEmpty);
-    final name =
-        cleanDisplayName(m.title, keepQuality: _isLivePlayback).trim();
+    final name = cleanDisplayName(m.title, keepQuality: _isLivePlayback).trim();
     final title = isSeries && sub.isNotEmpty ? '$name · $sub' : name;
     String? category;
     final catId = (m.categoryId ?? '').trim();
@@ -731,8 +762,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         final kind = _isLivePlayback
             ? MediaKind.live
             : (isSeries ? MediaKind.series : MediaKind.movie);
-        final cats =
-            await ref.read(catalogRepositoryProvider).getCategories(kind);
+        final cats = await ref
+            .read(catalogRepositoryProvider)
+            .getCategories(kind);
         category = cats
             .where((c) => c.id == catId)
             .map((c) => cleanDisplayName(c.name).trim())
@@ -793,7 +825,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           ep = await _episodeInSeries(catalog, sid, widget.id);
           // The season list is for the next-episode strip only: it loads beside
           // the start instead of before it (client 5 Nov: slow playback start).
-          unawaited(_loadEpisodePlaylist(catalog, sid, widget.id).catchError((_) {}));
+          unawaited(
+            _loadEpisodePlaylist(catalog, sid, widget.id).catchError((_) {}),
+          );
         }
         item = MediaItem(
           id: widget.id,
@@ -869,9 +903,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               _failed = true;
               // Admin stop: no "Watch here" / manage-devices lease UI.
               _conflict = !admin;
-              _error = admin
-                  ? _copy.playbackStoppedByOperatorTitle
-                  : msg;
+              _error = admin ? _copy.playbackStoppedByOperatorTitle : msg;
               _ready = false;
             });
           }
@@ -926,7 +958,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _contentType = contentType;
       // Live TV / Sports: Stretch (CEO 25 Oct) unless the customer changed it
       // on this channel.
-      if (_isLivePlayback && !_screenModePicked && _screenMode != VideoScreenMode.liveDefault) {
+      if (_isLivePlayback &&
+          !_screenModePicked &&
+          _screenMode != VideoScreenMode.liveDefault) {
         setState(() => _screenMode = VideoScreenMode.liveDefault);
       }
 
@@ -1088,8 +1122,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         _diag?.pb('ENGINE native-first failed; trying mpv');
         opened = await _openNetwork(lease.playUrl, label: 'APP');
       }
-      if (!opened &&
-          _lastOpenFailureKind == AppFailureKind.connectionLimit) {
+      if (!opened && _lastOpenFailureKind == AppFailureKind.connectionLimit) {
         opened = await _waitForFreeLine(lease.playUrl);
       }
       final openFailure = _lastOpenFailureKind;
@@ -1186,14 +1219,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         for (final (i, alt) in lease.alternatePlayUrls.indexed) {
           if (opened || !mounted || _leaving) break;
           if (!_alternateMayHelp(_lastOpenFailureKind)) break;
-          _diag?.pb(
-            'HOST_FAILOVER ALTERNATE ${i + 1} ${describePlayUrl(alt)}',
-          );
+          _diag?.pb('HOST_FAILOVER ALTERNATE ${i + 1} ${describePlayUrl(alt)}');
           opened = await _openNetwork(alt, label: 'APP');
         }
       }
       if (!opened) {
-        unawaited(NetworkWatch.suspect(Uri.tryParse(lease.playUrl)?.host ?? ''));
+        unawaited(
+          NetworkWatch.suspect(Uri.tryParse(lease.playUrl)?.host ?? ''),
+        );
         await _stopLease();
         if (mounted) {
           setState(() {
@@ -1226,8 +1259,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           _failed = true;
           _conflict = true;
           _forceTakeover = false;
-          _error = heldMsg ??
-              userFacingPlaybackError(e, fallback: e.message);
+          _error = heldMsg ?? userFacingPlaybackError(e, fallback: e.message);
         });
       }
       return false;
@@ -1249,8 +1281,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           _error = admin
               ? _copy.playbackStoppedByOperatorTitle
               : e.isNetwork
-                  ? (internetOk ? _copy.serverUnavailablePlay : _copy.noInternetPlay)
-                  : userFacingPlaybackError(e, fallback: e.message);
+              ? (internetOk
+                    ? _copy.serverUnavailablePlay
+                    : _copy.noInternetPlay)
+              : userFacingPlaybackError(e, fallback: e.message);
         });
       }
       unawaited(_sendPlaybackReport('open_failed'));
@@ -1324,10 +1358,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _contentType = m == null
           ? 'vod'
           : (m.isLive || m.kind == MediaKind.live)
-              ? 'live'
-              : m.kind == MediaKind.series
-                  ? 'series'
-                  : 'vod';
+          ? 'live'
+          : m.kind == MediaKind.series
+          ? 'series'
+          : 'vod';
       _title = cleanDisplayName(
         m?.title ?? AppBrand.name,
         keepQuality: _isLivePlayback,
@@ -1407,34 +1441,54 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       var playId = widget.id;
       String? sid;
 
-      MediaItem episodeItem(MediaItem? series, String seriesId, Episode? ep, String id) => MediaItem(
-            id: id,
-            title: ep?.title ?? series?.title ?? AppBrand.name,
-            kind: MediaKind.series,
-            posterUrl: series?.posterUrl ?? ep?.stillUrl,
-            backdropUrl: series?.backdropUrl ?? ep?.stillUrl ?? series?.posterUrl,
-            synopsis: ep?.synopsis ?? series?.synopsis,
-            containerExtension: ep?.containerExtension,
-            seriesId: seriesId,
-          );
+      MediaItem episodeItem(
+        MediaItem? series,
+        String seriesId,
+        Episode? ep,
+        String id,
+      ) => MediaItem(
+        id: id,
+        title: ep?.title ?? series?.title ?? AppBrand.name,
+        kind: MediaKind.series,
+        posterUrl: series?.posterUrl ?? ep?.stillUrl,
+        backdropUrl: series?.backdropUrl ?? ep?.stillUrl ?? series?.posterUrl,
+        synopsis: ep?.synopsis ?? series?.synopsis,
+        containerExtension: ep?.containerExtension,
+        seriesId: seriesId,
+      );
 
       if (seriesKey != null) {
         final series = await catalog.getById(seriesKey, kind: MediaKind.series);
         final ep = await _episodeInSeries(catalog, seriesKey, widget.id);
         sid = seriesKey;
         item = episodeItem(series, seriesKey, ep, widget.id);
-        unawaited(_loadEpisodePlaylist(catalog, seriesKey, widget.id).catchError((_) {}));
+        unawaited(
+          _loadEpisodePlaylist(
+            catalog,
+            seriesKey,
+            widget.id,
+          ).catchError((_) {}),
+        );
       } else {
         final found = await catalog.getById(widget.id, kind: hint);
         if (found != null && found.kind == MediaKind.series) {
           // Play on a series: its first episode.
           final seasons = await catalog.getSeasonNumbers(found.id);
-          final eps = await catalog.getEpisodes(found.id, season: seasons.isEmpty ? 1 : seasons.first);
+          final eps = await catalog.getEpisodes(
+            found.id,
+            season: seasons.isEmpty ? 1 : seasons.first,
+          );
           if (eps.isNotEmpty) {
             sid = found.id;
             playId = eps.first.id;
             item = episodeItem(found, found.id, eps.first, playId);
-            unawaited(_loadEpisodePlaylist(catalog, found.id, playId).catchError((_) {}));
+            unawaited(
+              _loadEpisodePlaylist(
+                catalog,
+                found.id,
+                playId,
+              ).catchError((_) {}),
+            );
           }
         } else {
           item = found;
@@ -1446,15 +1500,25 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _contentType = m == null
           ? 'vod'
           : (m.isLive || m.kind == MediaKind.live || m.kind == MediaKind.sports)
-              ? 'live'
-              : m.kind == MediaKind.series
-                  ? 'series'
-                  : 'vod';
-      _title = cleanDisplayName(m?.title ?? AppBrand.name, keepQuality: _isLivePlayback);
+          ? 'live'
+          : m.kind == MediaKind.series
+          ? 'series'
+          : 'vod';
+      _title = cleanDisplayName(
+        m?.title ?? AppBrand.name,
+        keepQuality: _isLivePlayback,
+      );
       if (mounted) setState(() {});
       if (m == null) {
-        Diag.event('PLAY', 'panel: ${hint?.name ?? '?'} ${widget.id} not found on the device');
-        if (mounted) setState(() { _failed = true; _error = _copy.playbackNotInPanel; });
+        Diag.event(
+          'PLAY',
+          'panel: ${hint?.name ?? '?'} ${widget.id} not found on the device',
+        );
+        if (mounted)
+          setState(() {
+            _failed = true;
+            _error = _copy.playbackNotInPanel;
+          });
         return false;
       }
 
@@ -1464,12 +1528,18 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _pb.setPhase(PlaybackPhase.resolvingLease);
       final stream = await catalog.resolvePlayback(
         playId,
-        kind: _contentType == 'live' ? MediaKind.live : (sid != null ? MediaKind.series : m.kind),
+        kind: _contentType == 'live'
+            ? MediaKind.live
+            : (sid != null ? MediaKind.series : m.kind),
         seriesId: sid,
       );
       if (!mounted || _leaving) return false;
       if (stream == null) {
-        if (mounted) setState(() { _failed = true; _error = _copy.playbackNotInPanel; });
+        if (mounted)
+          setState(() {
+            _failed = true;
+            _error = _copy.playbackNotInPanel;
+          });
         return false;
       }
       _streamHeaders = stream.headers;
@@ -1501,11 +1571,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       // One stream per account on most panels: a running download goes first.
       final pausedDownload = await PlaybackArbiter.beforePlayback();
       if (pausedDownload != null && mounted) {
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 6),
-          content: Text(_copy.downloadPausedForPlayback(pausedDownload)),
-        ));
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 6),
+            content: Text(_copy.downloadPausedForPlayback(pausedDownload)),
+          ),
+        );
       }
       if (!await PlayerLifecycleGate.settle(const Duration(seconds: 6))) {
         _diag?.pb('previous playback teardown still pending');
@@ -1515,7 +1587,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       final url = stream.url.toString();
       _pb.setPhase(PlaybackPhase.openingMedia);
       final nativeFirst = _sessionNativeAfterDecoder;
-      var opened = await _openNetwork(url, label: 'PANEL', forceNative: nativeFirst);
+      var opened = await _openNetwork(
+        url,
+        label: 'PANEL',
+        forceNative: nativeFirst,
+      );
       if (!opened && nativeFirst && mounted && !_leaving) {
         _sessionNativeAfterDecoder = false;
         opened = await _openNetwork(url, label: 'PANEL');
@@ -1524,34 +1600,54 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         opened = await _waitForFreeLine(url);
       }
       final failure = _lastOpenFailureKind;
-      if (!opened && mounted && !_leaving && failure != null &&
-          failure != AppFailureKind.timeout && failure != AppFailureKind.connectionLimit &&
+      if (!opened &&
+          mounted &&
+          !_leaving &&
+          failure != null &&
+          failure != AppFailureKind.timeout &&
+          failure != AppFailureKind.connectionLimit &&
           _recovery.tryConsume(failure)) {
         await Future<void>.delayed(recoveryDelayFor(failure));
-        if (mounted && !_leaving) opened = await _openNetwork(url, label: 'PANEL');
+        if (mounted && !_leaving)
+          opened = await _openNetwork(url, label: 'PANEL');
       }
       final fallbackKind = _lastOpenFailureKind;
-      if (!opened && mounted && !_leaving && !nativeFirst && await _shouldTryNativeFallback(fallbackKind)) {
+      if (!opened &&
+          mounted &&
+          !_leaving &&
+          !nativeFirst &&
+          await _shouldTryNativeFallback(fallbackKind)) {
         _diag?.pb('FALLBACK engine=native after kind=${fallbackKind!.name}');
         opened = await _openNetwork(url, label: 'PANEL', forceNative: true);
-        if (opened && fallbackKind == AppFailureKind.decoder) _sessionNativeAfterDecoder = true;
+        if (opened && fallbackKind == AppFailureKind.decoder)
+          _sessionNativeAfterDecoder = true;
       }
-      Diag.event('PLAY', 'panel: $_contentType ${widget.id} ${opened ? 'playing' : 'failed (${_lastOpenFailureKind?.name ?? '?'})'} '
-          'after ${_diag!.msSinceTap()}ms');
+      Diag.event(
+        'PLAY',
+        'panel: $_contentType ${widget.id} ${opened ? 'playing' : 'failed (${_lastOpenFailureKind?.name ?? '?'})'} '
+            'after ${_diag!.msSinceTap()}ms',
+      );
       final playKind = _contentType == 'live'
           ? 'live'
           : (sid != null ? 'series' : 'movie');
-      final playTitle = sid != null ? (await catalog.getById(sid, kind: MediaKind.series))?.title ?? m.title : m.title;
+      final playTitle = sid != null
+          ? (await catalog.getById(sid, kind: MediaKind.series))?.title ??
+                m.title
+          : m.title;
       if (opened) {
         Analytics.play(kind: playKind, title: playTitle, itemId: sid ?? playId);
       } else {
-        Analytics.error(_lastOpenFailureKind?.name ?? 'unavailable', playKind: playKind);
+        Analytics.error(
+          _lastOpenFailureKind?.name ?? 'unavailable',
+          playKind: playKind,
+        );
       }
       if (!opened && mounted) {
         setState(() {
           _failed = true;
           _error ??= switch (_lastOpenFailureKind) {
-            AppFailureKind.authorization || AppFailureKind.connectionLimit => _copy.playbackPanelRefused,
+            AppFailureKind.authorization ||
+            AppFailureKind.connectionLimit => _copy.playbackPanelRefused,
             AppFailureKind.notFound => _copy.playbackNotInPanel,
             _ => _copy.playbackUnavailable,
           };
@@ -1564,11 +1660,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         setState(() {
           _failed = true;
           _error = switch (e.kind) {
-            ProviderFailureKind.network || ProviderFailureKind.timeout || ProviderFailureKind.server =>
-              _copy.playbackPanelNotAnswering,
-            ProviderFailureKind.unauthorized || ProviderFailureKind.expired || ProviderFailureKind.banned ||
-            ProviderFailureKind.rateLimited =>
-              _copy.playbackPanelRefused,
+            ProviderFailureKind.network ||
+            ProviderFailureKind.timeout ||
+            ProviderFailureKind.server => _copy.playbackPanelNotAnswering,
+            ProviderFailureKind.unauthorized ||
+            ProviderFailureKind.expired ||
+            ProviderFailureKind.banned ||
+            ProviderFailureKind.rateLimited => _copy.playbackPanelRefused,
             _ => _copy.playbackUnavailable,
           };
         });
@@ -1576,11 +1674,19 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       return false;
     } on TimeoutException {
       Diag.event('PLAY', 'panel link timed out');
-      if (mounted) setState(() { _failed = true; _error = _copy.playbackPanelNotAnswering; });
+      if (mounted)
+        setState(() {
+          _failed = true;
+          _error = _copy.playbackPanelNotAnswering;
+        });
       return false;
     } catch (e, st) {
       Diag.err('panel playback failed', e, st);
-      if (mounted) setState(() { _failed = true; _error = _copy.playbackUnavailable; });
+      if (mounted)
+        setState(() {
+          _failed = true;
+          _error = _copy.playbackUnavailable;
+        });
       return false;
     }
   }
@@ -1692,7 +1798,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     final exit = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF141A26),
+        backgroundColor: AppColors.surface,
         title: Text(copy.playerExitTitle),
         content: Text(copy.playerExitMessage),
         actions: [
@@ -1843,11 +1949,16 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     var done = false;
     Object? error;
     StackTrace? trace;
-    unawaited(ready.then((_) => done = true, onError: (Object e, StackTrace st) {
-      error = e;
-      trace = st;
-      done = true;
-    }));
+    unawaited(
+      ready.then(
+        (_) => done = true,
+        onError: (Object e, StackTrace st) {
+          error = e;
+          trace = st;
+          done = true;
+        },
+      ),
+    );
     final start = DateTime.now();
     var deadline = start.add(_firstFrameLimit);
     var lastBuffer = player.state.buffer;
@@ -1865,8 +1976,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       }
       if (!extended) {
         extended = true;
-        _diag?.pb('first frame wait extended: data still arriving '
-            'buffer=${buffer.inSeconds}s');
+        _diag?.pb(
+          'first frame wait extended: data still arriving '
+          'buffer=${buffer.inSeconds}s',
+        );
       }
       deadline = now.add(const Duration(seconds: 5));
     }
@@ -1895,9 +2008,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _stallWatchdog = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted || _leaving || !identical(_player, player)) return;
       if (++ticks % 30 == 0) {
-        unawaited(appNetworkLine(player).then((line) {
-          if (identical(_player, player)) _diag?.pb(line);
-        }));
+        unawaited(
+          appNetworkLine(player).then((line) {
+            if (identical(_player, player)) _diag?.pb(line);
+          }),
+        );
       }
       final current = player.state.position;
       if (player.state.buffering) {
@@ -1935,7 +2050,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   /// Connection back after the phone was offline: a failed playback opens
   /// again by itself in the same screen (user report 4 Dec).
   void _onNetworkBack() {
-    if (!NetworkWatch.online.value || !mounted || _leaving || !_failed || _conflict || _decoderLimited) return;
+    if (!NetworkWatch.online.value ||
+        !mounted ||
+        _leaving ||
+        !_failed ||
+        _conflict ||
+        _decoderLimited)
+      return;
     _diag?.pb('RECOVERY network back → reopening');
     unawaited(_init());
   }
@@ -1962,15 +2083,26 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                 ? appFailureMessage(kind)
                 : 'Playback stopped. Please check your connection and try again.');
     });
-    _diag?.pb('PLAYBACK_FAILED kind=${kind?.name ?? (decoderLimited ? 'decoderLimited' : 'stall')}');
+    _diag?.pb(
+      'PLAYBACK_FAILED kind=${kind?.name ?? (decoderLimited ? 'decoderLimited' : 'stall')}',
+    );
     // Phone offline? Then NetworkWatch reopens this when it is back.
-    if (!decoderLimited) unawaited(NetworkWatch.suspect(Uri.tryParse(_activePlayUrl ?? '')?.host ?? ''));
+    if (!decoderLimited)
+      unawaited(
+        NetworkWatch.suspect(Uri.tryParse(_activePlayUrl ?? '')?.host ?? ''),
+      );
     final media = _media;
     if (decoderLimited && media != null) {
-      unawaited(findHdAlternative(ref.read(catalogRepositoryProvider), media).then((alt) {
-        if (mounted && alt != null) setState(() => _hdAlternative = alt);
-        _diag?.pb('HD_ALTERNATIVE ${alt == null ? 'none' : 'found id=${alt.id}'}');
-      }));
+      unawaited(
+        findHdAlternative(ref.read(catalogRepositoryProvider), media).then((
+          alt,
+        ) {
+          if (mounted && alt != null) setState(() => _hdAlternative = alt);
+          _diag?.pb(
+            'HD_ALTERNATIVE ${alt == null ? 'none' : 'found id=${alt.id}'}',
+          );
+        }),
+      );
     }
     unawaited(_sendPlaybackReport('mid_failure'));
     _pb.setError(_error ?? _copy.decoderLimited);
@@ -2070,11 +2202,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         _diag?.onBuffering(b);
         // Server speed against the file's bitrate at every pause and resume:
         // shows whether an interruption is the source or the app.
-        unawaited(appNetworkLine(player).then((line) {
-          if (identical(_player, player)) {
-            _diag?.pb('$line at ${b ? 'pause' : 'resume'}');
-          }
-        }));
+        unawaited(
+          appNetworkLine(player).then((line) {
+            if (identical(_player, player)) {
+              _diag?.pb('$line at ${b ? 'pause' : 'resume'}');
+            }
+          }),
+        );
         if (b) {
           _pb.setPhase(PlaybackPhase.rebuffering);
         } else if (_ready) {
@@ -2188,14 +2322,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   static bool _sessionNativeAfterDecoder = false;
 
   static bool _alternateMayHelp(AppFailureKind? kind) => switch (kind) {
-        null => false,
-        AppFailureKind.notFound => false,
-        AppFailureKind.connectionLimit => false,
-        // Another URL for the same stream cannot fix a decoder problem; go
-        // straight to the Android engine fallback.
-        AppFailureKind.decoder => false,
-        _ => true,
-      };
+    null => false,
+    AppFailureKind.notFound => false,
+    AppFailureKind.connectionLimit => false,
+    // Another URL for the same stream cannot fix a decoder problem; go
+    // straight to the Android engine fallback.
+    AppFailureKind.decoder => false,
+    _ => true,
+  };
 
   String? _providerAuthUrl;
 
@@ -2228,7 +2362,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       if (!mounted) return;
       final left = total - DateTime.now().difference(started).inSeconds;
       setState(() {
-        _waitingLabel = 'Line in use by another app or device.\n'
+        _waitingLabel =
+            'Line in use by another app or device.\n'
             'Waiting for it to free up (${left < 0 ? 0 : left} s)';
       });
     }
@@ -2238,16 +2373,21 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     tick();
     try {
       for (final (i, d) in delays.indexed) {
-        _diag?.pb('LINE_BUSY wait attempt=${i + 1}/${delays.length} delay=${d}s');
+        _diag?.pb(
+          'LINE_BUSY wait attempt=${i + 1}/${delays.length} delay=${d}s',
+        );
         for (var s = 0; s < d; s++) {
           await Future<void>.delayed(const Duration(seconds: 1));
-          if (!mounted || _leaving || !(_lease?.isActive ?? false)) return false;
+          if (!mounted || _leaving || !(_lease?.isActive ?? false))
+            return false;
         }
         await _loginProviderFromDevice();
         _pb.setPhase(PlaybackPhase.openingMedia);
         final ok = await _openNetwork(url, label: 'APP');
         if (ok) {
-          _diag?.pb('LINE_BUSY cleared after ${DateTime.now().difference(started).inSeconds}s');
+          _diag?.pb(
+            'LINE_BUSY cleared after ${DateTime.now().difference(started).inSeconds}s',
+          );
           return true;
         }
         if (_lastOpenFailureKind != AppFailureKind.connectionLimit) {
@@ -2304,12 +2444,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     String label = 'Network',
     bool forceNative = false,
   }) {
-    return _enqueueOpen((gen) => _openNetworkNow(
-          url,
-          label: label,
-          gen: gen,
-          forceNative: forceNative,
-        ));
+    return _enqueueOpen(
+      (gen) => _openNetworkNow(
+        url,
+        label: label,
+        gen: gen,
+        forceNative: forceNative,
+      ),
+    );
   }
 
   /// One open on the Android ExoPlayer engine after the MPV open failed, for
@@ -2364,9 +2506,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     int msSinceOpen() => DateTime.now().difference(openStarted).inMilliseconds;
     _diag ??= PlaybackDiagSession();
     try {
-      final nativeSelected = defaultTargetPlatform == TargetPlatform.android &&
-          (forceNative ||
-              await AppDecoderPreferences.nativeEngine(tv: false));
+      final nativeSelected =
+          defaultTargetPlatform == TargetPlatform.android &&
+          (forceNative || await AppDecoderPreferences.nativeEngine(tv: false));
       if (!mounted || gen != _openGen) return false;
       if (nativeSelected) return await _openNativeNetwork(url, gen: gen);
       final decoderMode = await AppDecoderPreferences.load(tv: false);
@@ -2382,9 +2524,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           player,
           configuration: VideoControllerConfiguration(
             vo: decoderMode.videoOutputFor(
-              android: defaultTargetPlatform == TargetPlatform.android),
+              android: defaultTargetPlatform == TargetPlatform.android,
+            ),
             hwdec: decoderMode.mpvValueFor(
-              android: defaultTargetPlatform == TargetPlatform.android),
+              android: defaultTargetPlatform == TargetPlatform.android,
+            ),
             androidAttachSurfaceAfterVideoParameters: false,
           ),
         );
@@ -2491,9 +2635,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       await player.setPlaylistMode(PlaylistMode.none);
       await _waitWhileLoading(
         player,
-        _waitUntilReady(player,
-          requireSurfaceDecoder:
-              decoderMode == AppDecoderMode.androidSurface,
+        _waitUntilReady(
+          player,
+          requireSurfaceDecoder: decoderMode == AppDecoderMode.androidSurface,
           failure: failureMonitor.fatalBeforeFirstFrame,
         ),
       );
@@ -2536,8 +2680,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _positionN.value = player.state.position;
       _durationN.value = player.state.duration;
       _ensureProgressTimer();
-      unawaited(logAppDecoderDetails(player,
-        isCurrent: () => mounted && gen == _openGen && identical(_player, player)));
+      unawaited(
+        logAppDecoderDetails(
+          player,
+          isCurrent: () =>
+              mounted && gen == _openGen && identical(_player, player),
+        ),
+      );
       _diag!.startPerf(player);
       _startStallWatchdog(player);
       _reportStartup(player, timeline, gen);
@@ -2585,7 +2734,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       // redirects to. Host/port/status only.
       if (e.httpStatus != null || e.kind == AppFailureKind.openFailed) {
         try {
-          final hops = await probeMediaRedirectChain(url, headers: _httpHeaders);
+          final hops = await probeMediaRedirectChain(
+            url,
+            headers: _httpHeaders,
+          );
           _diag?.pb('MEDIA_TRACE ${hops.isEmpty ? 'none' : hops.join(' -> ')}');
         } catch (_) {
           _diag?.pb('MEDIA_TRACE failed');
@@ -2816,29 +2968,35 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     if (!mounted || gen != _openGen) return false;
     _resumeSeekDone = false;
     final controller = native_video.VideoPlayerController.networkUrl(
-      Uri.parse(url), httpHeaders: _httpHeaders,
+      Uri.parse(url),
+      httpHeaders: _httpHeaders,
       // Without this the plugin pauses ExoPlayer whenever the app leaves the
       // screen, so the sound stopped in the background on channels that had
       // fallen back to this engine (client 21 Oct mobile #6).
-      videoPlayerOptions:
-          native_video.VideoPlayerOptions(allowBackgroundPlayback: true),
+      videoPlayerOptions: native_video.VideoPlayerOptions(
+        allowBackgroundPlayback: true,
+      ),
     );
     _nativePlayer = controller;
     _stats.attachNative();
     _diag?.pb('NATIVE_ENGINE_OPEN');
     await controller.initialize().timeout(const Duration(seconds: 30));
-    if (!mounted || gen != _openGen || !identical(_nativePlayer, controller)) return false;
+    if (!mounted || gen != _openGen || !identical(_nativePlayer, controller))
+      return false;
     if (controller.value.size.width <= 0 || controller.value.size.height <= 0) {
       throw StateError('Android player could not initialize video');
     }
     if (!mounted || gen != _openGen) return false;
     final start = _resumeStartSec;
-    if (start != null && start > 5) await controller.seekTo(Duration(seconds: start));
+    if (start != null && start > 5)
+      await controller.seekTo(Duration(seconds: start));
     if (!mounted || gen != _openGen) return false;
     await controller.setVolume(_volume);
     await controller.setPlaybackSpeed(_speed);
     controller.addListener(() {
-      if (!mounted || gen != _openGen || !identical(_nativePlayer, controller)) {
+      if (!mounted ||
+          gen != _openGen ||
+          !identical(_nativePlayer, controller)) {
         return;
       }
       final value = controller.value;
@@ -2879,8 +3037,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           value.position >= dur - const Duration(milliseconds: 400) &&
           !value.isPlaying) {
         _nativeEnded = true;
-        _diag?.pb('PLAYBACK_COMPLETED pos=${value.position.inSeconds}s '
-            'dur=${dur.inSeconds}s engine=native');
+        _diag?.pb(
+          'PLAYBACK_COMPLETED pos=${value.position.inSeconds}s '
+          'dur=${dur.inSeconds}s engine=native',
+        );
         unawaited(_persistProgress(force: true));
         _armAutoNext();
       } else if (value.isPlaying) {
@@ -2909,23 +3069,34 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _pb.setPhase(PlaybackPhase.playing);
     _ensureProgressTimer();
     unawaited(() async {
-      if (!mounted || gen != _openGen || !identical(_nativePlayer, controller)) return;
+      if (!mounted || gen != _openGen || !identical(_nativePlayer, controller))
+        return;
       try {
-        final caps = await const MethodChannel('app/device').invokeMethod<Object>(
-          'getDecoderDiagnostics', {
-            'width': controller.value.size.width.toInt(),
-            'height': controller.value.size.height.toInt(),
-            'fps': 30.0,
-          }).timeout(const Duration(seconds: 3));
-        if (!mounted || gen != _openGen || !identical(_nativePlayer, controller)) return;
+        final caps = await const MethodChannel('app/device')
+            .invokeMethod<Object>('getDecoderDiagnostics', {
+              'width': controller.value.size.width.toInt(),
+              'height': controller.value.size.height.toInt(),
+              'fps': 30.0,
+            })
+            .timeout(const Duration(seconds: 3));
+        if (!mounted ||
+            gen != _openGen ||
+            !identical(_nativePlayer, controller))
+          return;
         _diag?.pb('NATIVE_ADVERTISED_HEVC_CAPS assumedFps=30 $caps');
-      } catch (_) { _diag?.pb('NATIVE_ADVERTISED_HEVC_CAPS unavailable'); }
+      } catch (_) {
+        _diag?.pb('NATIVE_ADVERTISED_HEVC_CAPS unavailable');
+      }
     }());
-    _diag?.pb('NATIVE_ENGINE_INITIALIZED size=${controller.value.size.width}x${controller.value.size.height}');
-    unawaited(_enablePip(
-      controller.value.size.width.toInt(),
-      controller.value.size.height.toInt(),
-    ));
+    _diag?.pb(
+      'NATIVE_ENGINE_INITIALIZED size=${controller.value.size.width}x${controller.value.size.height}',
+    );
+    unawaited(
+      _enablePip(
+        controller.value.size.width.toInt(),
+        controller.value.size.height.toInt(),
+      ),
+    );
     return true;
   }
 
@@ -2960,12 +3131,20 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       final settled = await confirmAppPlaybackPosition(
         player,
         expected,
-        isCurrent: () => mounted && !_leaving && !_failed &&
-            identical(_player, player) && epoch == _seekEpoch,
+        isCurrent: () =>
+            mounted &&
+            !_leaving &&
+            !_failed &&
+            identical(_player, player) &&
+            epoch == _seekEpoch,
         timeout: const Duration(seconds: 15),
       );
-      if (mounted && !_leaving && identical(_player, player) &&
-          epoch == _seekEpoch && settled) _resumeSeekDone = true;
+      if (mounted &&
+          !_leaving &&
+          identical(_player, player) &&
+          epoch == _seekEpoch &&
+          settled)
+        _resumeSeekDone = true;
       return;
     }
     final sought = await _seekSafely(expected);
@@ -3120,7 +3299,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
-  Future<List<int>> _seasonsOf(CatalogRepository catalog, String seriesId) async {
+  Future<List<int>> _seasonsOf(
+    CatalogRepository catalog,
+    String seriesId,
+  ) async {
     final nums = await catalog.getSeasonNumbers(seriesId);
     return nums.isEmpty ? const [1] : nums;
   }
@@ -3198,10 +3380,16 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     final player = _player;
     final item = _media;
     final lib = _library;
-    if ((player == null && _nativePlayer == null) || !_ready || item == null || lib == null) return;
-    final durMs = (_nativePlayer?.value.duration ?? player!.state.duration).inMilliseconds;
+    if ((player == null && _nativePlayer == null) ||
+        !_ready ||
+        item == null ||
+        lib == null)
+      return;
+    final durMs = (_nativePlayer?.value.duration ?? player!.state.duration)
+        .inMilliseconds;
     if (durMs <= 0) return;
-    final posMs = (_nativePlayer?.value.position ?? player!.state.position).inMilliseconds;
+    final posMs = (_nativePlayer?.value.position ?? player!.state.position)
+        .inMilliseconds;
     final p = posMs / durMs;
     _lastProgressPersistMs = now;
     _progressSaveInFlight = true;
@@ -3281,7 +3469,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       var target = from + delta;
       if (target < lo) target = lo;
       if (target > hi) {
-        if (delta > Duration.zero && _liveDelay > Duration.zero &&
+        if (delta > Duration.zero &&
+            _liveDelay > Duration.zero &&
             target >= live) {
           await _reconnectLive();
           return;
@@ -3291,8 +3480,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       final moved = target - from;
       if (moved == Duration.zero) return;
       final delay = _liveDelay - moved;
-      _diag?.pb('LIVE_SEEK ${now.inSeconds}s -> ${target.inSeconds}s '
-          'behindLive=${delay.inSeconds}s buffered=${_liveRaw.ahead.inSeconds}s');
+      _diag?.pb(
+        'LIVE_SEEK ${now.inSeconds}s -> ${target.inSeconds}s '
+        'behindLive=${delay.inSeconds}s buffered=${_liveRaw.ahead.inSeconds}s',
+      );
       setState(() {
         _liveSeeking = true;
         _liveSeekTarget = target;
@@ -3471,8 +3662,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       } catch (_) {}
       if (!mounted || _leaving || !identical(_player, player)) return;
       await AppPip.setAuto(true, mpvHandle: handle);
-      _diag?.pb('PIP ${AppPip.iosArmed ? 'ready' : 'not available'} '
-          '(iPhone)');
+      _diag?.pb(
+        'PIP ${AppPip.iosArmed ? 'ready' : 'not available'} '
+        '(iPhone)',
+      );
       _pushIosPipState();
       _iosPipStateTimer?.cancel();
       _iosPipStateTimer = Timer.periodic(const Duration(seconds: 5), (_) {
@@ -3480,11 +3673,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       });
       return;
     }
-    await AppPip.setAuto(
-      true,
-      width: width ?? 16,
-      height: height ?? 9,
-    );
+    await AppPip.setAuto(true, width: width ?? 16, height: height ?? 9);
   }
 
   Timer? _iosPipStateTimer;
@@ -3496,28 +3685,27 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
     final player = _player;
     if (player == null) return;
-    unawaited(AppPip.iosState(
-      playing: player.state.playing,
-      position: player.state.position,
-      duration: player.state.duration,
-      live: _isLivePlayback,
-    ));
+    unawaited(
+      AppPip.iosState(
+        playing: player.state.playing,
+        position: player.state.position,
+        duration: player.state.duration,
+        live: _isLivePlayback,
+      ),
+    );
   }
 
   /// iPhone PiP button (client 5 Nov): same player, shown in the PiP window.
   bool get _canIosPip =>
-      defaultTargetPlatform == TargetPlatform.iOS &&
-      _ready &&
-      AppPip.iosArmed;
+      defaultTargetPlatform == TargetPlatform.iOS && _ready && AppPip.iosArmed;
 
   Future<void> _startIosPip() async {
     _diag?.pb('PIP button (iPhone)');
     final ok = await AppPip.startIos();
     if (ok || !mounted) return;
     _diag?.pb('PIP could not start');
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      SnackBar(content: Text(_copy.pipUnavailable)),
-    );
+    ScaffoldMessenger.maybeOf(context)
+        ?.showSnackBar(SnackBar(content: Text(_copy.pipUnavailable)));
   }
 
   /// Play / Pause pressed in the iPhone PiP window.
@@ -3630,7 +3818,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _lastTapPos = d.localPosition;
 
     // Live TV / Sports: no double-tap seek (client 23 Oct round 3 #1).
-    final isDouble = !_isLivePlayback &&
+    final isDouble =
+        !_isLivePlayback &&
         _ready &&
         lastAt != null &&
         lastPos != null &&
@@ -3774,8 +3963,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               subtitle: i == _episodeIndex
                   ? Text(copy.playerNowPlaying)
                   : (_episodePlaylist[i].durationLabel.isEmpty
-                      ? null
-                      : Text(_episodePlaylist[i].durationLabel)),
+                        ? null
+                        : Text(_episodePlaylist[i].durationLabel)),
               onTap: () {
                 Navigator.of(ctx).pop();
                 if (i != _episodeIndex) _goEpisode(i - _episodeIndex);
@@ -3859,7 +4048,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     return showModalBottomSheet<T>(
       context: context,
       barrierColor: keepVideoVisible ? Colors.black26 : null,
-      backgroundColor: const Color(0xFF141414),
+      backgroundColor: AppColors.surface,
       isScrollControlled: true,
       constraints: BoxConstraints(maxHeight: maxH),
       shape: const RoundedRectangleBorder(
@@ -3916,10 +4105,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: Text(
                 copy.noEmbeddedSubtitles,
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 13,
-                ),
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
               ),
             ),
           const SizedBox(height: 8),
@@ -3948,10 +4134,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               ),
             ),
             ListTile(
-              leading: Icon(
-                Icons.speed_rounded,
-                color: AppColors.cyan,
-              ),
+              leading: Icon(Icons.speed_rounded, color: AppColors.cyan),
               title: Text(copy.playbackSpeed),
               subtitle: Text('${_speed}x'),
               onTap: () async {
@@ -3960,10 +4143,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               },
             ),
             ListTile(
-              leading: Icon(
-                Icons.high_quality_rounded,
-                color: AppColors.cyan,
-              ),
+              leading: Icon(Icons.high_quality_rounded, color: AppColors.cyan),
               title: Text(copy.quality),
               subtitle: Text(_qualitySubtitle(copy)),
               onTap: () async {
@@ -3985,10 +4165,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               },
             ),
             ListTile(
-              leading: Icon(
-                Icons.audiotrack_rounded,
-                color: AppColors.cyan,
-              ),
+              leading: Icon(Icons.audiotrack_rounded, color: AppColors.cyan),
               title: Text(copy.audio),
               subtitle: Text(
                 _audioTracks.isEmpty
@@ -4074,10 +4251,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: Text(
                 copy.noEmbeddedAudio,
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 13,
-                ),
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
               ),
             ),
           const SizedBox(height: 8),
@@ -4132,10 +4306,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: Text(
                 copy.noAlternateQuality,
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 13,
-                ),
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
               ),
             ),
           const SizedBox(height: 8),
@@ -4326,8 +4497,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     var categoryName = '';
     if (isLive && catId.isNotEmpty) {
       try {
-        final cats =
-            await ref.read(catalogRepositoryProvider).getCategories(MediaKind.live);
+        final cats = await ref
+            .read(catalogRepositoryProvider)
+            .getCategories(MediaKind.live);
         categoryName = cats
             .where((c) => c.id == catId)
             .map((c) => c.name)
@@ -4337,7 +4509,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     if (!mounted) return;
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFF111622),
+      backgroundColor: AppColors.surface,
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -4347,9 +4519,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             shrinkWrap: true,
             children: [
               Text(
-                isLive
-                    ? 'Live channel'
-                    : (isSeries ? 'Series' : 'Movie'),
+                isLive ? 'Live channel' : (isSeries ? 'Series' : 'Movie'),
                 style: TextStyle(
                   color: AppColors.cyan,
                   fontWeight: FontWeight.w800,
@@ -4367,39 +4537,53 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               ),
               const SizedBox(height: 10),
               if (isLive) ...[
-                Text(_copy.playbackLiveNoSeek,
-                    style: const TextStyle(color: Color(0xFF94A3B8))),
+                Text(
+                  _copy.playbackLiveNoSeek,
+                  style: TextStyle(color: AppColors.textSecondary),
+                ),
                 if (categoryName.isNotEmpty)
-                  Text(_copy.infoCategory(categoryName),
-                      style: const TextStyle(color: Color(0xFF94A3B8))),
+                  Text(
+                    _copy.infoCategory(categoryName),
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
               ],
               if (isSeries && episodeLine.isNotEmpty)
-                Text(_copy.infoEpisode(episodeLine),
-                    style: const TextStyle(color: Color(0xFF94A3B8))),
+                Text(
+                  _copy.infoEpisode(episodeLine),
+                  style: TextStyle(color: AppColors.textSecondary),
+                ),
               // Playback log at any time (also while it is still loading):
               // it was only reachable from the error screen.
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: () {
                   Navigator.of(ctx).pop();
-                  unawaited(showPlaybackDiagnostics(
-                    context,
-                    userMessage: _error,
-                    contentId: widget.id,
-                  ));
+                  unawaited(
+                    showPlaybackDiagnostics(
+                      context,
+                      userMessage: _error,
+                      contentId: widget.id,
+                    ),
+                  );
                 },
                 icon: const Icon(Icons.receipt_long_rounded),
                 label: Text(_copy.playbackDetails),
               ),
               if (m?.year != null)
-                Text(_copy.infoYear('${m!.year}'),
-                    style: const TextStyle(color: Color(0xFF94A3B8))),
+                Text(
+                  _copy.infoYear('${m!.year}'),
+                  style: TextStyle(color: AppColors.textSecondary),
+                ),
               if (m?.durationLabel != null)
-                Text(_copy.infoDuration(m!.durationLabel!),
-                    style: const TextStyle(color: Color(0xFF94A3B8))),
+                Text(
+                  _copy.infoDuration(m!.durationLabel!),
+                  style: TextStyle(color: AppColors.textSecondary),
+                ),
               if (badges.isNotEmpty)
-                Text(_copy.infoQuality(badges.map(badgeText).join(' · ')),
-                    style: const TextStyle(color: Color(0xFF94A3B8))),
+                Text(
+                  _copy.infoQuality(badges.map(badgeText).join(' · ')),
+                  style: TextStyle(color: AppColors.textSecondary),
+                ),
               if (m?.synopsis != null && m!.synopsis!.trim().isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Text(m.synopsis!, style: const TextStyle(height: 1.35)),
@@ -4486,7 +4670,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       packages = const [];
     }
     if (!mounted || packages.isEmpty) return;
-    var selected = packages
+    var selected =
+        packages
             .where((c) => c.id == (_media?.categoryId ?? _listPackageId))
             .firstOrNull ??
         packages.first;
@@ -4566,8 +4751,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                         itemBuilder: (_, i) {
                           final ch = list[i];
                           final on = ch.id == widget.id;
-                          final label =
-                              cleanDisplayName(ch.title, keepQuality: true);
+                          final label = cleanDisplayName(
+                            ch.title,
+                            keepQuality: true,
+                          );
                           return Material(
                             color: on
                                 ? AppColors.cyan.withValues(alpha: 0.14)
@@ -4598,21 +4785,34 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                               trailing: Consumer(
                                 builder: (context, ref, _) {
                                   final lib = ref.watch(libraryProvider);
-                                  final inList = lib.myList.any((e) => e.id == ch.id);
+                                  final inList = lib.myList.any(
+                                    (e) => e.id == ch.id,
+                                  );
                                   final fav = lib.isFavoriteChannel(ch.id);
-                                  final liked = fav && !inList ||
+                                  final liked =
+                                      fav && !inList ||
                                       lib.ratingFor(ch.id) == 1;
                                   return IconButton(
-                                    tooltip: fav ? _copy.favorited : _copy.favorite,
+                                    tooltip: fav
+                                        ? _copy.favorited
+                                        : _copy.favorite,
                                     icon: Icon(
-                                      fav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                                      color: fav ? AppColors.magenta : Colors.white70,
+                                      fav
+                                          ? Icons.favorite_rounded
+                                          : Icons.favorite_border_rounded,
+                                      color: fav
+                                          ? AppColors.magenta
+                                          : Colors.white70,
                                     ),
                                     onPressed: () {
-                                      final n = ref.read(libraryProvider.notifier);
+                                      final n = ref.read(
+                                        libraryProvider.notifier,
+                                      );
                                       if (fav) {
-                                        if (inList) n.toggleMyList(ch.id, item: ch);
-                                        if (liked) n.setRating(ch.id, 0, item: ch);
+                                        if (inList)
+                                          n.toggleMyList(ch.id, item: ch);
+                                        if (liked)
+                                          n.setRating(ch.id, 0, item: ch);
                                       } else {
                                         // Server Favourites: the same list the
                                         // TV shows as its Favourites.
@@ -4651,8 +4851,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     // Live: full bar at edge. Only show DVR fraction after an explicit scrub back.
     final progress = live
         ? (_liveSeekable
-            ? _liveWin.fraction
-            : atEdge
+              ? _liveWin.fraction
+              : atEdge
               ? 1.0
               : (dur.inMilliseconds <= 0
                     ? 1.0
@@ -4686,52 +4886,61 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           onTapUp: _locked ? null : _onPlayerTapUp,
           onTapCancel: () => _backTapPending = false,
           // Task #143 #15: left = brightness dim, right = volume.
-          onVerticalDragStart: _locked ? null : (d) {
-            final w = MediaQuery.sizeOf(context).width;
-            final rightHalf = d.localPosition.dx > w * 0.5;
-            // Physical sides (ignore RTL): right = volume, left = brightness.
-            _gestureVolume = rightHalf;
-            _gestureStartY = d.localPosition.dy;
-            _gestureStartValue =
-                _gestureVolume ? _volume : (1.0 - _brightnessDim);
-            setState(() {
-              _gestureHudLevel = _gestureStartValue;
-              _gestureHud = _gestureVolume ? _copy.volume : _copy.brightness;
-            });
-          },
-          onVerticalDragUpdate: _locked ? null : (d) {
-            final startY = _gestureStartY;
-            final startV = _gestureStartValue;
-            if (startY == null || startV == null) return;
-            final h = MediaQuery.sizeOf(context).height;
-            final delta = (startY - d.localPosition.dy) / (h * 0.45);
-            final next = (startV + delta).clamp(0.0, 1.0);
-            if (_gestureVolume) {
-              _setVolume(next);
-              setState(() {
-                _gestureHudLevel = next;
-                _gestureHud = _copy.volume;
-              });
-            } else {
-              setState(() {
-                _brightnessDim = 1.0 - next;
-                _gestureHudLevel = next;
-                _gestureHud = _copy.brightness;
-              });
-            }
-          },
-          onVerticalDragEnd: _locked ? null : (_) {
-            _gestureStartY = null;
-            _gestureStartValue = null;
-            Future<void>.delayed(const Duration(milliseconds: 600), () {
-              if (mounted) {
-                setState(() {
-                  _gestureHud = null;
-                  _gestureHudLevel = null;
-                });
-              }
-            });
-          },
+          onVerticalDragStart: _locked
+              ? null
+              : (d) {
+                  final w = MediaQuery.sizeOf(context).width;
+                  final rightHalf = d.localPosition.dx > w * 0.5;
+                  // Physical sides (ignore RTL): right = volume, left = brightness.
+                  _gestureVolume = rightHalf;
+                  _gestureStartY = d.localPosition.dy;
+                  _gestureStartValue = _gestureVolume
+                      ? _volume
+                      : (1.0 - _brightnessDim);
+                  setState(() {
+                    _gestureHudLevel = _gestureStartValue;
+                    _gestureHud = _gestureVolume
+                        ? _copy.volume
+                        : _copy.brightness;
+                  });
+                },
+          onVerticalDragUpdate: _locked
+              ? null
+              : (d) {
+                  final startY = _gestureStartY;
+                  final startV = _gestureStartValue;
+                  if (startY == null || startV == null) return;
+                  final h = MediaQuery.sizeOf(context).height;
+                  final delta = (startY - d.localPosition.dy) / (h * 0.45);
+                  final next = (startV + delta).clamp(0.0, 1.0);
+                  if (_gestureVolume) {
+                    _setVolume(next);
+                    setState(() {
+                      _gestureHudLevel = next;
+                      _gestureHud = _copy.volume;
+                    });
+                  } else {
+                    setState(() {
+                      _brightnessDim = 1.0 - next;
+                      _gestureHudLevel = next;
+                      _gestureHud = _copy.brightness;
+                    });
+                  }
+                },
+          onVerticalDragEnd: _locked
+              ? null
+              : (_) {
+                  _gestureStartY = null;
+                  _gestureStartValue = null;
+                  Future<void>.delayed(const Duration(milliseconds: 600), () {
+                    if (mounted) {
+                      setState(() {
+                        _gestureHud = null;
+                        _gestureHudLevel = null;
+                      });
+                    }
+                  });
+                },
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -4750,40 +4959,40 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                   child: ColoredBox(
                     color: Colors.black,
                     child: ClipRect(
-                    child: SizedBox.expand(
-                      child: Transform.scale(
-                        scale: _screenMode.extraScale,
-                        child: Video(
-                        controller: video,
-                        controls: NoVideoControls,
-                        fill: Colors.black,
-                        alignment: Alignment.center,
-                        // Fit = whole picture; Fill = proportional cover; Zoom = closer.
-                        fit: _screenMode.boxFit,
-                        aspectRatio: _screenMode.forcedAspect,
-                        // C4: ScreenAwake owns the lock; media_kit's default
-                        // wakelock clears it on every playing=false.
-                        wakelock: false,
-                        // media_kit pauses by default when the app leaves
-                        // the screen; that stopped the sound (17 Oct).
-                        pauseUponEnteringBackgroundMode: false,
-                        subtitleViewConfiguration:
-                            const SubtitleViewConfiguration(
-                          style: TextStyle(
-                            height: 1.4,
-                            fontSize: 32,
-                            letterSpacing: 0.2,
-                            wordSpacing: 0.2,
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                            backgroundColor: Color(0x99000000),
+                      child: SizedBox.expand(
+                        child: Transform.scale(
+                          scale: _screenMode.extraScale,
+                          child: Video(
+                            controller: video,
+                            controls: NoVideoControls,
+                            fill: Colors.black,
+                            alignment: Alignment.center,
+                            // Fit = whole picture; Fill = proportional cover; Zoom = closer.
+                            fit: _screenMode.boxFit,
+                            aspectRatio: _screenMode.forcedAspect,
+                            // C4: ScreenAwake owns the lock; media_kit's default
+                            // wakelock clears it on every playing=false.
+                            wakelock: false,
+                            // media_kit pauses by default when the app leaves
+                            // the screen; that stopped the sound (17 Oct).
+                            pauseUponEnteringBackgroundMode: false,
+                            subtitleViewConfiguration:
+                                const SubtitleViewConfiguration(
+                                  style: TextStyle(
+                                    height: 1.4,
+                                    fontSize: 32,
+                                    letterSpacing: 0.2,
+                                    wordSpacing: 0.2,
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600,
+                                    backgroundColor: Color(0x99000000),
+                                  ),
+                                  textAlign: TextAlign.center,
+                                  padding: EdgeInsets.fromLTRB(24, 0, 24, 72),
+                                ),
                           ),
-                          textAlign: TextAlign.center,
-                          padding: EdgeInsets.fromLTRB(24, 0, 24, 72),
                         ),
                       ),
-                      ),
-                    ),
                     ),
                   ),
                 )
@@ -4792,7 +5001,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               if (_brightnessDim > 0)
                 IgnorePointer(
                   child: ColoredBox(
-                    color: Colors.black.withValues(alpha: _brightnessDim * 0.85),
+                    color: Colors.black.withValues(
+                      alpha: _brightnessDim * 0.85,
+                    ),
                   ),
                 ),
               if (_locked && _lockHint)
@@ -4871,7 +5082,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                       ),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 20, vertical: 12),
+                          horizontal: 20,
+                          vertical: 12,
+                        ),
                         child: Text(
                           _screenModeFlash!,
                           style: const TextStyle(
@@ -4961,16 +5174,21 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                   child: ColoredBox(
                     color: Colors.black.withValues(alpha: 0.45),
                     child: Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // Only the APP loader while a stream starts: no
-                          // title poster / provider art
-                          AppPlaybackLoading(
-                            logoHeight: 36,
-                            label: _waitingLabel ?? _copy.loading,
-                          ),
-                        ],
+                      // Scales down in tiny windows (PiP / split screen: the
+                      // loader overflowed a 67 px high box, 2026-12-29).
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // Only the APP loader while a stream starts: no
+                            // title poster / provider art
+                            AppPlaybackLoading(
+                              logoHeight: 36,
+                              label: _waitingLabel ?? _copy.loading,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -5123,8 +5341,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       _chromeIcon(
-                                        tooltip:
-                                            muted ? _copy.unmute : _copy.volume,
+                                        tooltip: muted
+                                            ? _copy.unmute
+                                            : _copy.volume,
                                         onPressed: _openVolumeSlider,
                                         onLongPress: _toggleMute,
                                         icon: Icon(
@@ -5176,10 +5395,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                       ),
                                       _chromeIcon(
                                         tooltip: _screenModeLabel(
-                                            _copy, _screenMode.next),
+                                          _copy,
+                                          _screenMode.next,
+                                        ),
                                         onPressed: () {
-                                          _setScreenMode(_screenMode.next,
-                                              flash: true);
+                                          _setScreenMode(
+                                            _screenMode.next,
+                                            flash: true,
+                                          );
                                           _showControlsNow();
                                         },
                                         icon: Icon(
@@ -5192,7 +5415,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                           onPressed: () =>
                                               unawaited(_startIosPip()),
                                           icon: const Icon(
-                                            Icons.picture_in_picture_alt_rounded,
+                                            Icons
+                                                .picture_in_picture_alt_rounded,
                                           ),
                                         ),
                                       _chromeIcon(
@@ -5248,12 +5472,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                           trackHeight: 2.5,
                                           thumbShape:
                                               const RoundSliderThumbShape(
-                                            enabledThumbRadius: 6,
-                                          ),
+                                                enabledThumbRadius: 6,
+                                              ),
                                           overlayShape:
                                               const RoundSliderOverlayShape(
-                                            overlayRadius: 12,
-                                          ),
+                                                overlayRadius: 12,
+                                              ),
                                           activeTrackColor: Colors.white,
                                           inactiveTrackColor: Colors.white24,
                                           thumbColor: Colors.white,
@@ -5300,8 +5524,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                       );
                                     },
                                     iconSize: 36,
-                                    icon:
-                                        const Icon(Icons.replay_10_rounded),
+                                    icon: const Icon(Icons.replay_10_rounded),
                                   ),
                                   const SizedBox(width: 20),
                                 ],
@@ -5335,8 +5558,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                       );
                                     },
                                     iconSize: 36,
-                                    icon:
-                                        const Icon(Icons.forward_10_rounded),
+                                    icon: const Icon(Icons.forward_10_rounded),
                                   ),
                                 ],
                                 if (_isEpisode || live) ...[
@@ -5361,93 +5583,16 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                             child: Directionality(
                               textDirection: TextDirection.ltr,
                               child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                SizedBox(
-                                  width: live ? 88 : 58,
-                                  child: Text(
-                                    live ? _fmtLiveElapsed() : _fmt(pos),
-                                    textAlign: TextAlign.center,
-                                    maxLines: 1,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      fontFeatures: [
-                                        FontFeature.tabularFigures(),
-                                      ],
-                                      color: AppColors.textSecondary,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                if (live)
-                                  // Live: a full bar, not draggable (no
-                                  // rewind / forward, client 23 Oct round 3 #1).
-                                  Expanded(
-                                    child: AppSeekBar(
-                                      progress: 1,
-                                      enabled: false,
-                                      onSeekFraction: (_) async {},
-                                    ),
-                                  )
-                                else
-                                  Expanded(
-                                    child: AppSeekBar(
-                                      progress: progress,
-                                      enabled: _ready,
-                                      onSeekFraction: (v) async {
-                                        if (!_ready ||
-                                            dur.inMilliseconds == 0) {
-                                          return;
-                                        }
-                                        await _seekSafely(
-                                          Duration(
-                                            milliseconds:
-                                                (dur.inMilliseconds * v)
-                                                    .round(),
-                                          ),
-                                        );
-                                        await _persistProgress();
-                                      },
-                                    ),
-                                  ),
-                                const SizedBox(width: 10),
-                                if (live)
-                                  GestureDetector(
-                                    onTap: atEdge ? null : _goLive,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 5,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: atEdge
-                                            ? AppColors.live
-                                            : Colors.white24,
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Text(
-                                        atEdge ? 'LIVE' : 'GO LIVE',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w900,
-                                          letterSpacing: 0.6,
-                                          color: atEdge
-                                              ? Colors.white
-                                              : AppColors.cyan,
-                                        ),
-                                      ),
-                                    ),
-                                  )
-                                else
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
                                   SizedBox(
-                                    width: 72,
+                                    width: live ? 88 : 58,
                                     child: Text(
-                                      _fmt(dur),
+                                      live ? _fmtLiveElapsed() : _fmt(pos),
                                       textAlign: TextAlign.center,
                                       maxLines: 1,
                                       style: TextStyle(
-                                        fontSize: 12,
+                                        fontSize: 11,
                                         fontWeight: FontWeight.w600,
                                         fontFeatures: [
                                           FontFeature.tabularFigures(),
@@ -5456,8 +5601,87 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                       ),
                                     ),
                                   ),
-                              ],
-                            ),
+                                  const SizedBox(width: 10),
+                                  if (live)
+                                    // Live: a full bar, not draggable (no
+                                    // rewind / forward, client 23 Oct round 3 #1).
+                                    Expanded(
+                                      child: AppSeekBar(
+                                        progress: 1,
+                                        enabled: false,
+                                        onSeekFraction: (_) async {},
+                                      ),
+                                    )
+                                  else
+                                    Expanded(
+                                      child: AppSeekBar(
+                                        progress: progress,
+                                        enabled: _ready,
+                                        onSeekFraction: (v) async {
+                                          if (!_ready ||
+                                              dur.inMilliseconds == 0) {
+                                            return;
+                                          }
+                                          await _seekSafely(
+                                            Duration(
+                                              milliseconds:
+                                                  (dur.inMilliseconds * v)
+                                                      .round(),
+                                            ),
+                                          );
+                                          await _persistProgress();
+                                        },
+                                      ),
+                                    ),
+                                  const SizedBox(width: 10),
+                                  if (live)
+                                    GestureDetector(
+                                      onTap: atEdge ? null : _goLive,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: atEdge
+                                              ? AppColors.live
+                                              : Colors.white24,
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          atEdge ? 'LIVE' : 'GO LIVE',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w900,
+                                            letterSpacing: 0.6,
+                                            color: atEdge
+                                                ? Colors.white
+                                                : AppColors.cyan,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    SizedBox(
+                                      width: 72,
+                                      child: Text(
+                                        _fmt(dur),
+                                        textAlign: TextAlign.center,
+                                        maxLines: 1,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          fontFeatures: [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
                             ),
                           ),
                         ],
@@ -5497,9 +5721,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                   // start in Arabic UI (".No access token…"). Localized AR/UR
                   // messages must stay RTL.
                   child: Text(
-                    _copy.errorText(_error ?? 'Playback failed. Please try again.'),
+                    _copy.errorText(
+                      _error ?? 'Playback failed. Please try again.',
+                    ),
                     textAlign: TextAlign.center,
-                    textDirection: _errorTextDirection(_copy.errorText(_error ?? '')),
+                    textDirection: _errorTextDirection(
+                      _copy.errorText(_error ?? ''),
+                    ),
                     style: TextStyle(color: AppColors.textSecondary),
                   ),
                 ),
@@ -5512,16 +5740,17 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                 ),
                 const SizedBox(height: 8),
                 TextButton(
-                  onPressed: () => unawaited(showPlaybackDiagnostics(
-                    context,
-                    userMessage: _error,
-                    contentId: widget.id,
-                  )),
+                  onPressed: () => unawaited(
+                    showPlaybackDiagnostics(
+                      context,
+                      userMessage: _error,
+                      contentId: widget.id,
+                    ),
+                  ),
                   child: Text(_copy.details),
                 ),
                 if (_conflict) ...[
-                  if (ref.watch(sessionProvider).user?.playbackTakeover ==
-                      true)
+                  if (ref.watch(sessionProvider).user?.playbackTakeover == true)
                     FilledButton(
                       onPressed: () {
                         setState(() {
@@ -5680,7 +5909,8 @@ class _LiveGuideLine extends ConsumerWidget {
     }
     // Channels the panel records get the guide even without now / next.
     final keeps = ref.watch(catchupDaysProvider(c.id)).valueOrNull ?? 0;
-    if (cur == null && next == null && keeps <= 0) return const SizedBox.shrink();
+    if (cur == null && next == null && keeps <= 0)
+      return const SizedBox.shrink();
     final copy = AppCopy.ofLanguage(
       ref.watch(sessionProvider.select((s) => s.language)),
     );
@@ -5697,8 +5927,8 @@ class _LiveGuideLine extends ConsumerWidget {
       ),
     );
     final n = next;
-    final set = n != null &&
-        ref.watch(programRemindersProvider).isSet(c.id, n.startAt);
+    final set =
+        n != null && ref.watch(programRemindersProvider).isSet(c.id, n.startAt);
     final text = [
       if (cur != null) '${copy.epgNow} ${cur.title}',
       if (n != null) '${copy.epgNext} ${_hm(n.startAt)} ${n.title}',
@@ -5722,7 +5952,11 @@ class _LiveGuideLine extends ConsumerWidget {
             visualDensity: VisualDensity.compact,
             tooltip: copy.startOver,
             onPressed: () => startOverLive(context, ref, c),
-            icon: const Icon(Icons.replay_rounded, size: 18, color: Colors.white70),
+            icon: const Icon(
+              Icons.replay_rounded,
+              size: 18,
+              color: Colors.white70,
+            ),
           ),
         guideButton,
         if (n != null)
