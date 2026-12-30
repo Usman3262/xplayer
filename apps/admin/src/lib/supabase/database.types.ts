@@ -2228,6 +2228,7 @@ export type Database = {
           coming_soon: NonNullable<Json>
           contact_email: string | null
           created_at: string
+          downloader: NonNullable<Json>
           favicon_url: string | null
           footer: NonNullable<Json>
           id: number
@@ -2249,6 +2250,7 @@ export type Database = {
           coming_soon?: NonNullable<Json>
           contact_email?: string | null
           created_at?: string
+          downloader?: NonNullable<Json>
           favicon_url?: string | null
           footer?: NonNullable<Json>
           id?: number
@@ -2269,6 +2271,7 @@ export type Database = {
           coming_soon?: NonNullable<Json>
           contact_email?: string | null
           created_at?: string
+          downloader?: NonNullable<Json>
           favicon_url?: string | null
           footer?: NonNullable<Json>
           id?: number

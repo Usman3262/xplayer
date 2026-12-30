@@ -28,6 +28,8 @@ export type SiteSettings = {
   seo: { title?: string; description?: string; keywords?: string[] };
   coming_soon: { title?: string; text?: string; launch_at?: string | null; show_countdown?: boolean; show_waitlist?: boolean };
   announcement: { enabled?: boolean; text?: string; href?: string };
+  /** AFTVnews "Downloader" app code for Fire TV / Android TV installs. */
+  downloader: { enabled?: boolean; code?: string; url?: string };
 };
 
 export type SectionKind = "hero" | "features" | "panels" | "devices" | "steps" | "showcase" | "stats" | "faq" | "cta" | "text";
@@ -88,6 +90,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   seo: {},
   coming_soon: {},
   announcement: {},
+  downloader: {},
 };
 
 function db() {
@@ -110,7 +113,7 @@ export async function getSettings(): Promise<SiteSettings> {
   cached();
   const { data, error } = await db()
     .from("site_settings")
-    .select("status,site_name,tagline,logo_url,favicon_url,og_image_url,contact_email,theme,nav,footer,socials,seo,coming_soon,announcement")
+    .select("status,site_name,tagline,logo_url,favicon_url,og_image_url,contact_email,theme,nav,footer,socials,seo,coming_soon,announcement,downloader")
     .eq("id", 1)
     .maybeSingle();
   if (error || !data) return DEFAULT_SETTINGS;

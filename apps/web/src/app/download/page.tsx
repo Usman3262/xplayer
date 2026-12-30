@@ -83,6 +83,26 @@ export default async function DownloadPage() {
             downloads.map((d) => <DownloadCard key={d.id} d={d} />)
           )}
         </div>
+        {settings.downloader?.enabled && settings.downloader.code && (
+          <div id="tv" className="mx-auto mt-10 max-w-4xl scroll-mt-20 overflow-hidden rounded-2xl border border-[var(--primary)]/50 bg-gradient-to-br from-[var(--primary)]/20 to-[var(--surface)] p-6 md:p-8">
+            <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+              <div className="max-w-lg">
+                <p className="text-xs font-semibold tracking-[0.2em] text-[var(--primary)] uppercase">Fire TV · Android TV</p>
+                <h2 className="mt-2 text-2xl font-bold">Install on your TV with Downloader</h2>
+                <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-sm text-[var(--muted)]">
+                  <li>Install the free <strong className="text-[var(--text)]">Downloader</strong> app (by AFTVnews) from your TV&apos;s app store.</li>
+                  <li>Open it and type the code on the right.</li>
+                  <li>Download and install {settings.site_name} when the page opens.</li>
+                </ol>
+              </div>
+              <div className="text-center">
+                <p className="text-xs tracking-wide text-[var(--muted)] uppercase">Downloader code</p>
+                <p className="mt-1 font-mono text-5xl font-extrabold tracking-[0.12em] text-[var(--text)] tabular-nums">{settings.downloader.code}</p>
+                {settings.downloader.url && <p className="mt-2 text-xs text-[var(--muted)]">{settings.downloader.url.replace(/^https?:\/\//, "")}</p>}
+              </div>
+            </div>
+          </div>
+        )}
         {downloads.some((d) => d.file_url?.endsWith(".apk")) && (
           <div className="mx-auto mt-10 max-w-3xl rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-sm leading-relaxed text-[var(--muted)]">
             <h2 className="mb-2 font-semibold text-[var(--text)]">Installing the APK</h2>
