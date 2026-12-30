@@ -288,9 +288,11 @@ void main() {
     expect(p.parallelCategories, 6);
     expect(p.epgRetention, const Duration(hours: 1));
     expect(p.gap, const Duration(seconds: 5));
-    // Defaults are gentle: one category at a time, 300 ms apart.
+    // Defaults are gentle: one category at a time, 1 s apart (30 Dec: 300 ms
+    // with 3 parallel tripped stream4k's Cloudflare limit).
     expect(SyncPolicy.fromConfig(RemoteConfig.empty).parallelCategories, 1);
-    expect(SyncPolicy.fromConfig(RemoteConfig.empty).gap, const Duration(milliseconds: 300));
+    expect(SyncPolicy.fromConfig(RemoteConfig.empty).gap, const Duration(seconds: 1));
+    expect(SyncPolicy.fromConfig(RemoteConfig.empty).fullParallel, 1);
   });
 
   test('pause between category requests is respected', () async {
@@ -410,6 +412,19 @@ void main() {
       expect(panel.calls.where((c) => !c.startsWith('cats:')), isEmpty);
     });
 
+    test('429 stops the run at the first category and starts the cool-down', () async {
+      final panel = FakePanel(liveCats: 6, movieCats: 0, seriesCats: 0);
+      for (var i = 0; i < 6; i++) {
+        panel.failCats['L$i'] = const ProviderFailure(ProviderFailureKind.rateLimited, 'HTTP 429');
+      }
+      final policy = const SyncPolicy(resyncGap: Duration.zero, gap: Duration.zero, failureBackoff: Duration.zero);
+      expect((await syncer(policy: policy).sync('p', panel)).phase, SyncPhase.failed);
+      expect(panel.calls.where((c) => c.startsWith('live:')), hasLength(1));
+      panel.calls.clear();
+      expect((await syncer(policy: policy).sync('p', panel, force: true)).phase, SyncPhase.stopped);
+      expect(panel.calls, isEmpty);
+    });
+
     test('blocked panel → cool-down: no requests on the next runs (even after restart) until it ends', () async {
       final panel = FakePanel(liveCats: 6, movieCats: 0, seriesCats: 0);
       for (var i = 0; i < 6; i++) {
@@ -423,10 +438,13 @@ void main() {
       final again = await syncer(policy: policy).sync('p', panel);
       expect(again.phase, SyncPhase.stopped);
       expect(panel.calls, isEmpty);
-      // Pull-to-refresh (force) still tries.
+      // Refresh (force) waits too: it restarted the download into a block.
       panel.failCats.clear();
+      expect((await syncer(policy: policy).sync('p', panel, force: true)).phase, SyncPhase.stopped);
+      expect(panel.calls, isEmpty);
+      // After the cool-down a refresh works, and success clears it.
+      now = now.add(const Duration(minutes: 31));
       expect((await syncer(policy: policy).sync('p', panel, force: true)).phase, SyncPhase.done);
-      // Success cleared the cool-down.
       now = now.add(const Duration(days: 1));
       panel.calls.clear();
       await syncer(policy: policy).sync('p', panel);

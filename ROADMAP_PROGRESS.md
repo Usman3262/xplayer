@@ -890,6 +890,21 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-30 — **Why stream4k blocked us + fixes (user: "gentler download and fix all"); phone 6.0.41+150.**
+  Analysis (logs): first 429 at 17:32:19 after 5 logins in ~60 s. Causes: (1) my live probe from the Mac
+  used the same MAC → the portal threw the phone's session out twice ("unauthorized (token)") → login
+  ping-pong; (2) full Stalker download ran 3 categories at once, 300 ms apart (~4,000 titles in 105 s ≈
+  2–3 requests/s) + screens opening ~44 categories/min; (3) Refresh (force) ignored the cool-down and
+  restarted all 538 categories (tapped 3× after the first connection cuts at 17:28).
+  Fixes: full download 1 category at a time, 1 s gap (app defaults + live config **v53**, migration
+  `20261230000003`, audit row); gap doubles (×2…×8) after the first failed category; 429 / ban stops the
+  run at once and starts the 30 min cool-down; Refresh honours the cool-down and the host's 429 pause
+  (shows "works again in about N min") and skips categories finished in the last 30 min; Stalker logins:
+  max 3 a minute, and a session thrown out twice in 2 min ⇒ "MAC in use on another device", no login for
+  2 min (status "In use on another device"). Rule for me: never probe a user's portal with their MAC while
+  their device uses it.
+  *Tested:* new tests (429 stops sync + refresh waits; MAC-in-use stops logins); data 524, design_system 36,
+  mobile 64 pass; analyze 0 errors. *Not tested:* on the phone after the portal limit clears.
 - 2026-12-30 — **"Unreachable" = Cloudflare rate limit on stream4k; fix + phone 6.0.40+149 (installed LE2110).**
   Logs 17:48+: every request to tv.stream4k.cc → HTTP 429 "error code: 1015" (Cloudflare limit on this
   network's IP; the Mac on the same network gets 429 too). Likely tripped by today's full catalog sync + live

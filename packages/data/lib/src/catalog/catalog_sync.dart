@@ -24,7 +24,7 @@ class SyncPolicy {
     this.ttl = const Duration(hours: 24),
     this.liveTtl = const Duration(hours: 6),
     this.parallelCategories = 1,
-    this.gap = const Duration(milliseconds: 300),
+    this.gap = const Duration(milliseconds: 1000),
     this.maxConsecutiveFailures = 5,
     this.failureBackoff = const Duration(seconds: 5),
     this.epgRetention = const Duration(hours: 48),
@@ -34,7 +34,7 @@ class SyncPolicy {
     this.parallelWholeLists = true,
     this.resyncGap = const Duration(minutes: 30),
     this.fullDownload = true,
-    this.fullParallel = 3,
+    this.fullParallel = 1,
   });
 
   factory SyncPolicy.fromConfig(RemoteConfig c) {
@@ -43,7 +43,7 @@ class SyncPolicy {
       ttl: Duration(hours: clamp(c.intSetting('cache.catalog_ttl_hours', 24), 1, 24 * 14)),
       liveTtl: Duration(hours: clamp(c.intSetting('cache.live_ttl_hours', 6), 1, 24 * 7)),
       parallelCategories: clamp(c.intSetting('cache.sync_parallel_categories', 1), 1, 6),
-      gap: Duration(milliseconds: clamp(c.intSetting('cache.sync_gap_ms', 300), 0, 5000)),
+      gap: Duration(milliseconds: clamp(c.intSetting('cache.sync_gap_ms', 1000), 0, 5000)),
       epgRetention: Duration(hours: clamp(c.intSetting('cache.epg_retention_hours', 48), 1, 24 * 14)),
       adultKeywords: c.listSetting('content.adult_keywords', AdultClassifier.defaultKeywords),
       cooldown: Duration(minutes: clamp(c.intSetting('cache.sync_cooldown_min', 30), 1, 24 * 60)),
@@ -51,7 +51,7 @@ class SyncPolicy {
       parallelWholeLists: _bulkLimitForDevice() > 200,
       resyncGap: Duration(minutes: clamp(c.intSetting('cache.resync_gap_min', 30), 0, 24 * 60)),
       fullDownload: c.boolSetting('cache.full_download', true),
-      fullParallel: clamp(c.intSetting('cache.full_download_parallel', 3), 1, 6),
+      fullParallel: clamp(c.intSetting('cache.full_download_parallel', 1), 1, 6),
     );
   }
 
@@ -219,6 +219,18 @@ class CatalogSyncer {
   /// Syncs one panel. A second call while it runs returns the same run.
   /// [force] ignores freshness (pull-to-refresh). [maxCategoriesPerKind]
   /// limits the run (tests / live checks only).
+  /// Time left in the "panel blocked / stopped answering" wait, or null.
+  /// Refresh shows it instead of starting a sync that would only extend it.
+  Future<Duration?> cooldownLeft(String panelId) async {
+    final cool = await store.syncInfo(panelId, _cooldownScope);
+    if (cool == null) return null;
+    final left = policy.cooldown - _clock().difference(cool.syncedAt);
+    return left > Duration.zero ? left : null;
+  }
+
+  /// Per run: page gap multiplier after failures (1, 2, 4, 8).
+  final _slow = <String, int>{};
+
   Future<SyncProgress> sync(String panelId, ProviderAdapter adapter, {bool force = false, int? maxCategoriesPerKind}) {
     return _running[panelId] ??= _run(panelId, adapter, force, maxCategoriesPerKind).whenComplete(() {
       _running.remove(panelId);
@@ -242,13 +254,16 @@ class CatalogSyncer {
       }
     }
     emit(p);
-    final cool = force ? null : await store.syncInfo(panelId, _cooldownScope);
+    // Refresh too: after the panel blocked / cut us off, a refresh restarted
+    // the whole download and kept the block going (device log 30 Dec).
+    final cool = await store.syncInfo(panelId, _cooldownScope);
     if (cool != null && _clock().difference(cool.syncedAt) < policy.cooldown) {
       final left = policy.cooldown - _clock().difference(cool.syncedAt);
       _cancelled[panelId] = 'panel stopped answering earlier, waiting ${left.inMinutes + 1} more min before syncing again';
       return _finish(emit, p, SyncPhase.stopped, sw);
     }
     Diag.event('SYNC', 'sync $panelId start${force ? ' (forced)' : ''}');
+    _slow.remove(panelId);
     final caps = adapter.capabilities;
     final kinds = [
       if (caps.live) CatalogKind.live,
@@ -452,8 +467,11 @@ class CatalogSyncer {
           final scope = '${kind.name}:cat:${cat.id}';
           final ttl = kind == CatalogKind.live ? policy.liveTtl : policy.ttl;
           final doneScope = paged ? '$scope:full' : scope;
-          final info = force ? null : await store.syncInfo(panelId, doneScope);
-          if (info != null && _clock().difference(info.syncedAt) < ttl) {
+          // Refresh re-reads a category only if it was not finished in the
+          // last `resyncGap` (each refresh used to restart all 538).
+          final info = await store.syncInfo(panelId, doneScope);
+          final fresh = force ? policy.resyncGap : ttl;
+          if (info != null && _clock().difference(info.syncedAt) < fresh) {
             emit(p.copyWith(done: p.done + 1, skipped: p.skipped + 1));
             continue;
           }
@@ -488,7 +506,12 @@ class CatalogSyncer {
               return;
             }
             consecutiveFailures++;
-            Diag.event('SYNC', 'sync $panelId $scope (full) failed: ${f.kind.name} (${f.detail}) — skipped, continues next run');
+            // First warning (connection cut, timeout…): slow the rest of this
+            // run down at once, not only after several failures.
+            final slow = (_slow[panelId] ?? 1) * 2;
+            _slow[panelId] = slow > 8 ? 8 : slow;
+            Diag.event('SYNC', 'sync $panelId $scope (full) failed: ${f.kind.name} (${f.detail}) — skipped, continues next run; '
+                'slowing down ×${_slow[panelId]}');
             emit(p.copyWith(done: p.done + 1, failedCategories: p.failedCategories + 1));
             if (consecutiveFailures >= policy.maxConsecutiveFailures) {
               fatal = ProviderFailure(f.kind, 'panel not answering: $consecutiveFailures categories failed in a row');
@@ -643,6 +666,9 @@ class CatalogSyncer {
 
   /// Login / subscription problems end the run; anything else is per category.
   static bool _isFatal(ProviderFailure f) =>
+      // "Too many requests": stop the whole run now (the next categories
+      // would only hit the same limit) — the cooldown starts below.
+      f.kind == ProviderFailureKind.rateLimited ||
       f.kind == ProviderFailureKind.unauthorized ||
       f.kind == ProviderFailureKind.expired ||
       f.kind == ProviderFailureKind.banned ||
@@ -671,7 +697,7 @@ class CatalogSyncer {
     var total = 0;
     while (page <= pages) {
       if (_stop(panelId)) return null;
-      if (policy.gap > Duration.zero) await Future<void>.delayed(policy.gap);
+      if (policy.gap > Duration.zero) await Future<void>.delayed(policy.gap * (_slow[panelId] ?? 1));
       final r = await PagedCategory.fetchPage(store, panelId, a, kind, catId, page,
           now: _clock(), replace: false, priority: false);
       ids.addAll(r.ids);
