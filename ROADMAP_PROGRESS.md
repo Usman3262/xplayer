@@ -892,6 +892,14 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-31 — **Guest bell + inbox, avatar fix; phone 6.0.44+153 (installed LE2110).** Push arrived but guests had
+  no bell (inbox was signed-in only) and the top-right avatar showed the old placeholder "CK" + "VIP" for everyone.
+  Migration `20261231000005_guest_inbox`: `get_public_notifications` (anon; sent broadcasts for all/guests, no
+  per-user ones, 60 days). App: bell for everyone (admin flag `notification_inbox`); guests' inbox from that RPC,
+  read state on the device; unread badge for guests; avatar = person icon for guests, avatar/initials for
+  accounts; plan pill only for a paid plan (Entitlements), DEMO in demo. *Tested:* anon RPC returns the 2 test
+  campaigns; mobile 64 tests pass, analyze 0 errors; on the device the bell showed badge 2 and the person icon.
+  *Not tested:* opening the inbox list on the device (my tap opened the player instead; the new loader showed).
 - 2026-12-31 — **Push verified on the LE2110.** 6.0.42 installed → "PUSH registered (guest)", token in
   `push_tokens` (only device). Test campaign (Android, guests) via the `push-due` cron → FCM: targeted 1, sent 1,
   failed 0; notification on the phone ("Test notification — push is working"). Its status-bar icon was the old

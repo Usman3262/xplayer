@@ -83,10 +83,7 @@ class PushNotifications {
   static Future<void> refreshUnread() async {
     final container = _container;
     if (container == null) return;
-    if (!container.read(sessionProvider).isLoggedIn) {
-      container.read(unreadNotificationsProvider.notifier).state = 0;
-      return;
-    }
+    // Guests too (31 Dec): their inbox is the broadcasts, read state on the device.
     try {
       final n = await InboxClient.unreadCount();
       container.read(unreadNotificationsProvider.notifier).state = n;

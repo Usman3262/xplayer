@@ -3,6 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:data/data.dart' show Entitlements;
+
+import '../core/entitlements.dart';
+import '../core/account.dart';
 import '../core/profile_nav.dart';
 import '../core/app_log.dart';
 import '../core/demo_mode.dart';
@@ -37,8 +41,13 @@ class MainAppBar extends ConsumerWidget implements PreferredSizeWidget {
     final session = ref.watch(sessionProvider);
     final copy = AppCopy.ofLanguage(session.language);
     final profile = session.activeProfile;
-    final initials = profile?.initials ?? 'CK';
-    final isVip = session.user?.isVip ?? true;
+    // 31 Dec: no "CK" placeholder (old brand) and no VIP for everyone. Guests
+    // get a person icon; accounts their avatar / initials; the plan pill only
+    // shows a paid plan.
+    final signedIn = session.isLoggedIn || AccountService.signedIn;
+    final email = AccountService.user.value?.email ?? '';
+    final initials =
+        profile?.initials ?? (email.isNotEmpty ? email[0].toUpperCase() : '');
     // Demo: the same pill reads DEMO instead of VIP
     final demo = ref.watch(demoModeProvider);
 
@@ -99,8 +108,7 @@ class MainAppBar extends ConsumerWidget implements PreferredSizeWidget {
             )
           : _SearchPill(label: copy.searchAnything, onTap: openSearch),
       actions: [
-        if (session.isLoggedIn &&
-            ref.watch(featureEnabledProvider('notification_inbox')))
+        if (ref.watch(featureEnabledProvider('notification_inbox')))
           IconButton(
             tooltip: copy.notifications,
             onPressed: () {
@@ -141,74 +149,89 @@ class MainAppBar extends ConsumerWidget implements PreferredSizeWidget {
               AppLog.tap('app_bar.profiles');
               openProfilePicker(context, ref);
             },
-            // VIP pill on the lower edge of the circle, as on TV (client 21
-            // Oct: "inside the circle, exactly as on the TV version").
-            child: SizedBox(
-              width: 38,
-              height: isVip ? 42 : 34,
-              child: Stack(
-                alignment: Alignment.topCenter,
-                clipBehavior: Clip.none,
-                children: [
-                  // Chosen avatar shows on Home too (client 21 Oct A11);
-                  // no avatar keeps the gold initials badge.
-                  if (avatarStyleFor(profile?.avatar) != null)
-                    ProfileAvatar(
-                      initials: initials,
-                      token: profile?.avatar,
-                      size: 34,
-                    )
-                  else
-                    Container(
-                      width: 34,
-                      height: 34,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.gold, width: 1.4),
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF3A2A10), Color(0xFF1A1408)],
+            child: ValueListenableBuilder<Entitlements>(
+              valueListenable: EntitlementsService.current,
+              builder: (context, plan, _) {
+                final key = plan.planKey.toLowerCase();
+                final paid = signedIn && key.isNotEmpty && key != 'free';
+                final pill = demo && !isDesignPreview
+                    ? 'DEMO'
+                    : (paid ? key.toUpperCase() : null);
+                return SizedBox(
+                  width: 40,
+                  height: pill != null ? 42 : 34,
+                  child: Stack(
+                    alignment: Alignment.topCenter,
+                    clipBehavior: Clip.none,
+                    children: [
+                      if (signedIn && avatarStyleFor(profile?.avatar) != null)
+                        ProfileAvatar(
+                          initials: initials,
+                          token: profile?.avatar,
+                          size: 34,
+                        )
+                      else
+                        Container(
+                          width: 34,
+                          height: 34,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppColors.surfaceElevated,
+                            border: Border.all(
+                              color: signedIn
+                                  ? AppColors.primary
+                                  : AppColors.border,
+                              width: 1.4,
+                            ),
+                          ),
+                          child: signedIn && initials.isNotEmpty
+                              ? Text(
+                                  initials,
+                                  style: TextStyle(
+                                    color: AppColors.textPrimary,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                )
+                              : Icon(
+                                  Icons.person_rounded,
+                                  size: 20,
+                                  color: AppColors.textSecondary,
+                                ),
                         ),
-                      ),
-                      child: Text(
-                        initials,
-                        style: TextStyle(
-                          color: AppColors.gold,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  if (isVip)
-                    Positioned(
-                      bottom: 0,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 1,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.gold,
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(
-                            color: const Color(0xFF0A1018),
-                            width: 1,
+                      if (pill != null)
+                        Positioned(
+                          bottom: 0,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 1,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(
+                                color: AppColors.background,
+                                width: 1,
+                              ),
+                            ),
+                            child: Text(
+                              pill.length > 7 ? pill.substring(0, 7) : pill,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 7.5,
+                                fontWeight: FontWeight.w900,
+                                height: 1.1,
+                                letterSpacing: 0.3,
+                              ),
+                            ),
                           ),
                         ),
-                        child: Text(
-                          demo && !isDesignPreview ? 'DEMO' : 'VIP',
-                          style: const TextStyle(
-                            color: Colors.black,
-                            fontSize: 7.5,
-                            fontWeight: FontWeight.w900,
-                            height: 1.1,
-                            letterSpacing: 0.3,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+                    ],
+                  ),
+                );
+              },
             ),
           ),
         ),
@@ -216,7 +239,6 @@ class MainAppBar extends ConsumerWidget implements PreferredSizeWidget {
     );
   }
 }
-
 
 /// Outlined "Search …" pill in the top bar (design 2026-12-30).
 class _SearchPill extends StatelessWidget {
@@ -239,18 +261,28 @@ class _SearchPill extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.textSecondary.withValues(alpha: 0.7)),
+            border: Border.all(
+              color: AppColors.textSecondary.withValues(alpha: 0.7),
+            ),
           ),
           child: Row(
             children: [
-              Icon(Icons.search_rounded, size: 20, color: AppColors.textSecondary),
+              Icon(
+                Icons.search_rounded,
+                size: 20,
+                color: AppColors.textSecondary,
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 14, fontWeight: FontWeight.w500),
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ],
