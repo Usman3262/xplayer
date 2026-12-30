@@ -15,8 +15,13 @@ class TechBadge extends StatelessWidget {
   final BadgeTone tone;
   final bool compact;
 
+  /// Screenshot preview builds (`--dart-define=XP_PREVIEW_ROUTE=…`): no
+  /// "DEMO" tags on marketing screenshots. Compile-time: real builds keep them.
+  static const _preview = String.fromEnvironment('XP_PREVIEW_ROUTE') != '';
+
   @override
   Widget build(BuildContext context) {
+    if (_preview && this.label == 'DEMO') return const SizedBox.shrink();
     // Coming Soon tag (domain `soonBadge`): "قريبًا" in Arabic, magenta.
     final soon = this.label == 'SOON';
     final label = badgeText(this.label);

@@ -150,11 +150,13 @@ function Showcase({ s }: { s: Section }) {
         <Heading s={s} />
         {s.image_url && <img src={s.image_url} alt={s.title ?? ""} className="mx-auto mt-12 w-full max-w-5xl rounded-2xl border border-[var(--border)]" loading="lazy" />}
         {shots.length > 0 && (
-          <div className="mt-12 flex snap-x gap-5 overflow-x-auto pb-4">
+          <div className="mt-14 flex snap-x snap-mandatory gap-6 overflow-x-auto pb-6 md:justify-center md:overflow-visible">
             {shots.map((it, i) => (
-              <figure key={i} className="w-60 shrink-0 snap-start">
-                <img src={it.image} alt={it.title ?? ""} className="aspect-[9/19.5] w-full rounded-2xl border border-[var(--border)] object-cover" loading="lazy" />
-                {it.title && <figcaption className="mt-3 text-center text-sm text-[var(--muted)]">{it.title}</figcaption>}
+              <figure key={i} className={`w-56 shrink-0 snap-center sm:w-64 ${i % 2 === 1 ? "md:translate-y-8" : ""}`}>
+                <div className="rounded-[2.2rem] border border-white/10 bg-[#0b0b0b] p-2 shadow-2xl shadow-black/60">
+                  <img src={it.image} alt={it.title ?? ""} className="aspect-[9/19.5] w-full rounded-[1.8rem] object-cover object-top" loading="lazy" />
+                </div>
+                {it.title && <figcaption className="mt-4 text-center text-sm font-medium text-[var(--muted)]">{it.title}</figcaption>}
               </figure>
             ))}
           </div>

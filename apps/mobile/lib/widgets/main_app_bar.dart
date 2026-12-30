@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../core/profile_nav.dart';
 import '../core/app_log.dart';
 import '../core/demo_mode.dart';
+import '../core/design_preview.dart';
 import '../core/push_notifications.dart';
 import '../core/remote_config.dart';
 import '../core/session_controller.dart';
@@ -195,7 +196,7 @@ class MainAppBar extends ConsumerWidget implements PreferredSizeWidget {
                           ),
                         ),
                         child: Text(
-                          demo ? 'DEMO' : 'VIP',
+                          demo && !isDesignPreview ? 'DEMO' : 'VIP',
                           style: const TextStyle(
                             color: Colors.black,
                             fontSize: 7.5,
