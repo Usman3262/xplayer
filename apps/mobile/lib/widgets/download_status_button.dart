@@ -22,7 +22,8 @@ class DownloadStatusButton extends ConsumerWidget {
     final demo = ref.watch(demoModeProvider);
     AppDownload? dl;
     // Demo: no account, no downloads (the controller is never started).
-    for (final e in demo ? const <AppDownload>[] : ref.watch(appDownloadsProvider)) {
+    for (final e
+        in demo ? const <AppDownload>[] : ref.watch(appDownloadsProvider)) {
       if (e.id == item.id) {
         dl = e;
         break;
@@ -36,10 +37,7 @@ class DownloadStatusButton extends ConsumerWidget {
         icon = Icon(Icons.download_rounded, color: AppColors.cyan);
         tip = copy.download;
       case DownloadStatus.completed:
-        icon = Icon(
-          Icons.mobile_friendly_rounded,
-          color: AppColors.cyan,
-        );
+        icon = Icon(Icons.mobile_friendly_rounded, color: AppColors.cyan);
         tip = copy.downloaded;
       case DownloadStatus.downloading:
       case DownloadStatus.queued:
@@ -70,16 +68,10 @@ class DownloadStatusButton extends ConsumerWidget {
             ? copy.downloadQueued
             : '${copy.download} ${((f ?? 0) * 100).round()}%';
       case DownloadStatus.paused:
-        icon = Icon(
-          Icons.pause_circle_outline_rounded,
-          color: AppColors.gold,
-        );
+        icon = Icon(Icons.pause_circle_outline_rounded, color: AppColors.gold);
         tip = copy.downloadPaused;
       default:
-        icon = Icon(
-          Icons.error_outline_rounded,
-          color: AppColors.magenta,
-        );
+        icon = Icon(Icons.error_outline_rounded, color: AppColors.magenta);
         tip = copy.downloadFailed;
     }
     return Tooltip(

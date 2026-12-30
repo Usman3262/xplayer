@@ -3,6 +3,8 @@ import 'package:domain/domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../widgets/user_avatar.dart';
 import '../../core/profile_nav.dart';
 import '../../core/library_controller.dart';
 import '../home/home_screen.dart' show ContinueRow;
@@ -40,278 +42,280 @@ class MyAccountScreen extends ConsumerWidget {
           await ref.read(historyProvider.future);
         },
         child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          Row(
-            children: [
-              Text(
-                copy.myAccount,
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w900,
-                    ),
-              ),
-              const SizedBox(width: 8),
-              TechBadge(copy.personal, tone: BadgeTone.gold, compact: true),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            copy.myAccountHint,
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
-          ),
-          const SizedBox(height: 16),
-          NeonTap(
-            onTap: () => openProfilePicker(context, ref),
-            child: Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Row(
-                children: [
-                  ProfileAvatar(initials: profile?.initials ?? 'CK', token: profile?.avatar, size: 52),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          profile?.name ?? 'Profile',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 16,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          profile?.isKids == true
-                              ? copy.kidsExperience
-                              : copy.switchProfileManage,
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(Icons.swap_horiz_rounded, color: AppColors.cyan),
-                ],
-              ),
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          children: [
+            Row(
+              children: [
+                Text(
+                  copy.myAccount,
+                  style: Theme.of(context).textTheme.headlineMedium
+                      ?.copyWith(fontWeight: FontWeight.w900),
+                ),
+                const SizedBox(width: 8),
+                TechBadge(copy.personal, tone: BadgeTone.gold, compact: true),
+              ],
             ),
-          ),
-          const SizedBox(height: 18),
-          _QuickRow(
-            items: [
-              _Quick(
-                icon: Icons.bookmark_rounded,
-                label: copy.myList,
-                onTap: () => context.push('/library?tab=watchlater'),
-              ),
-              _Quick(
-                icon: Icons.local_fire_department_rounded,
-                label: copy.neu,
-                onTap: () => context.push('/new'),
-              ),
-              _Quick(
-                icon: Icons.settings_rounded,
-                label: copy.settings,
-                onTap: () => context.push('/settings'),
-              ),
-            ],
-          ),
-          if (cw.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            SectionHeader(
-              title: copy.continueWatching,
-              actionLabel: copy.seeAll,
-              onAction: () => context.push('/library?tab=continue'),
+            const SizedBox(height: 6),
+            Text(
+              copy.myAccountHint,
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
             ),
-            // Client 25 Oct: landscape cards, as on Home.
-            ContinueRow(items: cw),
-          ],
-          if (history.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            SectionHeader(
-              title: copy.history,
-              actionLabel: copy.seeAll,
-              onAction: () => context.push('/library?tab=history'),
-            ),
-            SizedBox(
-              height: 180,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: history.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 10),
-                itemBuilder: (_, i) {
-                  final item = history[i];
-                  return NeonTap(
-                    onTap: () => _open(context, item),
-                    child: SizedBox(
-                      width: 110,
+            const SizedBox(height: 16),
+            NeonTap(
+              onTap: () => openProfilePicker(context, ref),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Row(
+                  children: [
+                    const UserAvatar(size: 52, showPlan: false),
+                    const SizedBox(width: 12),
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: RemoteImage(
-                              url: item.posterUrl,
-                              borderRadius: BorderRadius.circular(12),
+                          Text(
+                            profile?.name ?? 'Profile',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 16,
                             ),
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 4),
                           Text(
-                            item.displayTitle,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
+                            profile?.isKids == true
+                                ? copy.kidsExperience
+                                : copy.switchProfileManage,
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
                               fontSize: 12,
                             ),
                           ),
                         ],
                       ),
                     ),
-                  );
-                },
+                    Icon(Icons.swap_horiz_rounded, color: AppColors.cyan),
+                  ],
+                ),
               ),
             ),
-          ],
-          if (myList.isNotEmpty) ...[
-            SectionHeader(
-              title: copy.myList,
-              actionLabel: copy.seeAll,
-              onAction: () => context.push('/library?tab=watchlater'),
+            const SizedBox(height: 18),
+            _QuickRow(
+              items: [
+                _Quick(
+                  icon: Icons.bookmark_rounded,
+                  label: copy.myList,
+                  onTap: () => context.push('/library?tab=watchlater'),
+                ),
+                _Quick(
+                  icon: Icons.local_fire_department_rounded,
+                  label: copy.neu,
+                  onTap: () => context.push('/new'),
+                ),
+                _Quick(
+                  icon: Icons.settings_rounded,
+                  label: copy.settings,
+                  onTap: () => context.push('/settings'),
+                ),
+              ],
             ),
-            SizedBox(
-              height: PosterCard.railHeightFor(),
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: myList.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 10),
-                itemBuilder: (_, i) {
-                  final item = myList[i];
-                  return PosterCard(
-                    title: item.displayTitle,
-                    rating: item.posterRating,
-                    imageUrl: item.posterUrl,
-                    seed: item.posterSeed ?? i,
-                    onTap: () => _open(context, item),
-                  );
-                },
+            if (cw.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              SectionHeader(
+                title: copy.continueWatching,
+                actionLabel: copy.seeAll,
+                onAction: () => context.push('/library?tab=continue'),
               ),
-            ),
-          ],
-          NeonTap(
-            onTap: () => context.push('/downloads'),
-            child: Container(
-              margin: const EdgeInsets.only(top: 8),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.border),
+              // Client 25 Oct: landscape cards, as on Home.
+              ContinueRow(items: cw),
+            ],
+            if (history.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              SectionHeader(
+                title: copy.history,
+                actionLabel: copy.seeAll,
+                onAction: () => context.push('/library?tab=history'),
               ),
-              child: Row(
-                children: [
-                  Icon(Icons.download_for_offline_outlined, color: AppColors.cyan),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          copy.downloads,
-                          style: const TextStyle(fontWeight: FontWeight.w800),
+              SizedBox(
+                height: 180,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: history.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 10),
+                  itemBuilder: (_, i) {
+                    final item = history[i];
+                    return NeonTap(
+                      onTap: () => _open(context, item),
+                      child: SizedBox(
+                        width: 110,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: RemoteImage(
+                                url: item.posterUrl,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              item.displayTitle,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          copy.downloadsOffline,
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+            if (myList.isNotEmpty) ...[
+              SectionHeader(
+                title: copy.myList,
+                actionLabel: copy.seeAll,
+                onAction: () => context.push('/library?tab=watchlater'),
+              ),
+              SizedBox(
+                height: PosterCard.railHeightFor(),
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: myList.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 10),
+                  itemBuilder: (_, i) {
+                    final item = myList[i];
+                    return PosterCard(
+                      title: item.displayTitle,
+                      rating: item.posterRating,
+                      imageUrl: item.posterUrl,
+                      seed: item.posterSeed ?? i,
+                      onTap: () => _open(context, item),
+                    );
+                  },
+                ),
+              ),
+            ],
+            NeonTap(
+              onTap: () => context.push('/downloads'),
+              child: Container(
+                margin: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.download_for_offline_outlined,
+                      color: AppColors.cyan,
                     ),
-                  ),
-                  // Downloads are live (client 17 Oct #4: this card still
-                  // said "Soon").
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.textSecondary,
-                  ),
-                ],
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            copy.downloads,
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            copy.downloadsOffline,
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Downloads are live (client 17 Oct #4: this card still
+                    // said "Soon").
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.textSecondary,
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          if (reminders.isNotEmpty) ...[
-            SectionHeader(
-              title: copy.reminders,
-              actionLabel: copy.seeAll,
-              onAction: () => context.push('/library?tab=reminders'),
-            ),
-            SizedBox(
-              height: PosterCard.railHeightFor(),
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: reminders.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 10),
-                itemBuilder: (_, i) {
-                  final item = reminders[i];
-                  return PosterCard(
-                    title: item.displayTitle,
-                    rating: item.posterRating,
-                    imageUrl: item.posterUrl,
-                    badges: const ['REMIND'],
-                    seed: item.posterSeed ?? i,
-                    onTap: () => _open(context, item),
-                  );
-                },
+            if (reminders.isNotEmpty) ...[
+              SectionHeader(
+                title: copy.reminders,
+                actionLabel: copy.seeAll,
+                onAction: () => context.push('/library?tab=reminders'),
               ),
+              SizedBox(
+                height: PosterCard.railHeightFor(),
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: reminders.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 10),
+                  itemBuilder: (_, i) {
+                    final item = reminders[i];
+                    return PosterCard(
+                      title: item.displayTitle,
+                      rating: item.posterRating,
+                      imageUrl: item.posterUrl,
+                      badges: const ['REMIND'],
+                      seed: item.posterSeed ?? i,
+                      onTap: () => _open(context, item),
+                    );
+                  },
+                ),
+              ),
+            ],
+            if (liked.isNotEmpty) ...[
+              SectionHeader(title: copy.titlesYouLiked),
+              SizedBox(
+                height: PosterCard.railHeightFor(),
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: liked.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 10),
+                  itemBuilder: (_, i) {
+                    final item = liked[i];
+                    return PosterCard(
+                      title: item.displayTitle,
+                      rating: item.posterRating,
+                      imageUrl: item.posterUrl,
+                      seed: item.posterSeed ?? i,
+                      onTap: () => _open(context, item),
+                    );
+                  },
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            SectionHeader(title: copy.account),
+            _LinkTile(
+              icon: Icons.shield_moon_outlined,
+              title: copy.parentalControls,
+              onTap: () => context.push('/settings/parental'),
+            ),
+            _LinkTile(
+              icon: Icons.devices_rounded,
+              title: copy.devices,
+              onTap: () => context.push('/settings/devices'),
+            ),
+            _LinkTile(
+              icon: Icons.workspace_premium_rounded,
+              title: copy.subscription,
+              onTap: () => context.push('/settings/subscription'),
             ),
           ],
-          if (liked.isNotEmpty) ...[
-            SectionHeader(title: copy.titlesYouLiked),
-            SizedBox(
-              height: PosterCard.railHeightFor(),
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: liked.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 10),
-                itemBuilder: (_, i) {
-                  final item = liked[i];
-                  return PosterCard(
-                    title: item.displayTitle,
-                    rating: item.posterRating,
-                    imageUrl: item.posterUrl,
-                    seed: item.posterSeed ?? i,
-                    onTap: () => _open(context, item),
-                  );
-                },
-              ),
-            ),
-          ],
-          const SizedBox(height: 12),
-          SectionHeader(title: copy.account),
-          _LinkTile(
-            icon: Icons.shield_moon_outlined,
-            title: copy.parentalControls,
-            onTap: () => context.push('/settings/parental'),
-          ),
-          _LinkTile(
-            icon: Icons.devices_rounded,
-            title: copy.devices,
-            onTap: () => context.push('/settings/devices'),
-          ),
-          _LinkTile(
-            icon: Icons.workspace_premium_rounded,
-            title: copy.subscription,
-            onTap: () => context.push('/settings/subscription'),
-          ),
-        ],
         ),
       ),
     );
@@ -361,11 +365,7 @@ class _QuickRow extends StatelessWidget {
 }
 
 class _Quick {
-  const _Quick({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
+  const _Quick({required this.icon, required this.label, required this.onTap});
   final IconData icon;
   final String label;
   final VoidCallback onTap;

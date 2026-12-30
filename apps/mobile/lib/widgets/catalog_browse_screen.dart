@@ -51,23 +51,29 @@ class _CatalogBrowseScreenState extends ConsumerState<CatalogBrowseScreen> {
   Timer? _searchDebounce;
   String _query = '';
   List<CatalogCategory> _categories = const [];
+
   /// Provider order, for "original order".
   List<CatalogCategory> _providerCategories = const [];
   final Map<String, List<MediaItem>> _itemsByCat = {};
   final Map<String, bool> _loadingCat = {};
+
   /// Failed loads show Retry, never "0 titles" (client 17 Oct).
   final Set<String> _failedCat = {};
+
   /// Title count per package from the server's total, not rows loaded.
   final Map<String, int> _totalByCat = {};
   final List<String> _queue = [];
   int _active = 0;
+
   /// 3 at a time (client 6 Nov: "sections take a very long time"; one at a
   /// time took 10–20 s for the first 15 packages). One screen is still only
   /// ~15 requests, far below the server's limit; a 429 pauses the queue.
   static const _maxParallel = 3;
+
   /// Rows shown from the saved copy, refreshed from the server behind.
   final Set<String> _staleCat = {};
   Timer? _saveRows;
+
   /// Client 20 Oct: all packages expanded by default (was first 2 only).
   DateTime? _rateLimitedUntil;
   final Set<String> _expanded = {};
@@ -179,8 +185,9 @@ class _CatalogBrowseScreenState extends ConsumerState<CatalogBrowseScreen> {
       final pid = ref.read(sessionProvider).activeProfileId;
       final adultOpen = ref.read(adultUnlockedProvider);
       if (!adultOpen && pid != null && pid.isNotEmpty) {
-        final ids =
-            await ref.read(categoryOrderStoreProvider).load(pid, _section);
+        final ids = await ref
+            .read(categoryOrderStoreProvider)
+            .load(pid, _section);
         ordered = applyCategoryOrder(unique, ids);
       }
       if (!mounted) return;
@@ -262,10 +269,12 @@ class _CatalogBrowseScreenState extends ConsumerState<CatalogBrowseScreen> {
     while (_active < _maxParallel && _queue.isNotEmpty) {
       final id = _queue.removeAt(0);
       _active++;
-      unawaited(_fetchCategory(id).whenComplete(() {
-        _active--;
-        if (mounted) _pump();
-      }));
+      unawaited(
+        _fetchCategory(id).whenComplete(() {
+          _active--;
+          if (mounted) _pump();
+        }),
+      );
     }
   }
 
@@ -290,11 +299,11 @@ class _CatalogBrowseScreenState extends ConsumerState<CatalogBrowseScreen> {
       const maxPages = 1;
       do {
         final page = await _browseRepo().browse(
-              kind: widget.kind,
-              categoryId: id,
-              limit: _trailLimit,
-              cursor: cursor,
-            );
+          kind: widget.kind,
+          categoryId: id,
+          limit: _trailLimit,
+          cursor: cursor,
+        );
         if (!mounted) return;
         for (final m in page.items) {
           if (isProviderAdOrHeaderChannel(m.title, rawName: m.title)) {
@@ -342,7 +351,9 @@ class _CatalogBrowseScreenState extends ConsumerState<CatalogBrowseScreen> {
         return;
       }
       if (attempt < 1) {
-        await Future<void>.delayed(Duration(milliseconds: 1200 * (attempt + 1)));
+        await Future<void>.delayed(
+          Duration(milliseconds: 1200 * (attempt + 1)),
+        );
         if (!mounted) return;
         return _fetchCategory(id, attempt: attempt + 1);
       }
@@ -354,7 +365,9 @@ class _CatalogBrowseScreenState extends ConsumerState<CatalogBrowseScreen> {
   }
 
   String get _section {
-    final base = widget.sectionKey ?? (widget.kind == MediaKind.series ? 'series' : 'vod');
+    final base =
+        widget.sectionKey ??
+        (widget.kind == MediaKind.series ? 'series' : 'vod');
     return ref.read(adultUnlockedProvider) ? '$base-adult' : base;
   }
 
@@ -422,11 +435,11 @@ class _CatalogBrowseScreenState extends ConsumerState<CatalogBrowseScreen> {
       String? cursor;
       for (var pageNo = 0; pageNo < 8; pageNo++) {
         final page = await _browseRepo().searchPage(
-              trimmed,
-              kind: widget.kind,
-              cursor: cursor,
-              limit: 40,
-            );
+          trimmed,
+          kind: widget.kind,
+          cursor: cursor,
+          limit: 40,
+        );
         final seen = {for (final m in found) m.id};
         found.addAll(page.items.where((m) => seen.add(m.id)));
         if (!page.hasMore) break;
@@ -484,16 +497,25 @@ class _CatalogBrowseScreenState extends ConsumerState<CatalogBrowseScreen> {
     // under Movies, and the movie-only ones are empty under Series).
     bool showRow(CatalogCategory c) {
       final items = _itemsByCat[c.id];
-      return items == null || items.isNotEmpty || _loadingCat[c.id] == true || _failedCat.contains(c.id);
+      return items == null ||
+          items.isNotEmpty ||
+          _loadingCat[c.id] == true ||
+          _failedCat.contains(c.id);
     }
 
     final visible = searching
         ? const <CatalogCategory>[]
-        : _categories.take(_shownCatCount).where(showRow).toList(growable: false);
-    final hasMoreCats =
-        !searching && _shownCatCount < _categories.length;
+        : _categories
+              .take(_shownCatCount)
+              .where(showRow)
+              .toList(growable: false);
+    final hasMoreCats = !searching && _shownCatCount < _categories.length;
     // Few rows left after hiding empty ones: reveal the next categories.
-    if (!searching && !_loadingCats && hasMoreCats && visible.length < 6 && _autoReveals < 3) {
+    if (!searching &&
+        !_loadingCats &&
+        hasMoreCats &&
+        visible.length < 6 &&
+        _autoReveals < 3) {
       _autoReveals++;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _revealNextCategoryPage();
@@ -525,8 +547,7 @@ class _CatalogBrowseScreenState extends ConsumerState<CatalogBrowseScreen> {
                 hintStyle: TextStyle(color: AppColors.textSecondary),
                 filled: true,
                 fillColor: AppColors.surfaceElevated,
-                prefixIcon:
-                    Icon(Icons.search, color: AppColors.cyan),
+                prefixIcon: Icon(Icons.search, color: AppColors.cyan),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
                   borderSide: BorderSide.none,
@@ -534,99 +555,98 @@ class _CatalogBrowseScreenState extends ConsumerState<CatalogBrowseScreen> {
               ),
             ),
           ),
-          if (!keyboardOpen) Builder(builder: (context) {
-            final counts = ref.watch(catalogCountsProvider).valueOrNull;
-            final section =
-                widget.kind == MediaKind.series ? counts?.series : counts?.vod;
-            return Padding(
-              padding: const EdgeInsetsDirectional.only(end: 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: SectionEyebrow(
-                      label: widget.eyebrow,
-                      accent: AppColors.cyan,
-                    ),
-                  ),
-                  // Real total for the section, only when the server sent it.
-                  if (section != null && section.total > 0)
-                    Text(
-                      widget.kind == MediaKind.series
-                          ? copy.seriesTitlesCount(section.total)
-                          : copy.titlesCount(section.total),
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w600,
+          if (!keyboardOpen)
+            Builder(
+              builder: (context) {
+                final counts = ref.watch(catalogCountsProvider).valueOrNull;
+                final section = widget.kind == MediaKind.series
+                    ? counts?.series
+                    : counts?.vod;
+                return Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: SectionEyebrow(
+                          label: widget.eyebrow,
+                          accent: AppColors.cyan,
+                        ),
                       ),
-                    ),
-                  TextButton.icon(
-                    onPressed: _categories.length < 2
-                        ? null
-                        : () => _arrange(copy),
-                    icon: const Icon(Icons.swap_vert_rounded),
-                    label: Text(
-                      copy.sortLabel,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.cyan,
-                    ),
+                      // Real total for the section, only when the server sent it.
+                      if (section != null && section.total > 0)
+                        Text(
+                          widget.kind == MediaKind.series
+                              ? copy.seriesTitlesCount(section.total)
+                              : copy.titlesCount(section.total),
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      TextButton.icon(
+                        onPressed: _categories.length < 2
+                            ? null
+                            : () => _arrange(copy),
+                        icon: const Icon(Icons.swap_vert_rounded),
+                        label: Text(
+                          copy.sortLabel,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.cyan,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            );
-          }),
+                );
+              },
+            ),
           Expanded(
             child: searching
                 ? _searchBody(copy)
                 : _loadingCats
-                    ? Center(child: AppLoader.inline(size: 36))
-                    : _error != null && _categories.isEmpty
-                        // Client 9 Nov: reload here after reconnecting,
-                        // without restarting the app (was the raw error).
-                        ? Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  copy.couldNotLoad,
-                                  style: TextStyle(
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                FilledButton(
-                                  onPressed: () => unawaited(_boot()),
-                                  child: Text(copy.retry),
-                                ),
-                              ],
-                            ),
-                          )
-                        : visible.isEmpty
-                            ? Center(
-                                child: Text(
-                                  copy.noTitlesInCategory,
-                                  style: TextStyle(
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                              )
-                            : RefreshIndicator(
-                                color: AppColors.cyan,
-                                onRefresh: () async {
-                                  _itemsByCat.clear();
-                                  _expanded.clear();
-                                  _queue.clear();
-                                  _shownCatCount =
-                                      CatalogPaging.categoriesPageSize;
-                                  await _boot();
-                                },
-                                child: _buildCategoryList(
-                                  copy,
-                                  visible,
-                                  hasMoreCats: hasMoreCats,
-                                ),
-                              ),
+                ? Center(child: AppLoader.inline(size: 36))
+                : _error != null && _categories.isEmpty
+                // Client 9 Nov: reload here after reconnecting,
+                // without restarting the app (was the raw error).
+                ? Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          copy.couldNotLoad,
+                          style: TextStyle(color: AppColors.textSecondary),
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                          onPressed: () => unawaited(_boot()),
+                          child: Text(copy.retry),
+                        ),
+                      ],
+                    ),
+                  )
+                : visible.isEmpty
+                ? Center(
+                    child: Text(
+                      copy.noTitlesInCategory,
+                      style: TextStyle(color: AppColors.textSecondary),
+                    ),
+                  )
+                : RefreshIndicator(
+                    color: AppColors.cyan,
+                    onRefresh: () async {
+                      _itemsByCat.clear();
+                      _expanded.clear();
+                      _queue.clear();
+                      _shownCatCount = CatalogPaging.categoriesPageSize;
+                      await _boot();
+                    },
+                    child: _buildCategoryList(
+                      copy,
+                      visible,
+                      hasMoreCats: hasMoreCats,
+                    ),
+                  ),
           ),
         ],
       ),
@@ -702,10 +722,9 @@ class _CatalogBrowseScreenState extends ConsumerState<CatalogBrowseScreen> {
           });
         }
         final counts = ref.watch(catalogCountsProvider).valueOrNull;
-        final total = (widget.kind == MediaKind.series
-                ? counts?.series
-                : counts?.vod)
-            ?.byCategory[cat.id] ??
+        final total =
+            (widget.kind == MediaKind.series ? counts?.series : counts?.vod)
+                ?.byCategory[cat.id] ??
             _totalByCat[cat.id];
         final label = copy.catalogCategoryLabel(cat.name);
         return _CategoryPosterTrail(
@@ -715,8 +734,8 @@ class _CatalogBrowseScreenState extends ConsumerState<CatalogBrowseScreen> {
           countLabel: failed
               ? copy.couldNotLoad
               : total != null
-                  ? copy.titlesCount(total)
-                  : '',
+              ? copy.titlesCount(total)
+              : '',
           expanded: open,
           // Saved rows stay visible while their fresh copy loads.
           loading: loading && items == null,
@@ -753,7 +772,8 @@ class _CatalogBrowseScreenState extends ConsumerState<CatalogBrowseScreen> {
         crossAxisCount: 2,
         mainAxisSpacing: 14,
         crossAxisSpacing: 12,
-        childAspectRatio: PosterCard.standardWidth /
+        childAspectRatio:
+            PosterCard.standardWidth /
             PosterCard.railHeightFor(PosterCard.standardWidth),
       ),
       itemCount: hits.length,
@@ -889,9 +909,7 @@ class _CategoryPosterTrail extends StatelessWidget {
                         Icon(
                           Icons.arrow_forward_ios_rounded,
                           size: 14,
-                          color: AppColors.textSecondary.withValues(
-                            alpha: 0.7,
-                          ),
+                          color: AppColors.textSecondary.withValues(alpha: 0.7),
                         ),
                       ],
                     ),
@@ -907,72 +925,65 @@ class _CategoryPosterTrail extends StatelessWidget {
             child: !expanded
                 ? const SizedBox.shrink()
                 : (loading && items.isEmpty)
-                    ? Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 24),
-                        child: Center(child: AppLoader.inline(size: 28)),
-                      )
-                    : failed
-                    ? Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                failedText,
-                                style: TextStyle(
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ),
-                            TextButton.icon(
-                              onPressed: onRetry,
-                              icon: const Icon(Icons.refresh_rounded),
-                              label: Text(retryText),
-                            ),
-                          ],
-                        ),
-                      )
-                    : items.isEmpty
-                        ? Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 12,
-                            ),
-                            child: Text(
-                              emptyText,
-                              style: TextStyle(
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          )
-                        : continueRow
-                        ? ContinueRow(items: items)
-                        : SizedBox(
-                            height: railH,
-                            child: ListView.separated(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 16),
-                              scrollDirection: Axis.horizontal,
-                              itemCount:
-                                  items.length.clamp(0, CatalogPaging.pageSize),
-                              separatorBuilder: (_, _) =>
-                                  const SizedBox(width: 10),
-                              itemBuilder: (_, i) {
-                                final item = items[i];
-                                return PosterCard(
-                                  title: item.displayTitle,
-                                  rating: item.posterRating,
-                                  badges: item.badges,
-                                  imageUrl: item.posterUrl,
-                                  seed: item.posterSeed ?? i,
-                                  onTap: () => onOpen(item),
-                                );
-                              },
-                            ),
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Center(child: AppLoader.inline(size: 28)),
+                  )
+                : failed
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            failedText,
+                            style: TextStyle(color: AppColors.textSecondary),
                           ),
+                        ),
+                        TextButton.icon(
+                          onPressed: onRetry,
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: Text(retryText),
+                        ),
+                      ],
+                    ),
+                  )
+                : items.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    child: Text(
+                      emptyText,
+                      style: TextStyle(color: AppColors.textSecondary),
+                    ),
+                  )
+                : continueRow
+                ? ContinueRow(items: items)
+                : SizedBox(
+                    height: railH,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      scrollDirection: Axis.horizontal,
+                      itemCount: items.length.clamp(0, CatalogPaging.pageSize),
+                      separatorBuilder: (_, _) => const SizedBox(width: 10),
+                      itemBuilder: (_, i) {
+                        final item = items[i];
+                        return PosterCard(
+                          title: item.displayTitle,
+                          rating: item.posterRating,
+                          badges: item.badges,
+                          imageUrl: item.posterUrl,
+                          seed: item.posterSeed ?? i,
+                          onTap: () => onOpen(item),
+                        );
+                      },
+                    ),
+                  ),
           ),
         ],
       ),

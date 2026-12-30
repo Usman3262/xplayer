@@ -31,8 +31,7 @@ class RateRemindBar extends ConsumerWidget {
     // only refreshes after the server answers (17 Oct phone test: Dislike
     // left "Liked" lit, so the change looked like it did nothing).
     final rated = lib.ratings[id];
-    final liked =
-        rated != null ? rated == 1 : lib.liked.any((e) => e.id == id);
+    final liked = rated != null ? rated == 1 : lib.liked.any((e) => e.id == id);
     final disliked = rated == -1;
     final reminded = lib.hasReminder(id);
 
@@ -44,38 +43,29 @@ class RateRemindBar extends ConsumerWidget {
           active: liked,
           onTap: () async {
             final nextLiked = !liked;
-            await ref.read(libraryProvider.notifier).setRating(
-                  id,
-                  liked ? 0 : 1,
-                  item: item,
-                );
+            await ref
+                .read(libraryProvider.notifier)
+                .setRating(id, liked ? 0 : 1, item: item);
             if (!context.mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(nextLiked ? copy.likedLabel : copy.like),
-              ),
+              SnackBar(content: Text(nextLiked ? copy.likedLabel : copy.like)),
             );
           },
         ),
         const SizedBox(width: 8),
         _Chip(
-          icon: disliked
-              ? Icons.thumb_down_rounded
-              : Icons.thumb_down_outlined,
+          icon: disliked ? Icons.thumb_down_rounded : Icons.thumb_down_outlined,
           label: compact ? null : copy.dislike,
           active: disliked,
           magenta: true,
           onTap: () async {
             // Second tap clears the dislike, like Like does.
-            await ref.read(libraryProvider.notifier).setRating(
-                  id,
-                  disliked ? 0 : -1,
-                  item: item,
-                );
+            await ref
+                .read(libraryProvider.notifier)
+                .setRating(id, disliked ? 0 : -1, item: item);
             if (!context.mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(copy.dislike)),
-            );
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(copy.dislike)));
           },
         ),
         if (showRemind) ...[
@@ -86,8 +76,9 @@ class RateRemindBar extends ConsumerWidget {
                 : Icons.notifications_none_rounded,
             label: compact ? null : (reminded ? copy.reminded : copy.remindMe),
             active: reminded,
-            onTap: () =>
-                ref.read(libraryProvider.notifier).toggleReminder(id, item: item),
+            onTap: () => ref
+                .read(libraryProvider.notifier)
+                .toggleReminder(id, item: item),
           ),
         ],
       ],

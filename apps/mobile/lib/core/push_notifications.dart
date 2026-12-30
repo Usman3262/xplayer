@@ -197,13 +197,12 @@ class PushNotifications {
     if (router == null || container == null) return;
 
     final type = '${data['type'] ?? ''}'.toUpperCase();
-    final notificationId = '${data['notificationId'] ?? ''}'.trim();
+    // push-send puts the campaign id in "campaign" (older payloads: notificationId).
+    final notificationId = '${data['notificationId'] ?? data['campaign'] ?? ''}'.trim();
     if (notificationId.isNotEmpty) {
       try {
-        final left = await container
-            .read(mediaRepositoryProvider)
-            .notifications
-            .markRead(notificationId);
+        // Supabase inbox (campaign id) — accounts and guests alike.
+        final left = await InboxClient.markRead(notificationId);
         container.read(unreadNotificationsProvider.notifier).state = left;
       } catch (_) {}
     }
@@ -273,7 +272,7 @@ Future<void> _ensureAndroidChannels(
     const AndroidNotificationChannel(
       kChannelGeneral,
       'Messages',
-      description: 'Control Panel messages',
+      description: 'News and messages from the app',
       importance: Importance.high,
       playSound: true,
       enableVibration: true,

@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:data/data.dart' show DeviceCapabilitiesStore, DeviceTier, youtubeTrailerUri;
+import 'package:data/data.dart'
+    show DeviceCapabilitiesStore, DeviceTier, youtubeTrailerUri;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,7 +15,8 @@ const kHeroTrailerKey = 'home.hero_trailer';
 const kHeroTrailerDelayKey = 'home.hero_trailer_delay_s';
 
 /// YouTube video id from a trailer value (id or youtube URL), or null.
-String? youtubeVideoId(String? raw) => youtubeTrailerUri(raw)?.queryParameters['v'];
+String? youtubeVideoId(String? raw) =>
+    youtubeTrailerUri(raw)?.queryParameters['v'];
 
 /// The banner's trailer: after [delay] on the visible slide, a muted,
 /// looping YouTube embed fades in over the backdrop — only once it is really
@@ -65,7 +67,10 @@ class _HeroTrailerState extends ConsumerState<HeroTrailer> {
       _stop();
       return;
     }
-    final delay = ref.read(remoteConfigProvider).intSetting(kHeroTrailerDelayKey, 2).clamp(0, 15);
+    final delay = ref
+        .read(remoteConfigProvider)
+        .intSetting(kHeroTrailerDelayKey, 2)
+        .clamp(0, 15);
     _start = Timer(Duration(seconds: delay), _load);
   }
 
@@ -82,26 +87,36 @@ class _HeroTrailerState extends ConsumerState<HeroTrailer> {
     final web = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(Colors.black)
-      ..addJavaScriptChannel('OnnTrailer', onMessageReceived: (m) {
-        if (!mounted) return;
-        final playing = m.message == 'playing';
-        if (playing != _playing) setState(() => _playing = playing);
-      })
-      ..setNavigationDelegate(NavigationDelegate(
-        // Never leave the embed (YouTube logo / title links).
-        onNavigationRequest: (r) => r.url.startsWith('https://www.youtube-nocookie.com/embed/') ||
-                r.url.startsWith('about:') ||
-                r.url.startsWith('https://onnplayer.com')
-            ? NavigationDecision.navigate
-            : NavigationDecision.prevent,
-      ))
-      ..loadHtmlString(_html(widget.videoId), baseUrl: 'https://onnplayer.com/');
+      ..addJavaScriptChannel(
+        'OnnTrailer',
+        onMessageReceived: (m) {
+          if (!mounted) return;
+          final playing = m.message == 'playing';
+          if (playing != _playing) setState(() => _playing = playing);
+        },
+      )
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          // Never leave the embed (YouTube logo / title links).
+          onNavigationRequest: (r) =>
+              r.url.startsWith('https://www.youtube-nocookie.com/embed/') ||
+                  r.url.startsWith('about:') ||
+                  r.url.startsWith('https://onnplayer.com')
+              ? NavigationDecision.navigate
+              : NavigationDecision.prevent,
+        ),
+      )
+      ..loadHtmlString(
+        _html(widget.videoId),
+        baseUrl: 'https://onnplayer.com/',
+      );
     setState(() => _web = web);
   }
 
   /// Muted autoplay loop, no controls, scaled a little so the video fills the
   /// banner (16:10) without letterbox bars.
-  static String _html(String id) => '''
+  static String _html(String id) =>
+      '''
 <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}
 #p{position:absolute;top:50%;left:50%;width:120%;height:120%;transform:translate(-50%,-50%);pointer-events:none}</style></head>

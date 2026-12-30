@@ -16,29 +16,25 @@ class ActionFeedback {
     BuildContext context, {
     required String title,
     required String message,
-  }) =>
-      AppAlerts.success(context, title: title, message: message);
+  }) => AppAlerts.success(context, title: title, message: message);
 
   static Future<void> error(
     BuildContext context, {
     required String title,
     required String message,
-  }) =>
-      AppAlerts.failure(context, title: title, message: message);
+  }) => AppAlerts.failure(context, title: title, message: message);
 
   static Future<void> warning(
     BuildContext context, {
     required String title,
     required String message,
-  }) =>
-      AppAlerts.warning(context, title: title, message: message);
+  }) => AppAlerts.warning(context, title: title, message: message);
 
   static Future<void> attention(
     BuildContext context, {
     required String title,
     required String message,
-  }) =>
-      AppAlerts.attention(context, title: title, message: message);
+  }) => AppAlerts.attention(context, title: title, message: message);
 
   static Future<bool> confirm(
     BuildContext context, {
@@ -47,15 +43,14 @@ class ActionFeedback {
     String? confirmLabel,
     String? cancelLabel,
     bool destructive = false,
-  }) =>
-      AppAlerts.confirm(
-        context,
-        title: title,
-        message: message,
-        confirmLabel: confirmLabel,
-        cancelLabel: cancelLabel,
-        destructive: destructive,
-      );
+  }) => AppAlerts.confirm(
+    context,
+    title: title,
+    message: message,
+    confirmLabel: confirmLabel,
+    cancelLabel: cancelLabel,
+    destructive: destructive,
+  );
 
   /// Prefer [toast] with title+message. Kept for call-site compatibility.
   static void snack(
@@ -84,11 +79,5 @@ class ActionFeedback {
     required AppAlertTone tone,
     required String title,
     required String message,
-  }) =>
-      AppAlerts.toast(
-        context,
-        tone: tone,
-        title: title,
-        message: message,
-      );
+  }) => AppAlerts.toast(context, tone: tone, title: title, message: message);
 }

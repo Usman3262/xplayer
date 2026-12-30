@@ -66,7 +66,8 @@ android {
     }
 
     // Play Store upload: -PplayStore drops REQUEST_INSTALL_PACKAGES.
-    if (project.hasProperty("playStore")) {
+    // Also via env PLAY_STORE=true (the flutter CLI cannot pass -P to Gradle).
+    if (project.hasProperty("playStore") || System.getenv("PLAY_STORE") == "true") {
         sourceSets.getByName("release").manifest.srcFile("src/play/AndroidManifest.xml")
     }
 

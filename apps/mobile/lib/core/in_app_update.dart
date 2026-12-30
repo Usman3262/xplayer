@@ -17,7 +17,7 @@ Future<void> runInAppUpdate(BuildContext context, AppUpdateInfo info, {required 
     final messenger = ScaffoldMessenger.maybeOf(context);
     final copy = AppCopy.ofContext(context);
     var dialogOpen = false;
-    if (!await ApkUpdater.installedFromPlay() && context.mounted) {
+    if (!playStoreBuild && !await ApkUpdater.installedFromPlay() && context.mounted) {
       dialogOpen = true;
       showDialog<void>(
         context: context,

@@ -19,6 +19,7 @@ import '../../core/sign_out.dart';
 import '../../core/session_controller.dart';
 import '../../core/app_log.dart';
 import '../../core/ui_sound.dart';
+import '../../widgets/user_avatar.dart';
 import '../../widgets/action_feedback.dart';
 import '../../widgets/main_app_bar.dart';
 import '../../widgets/stream_session_tile.dart';
@@ -37,7 +38,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // Demo has no account: nothing to load from the server.
       if (ref.read(demoModeProvider)) return;
-      ref.read(sessionProvider.notifier).refreshDevicesAndSessions().catchError((_) {});
+      ref
+          .read(sessionProvider.notifier)
+          .refreshDevicesAndSessions()
+          .catchError((_) {});
     });
   }
 
@@ -53,7 +57,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final uiSounds = ref.watch(uiSoundProvider);
     final copy = AppCopy.ofLanguage(session.language);
     final deviceLimit = user?.deviceLimit ?? 5;
-    final devicesLabel = copy.devicesOfLimit(session.devices.length, deviceLimit, session.sessions.length);
+    final devicesLabel = copy.devicesOfLimit(
+      session.devices.length,
+      deviceLimit,
+      session.sessions.length,
+    );
 
     return Scaffold(
       appBar: const MainAppBar(showBack: true),
@@ -67,10 +75,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 Expanded(
                   child: Text(
                     copy.settings,
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900),
+                    style: Theme.of(context).textTheme.headlineMedium
+                        ?.copyWith(fontWeight: FontWeight.w900),
                   ),
                 ),
-                TechBadge('v${ref.watch(appVersionProvider).valueOrNull ?? ''}'),
+                TechBadge(
+                  'v${ref.watch(appVersionProvider).valueOrNull ?? ''}',
+                ),
               ],
             ),
             const SizedBox(height: 14),
@@ -87,20 +98,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 child: Row(
                   children: [
-                    Column(
-                      children: [
-                        ProfileAvatar(initials: profile?.initials ?? 'CK', token: profile?.avatar, size: 40),
-                        const SizedBox(height: 4),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(4)),
-                          child: Text(
-                            ref.watch(demoModeProvider) ? 'DEMO' : 'VIP',
-                            style: const TextStyle(color: Colors.black, fontSize: 8, fontWeight: FontWeight.w900),
-                          ),
-                        ),
-                      ],
-                    ),
+                    const UserAvatar(size: 40),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
@@ -119,16 +117,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             // Old-server account rows (profiles, package, devices, security):
             // only with that login. Supabase accounts get them in Phase 8.
             _section(copy.sectionAccount, [
-              if (ref.watch(accountPolicyProvider).accountsOn) _accountRow(context, ref, copy),
+              if (ref.watch(accountPolicyProvider).accountsOn)
+                _accountRow(context, ref, copy),
               _nav(
                 context,
                 ref,
                 Icons.dns_rounded,
                 copy.myPanels,
-                value: '${ref.watch(panelsProvider).where((c) => c.enabled).length}',
+                value:
+                    '${ref.watch(panelsProvider).where((c) => c.enabled).length}',
                 route: '/settings/panels',
               ),
-              if (oldAccount || (ref.watch(accountUserProvider) != null && session.profiles.isNotEmpty))
+              if (oldAccount ||
+                  (ref.watch(accountUserProvider) != null &&
+                      session.profiles.isNotEmpty))
                 _nav(
                   context,
                   ref,
@@ -152,8 +154,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           final end = DateTime.tryParse(sub.renewsAt ?? '');
                           final days = end?.difference(DateTime.now()).inDays;
                           return [
-                            sub.packageName.isNotEmpty ? sub.packageName : sub.status.toUpperCase(),
-                            if (days != null && days >= 0) copy.daysRemaining(days),
+                            sub.packageName.isNotEmpty
+                                ? sub.packageName
+                                : sub.status.toUpperCase(),
+                            if (days != null && days >= 0)
+                              copy.daysRemaining(days),
                           ].join(' · ');
                         },
                         loading: () => '…',
@@ -195,7 +200,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ref,
                   Icons.security_rounded,
                   copy.security,
-                  value: appAccount ? copy.changePassword : (user?.mfaEnabled == true ? copy.mfaOn : copy.passwordMfa),
+                  value: appAccount
+                      ? copy.changePassword
+                      : (user?.mfaEnabled == true
+                            ? copy.mfaOn
+                            : copy.passwordMfa),
                   route: '/settings/security',
                 ),
             ]),
@@ -207,7 +216,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ref,
                 Icons.high_quality_rounded,
                 copy.playbackPrefs,
-                value: session.playbackQuality == 'Auto' ? copy.qualityAuto : session.playbackQuality,
+                value: session.playbackQuality == 'Auto'
+                    ? copy.qualityAuto
+                    : session.playbackQuality,
                 route: '/settings/playback',
               ),
               // "Audio & Subtitles" removed (client 20 Oct); tracks stay
@@ -248,7 +259,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 title: copy.uiSounds,
                 subtitle: copy.uiSoundsHint,
                 value: uiSounds,
-                onChanged: (v) => ref.read(uiSoundProvider.notifier).setEnabled(v),
+                onChanged: (v) =>
+                    ref.read(uiSoundProvider.notifier).setEnabled(v),
               ),
             ]),
             // Developer tool: debug builds only (client builds showed it).
@@ -264,7 +276,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ]),
             _section(copy.sectionPersonalization, [
-              _nav(context, ref, Icons.person_rounded, copy.myAccount, value: copy.personalHub, route: '/my-account'),
+              _nav(
+                context,
+                ref,
+                Icons.person_rounded,
+                copy.myAccount,
+                value: copy.personalHub,
+                route: '/my-account',
+              ),
               _nav(
                 context,
                 ref,
@@ -289,7 +308,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 value: copy.trendingComing,
                 route: '/new',
               ),
-              _nav(context, ref, Icons.child_care_rounded, copy.kids, value: copy.familyTitles, route: '/kids'),
+              _nav(
+                context,
+                ref,
+                Icons.child_care_rounded,
+                copy.kids,
+                value: copy.familyTitles,
+                route: '/kids',
+              ),
               _nav(
                 context,
                 ref,
@@ -355,7 +381,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 value: 'v${ref.watch(appVersionProvider).valueOrNull ?? ''}',
                 route: '/settings/about',
               ),
-              if (demo) _nav(context, ref, Icons.copyright_rounded, copy.demoCredits, route: demoCreditsRoute),
+              if (demo)
+                _nav(
+                  context,
+                  ref,
+                  Icons.copyright_rounded,
+                  copy.demoCredits,
+                  route: demoCreditsRoute,
+                ),
             ]),
             const SizedBox(height: 8),
             // Demo: leave the demo and sign in (same place as Sign out).
@@ -412,7 +445,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           padding: const EdgeInsets.only(bottom: 8, top: 8),
           child: Text(
             title,
-            style: TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600, letterSpacing: 0.4, fontSize: 13),
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.4,
+              fontSize: 13,
+            ),
           ),
         ),
         Container(
@@ -455,7 +493,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         final action = await showModalBottomSheet<_AccountAction>(
           context: context,
           backgroundColor: AppColors.surface,
-          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+          ),
           builder: (ctx) => SafeArea(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -463,7 +503,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
-                  child: Text(user.email, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  child: Text(
+                    user.email,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                    ),
+                  ),
                 ),
                 ListTile(
                   leading: const Icon(Icons.logout_rounded),
@@ -477,8 +523,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   onTap: () => Navigator.pop(ctx, _AccountAction.export),
                 ),
                 ListTile(
-                  leading: Icon(Icons.delete_forever_rounded, color: AppColors.danger),
-                  title: Text(copy.accountDeleteTitle, style: TextStyle(color: AppColors.danger)),
+                  leading: Icon(
+                    Icons.delete_forever_rounded,
+                    color: AppColors.danger,
+                  ),
+                  title: Text(
+                    copy.accountDeleteTitle,
+                    style: TextStyle(color: AppColors.danger),
+                  ),
                   subtitle: Text(copy.accountDeleteSubtitle),
                   onTap: () => Navigator.pop(ctx, _AccountAction.delete),
                 ),
@@ -507,7 +559,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               await AccountData.exportAndShare();
             } catch (e) {
               Diag.event('ACCOUNT', 'export failed: ${e.runtimeType}');
-              if (context.mounted) ActionFeedback.snack(context, message: copy.accountExportFailed, error: true);
+              if (context.mounted)
+                ActionFeedback.snack(
+                  context,
+                  message: copy.accountExportFailed,
+                  error: true,
+                );
             }
           case _AccountAction.delete:
             AppLog.tap('settings.account_delete_open');
@@ -515,7 +572,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               context: context,
               isScrollControlled: true,
               backgroundColor: AppColors.surface,
-              shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+              ),
               builder: (_) => const _DeleteAccountSheet(),
             );
             if (deleted == true && context.mounted) {
@@ -569,7 +628,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       trailing: Transform.scale(
         scale: 0.88,
         alignment: Alignment.centerRight,
-        child: Switch.adaptive(value: value, activeThumbColor: AppColors.cyan, onChanged: onChanged),
+        child: Switch.adaptive(
+          value: value,
+          activeThumbColor: AppColors.cyan,
+          onChanged: onChanged,
+        ),
       ),
     );
   }
@@ -622,7 +685,11 @@ class _SettingsRow extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, height: 1.2),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      height: 1.2,
+                    ),
                   ),
                   if (hasSubtitle) ...[
                     const SizedBox(height: 2),
@@ -630,7 +697,11 @@ class _SettingsRow extends StatelessWidget {
                       subtitle!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: AppColors.textSecondary, fontSize: 12, height: 1.25),
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                        height: 1.25,
+                      ),
                     ),
                   ],
                 ],
@@ -647,7 +718,11 @@ class _SettingsRow extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.end,
-                        style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
             ],
@@ -656,7 +731,11 @@ class _SettingsRow extends StatelessWidget {
               trailing!,
             ] else if (showChevron) ...[
               const SizedBox(width: 2),
-              Icon(Icons.chevron_right, color: AppColors.textSecondary, size: 22),
+              Icon(
+                Icons.chevron_right,
+                color: AppColors.textSecondary,
+                size: 22,
+              ),
             ],
           ],
         ),
@@ -714,7 +793,12 @@ class _DeleteAccountSheetState extends State<_DeleteAccountSheet> {
   Widget build(BuildContext context) {
     final copy = AppCopy.ofContext(context);
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.viewInsetsOf(context).bottom + 20),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        20,
+        20,
+        MediaQuery.viewInsetsOf(context).bottom + 20,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -723,11 +807,26 @@ class _DeleteAccountSheetState extends State<_DeleteAccountSheet> {
             children: [
               Icon(Icons.delete_forever_rounded, color: AppColors.danger),
               const SizedBox(width: 8),
-              Expanded(child: Text(copy.accountDeleteTitle, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18))),
+              Expanded(
+                child: Text(
+                  copy.accountDeleteTitle,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 18,
+                  ),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 8),
-          Text(copy.accountDeleteBody, style: TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.4)),
+          Text(
+            copy.accountDeleteBody,
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 13,
+              height: 1.4,
+            ),
+          ),
           const SizedBox(height: 14),
           TextField(
             controller: _password,
@@ -735,7 +834,10 @@ class _DeleteAccountSheetState extends State<_DeleteAccountSheet> {
             autofocus: true,
             enabled: !_busy,
             autofillHints: const [AutofillHints.password],
-            decoration: InputDecoration(labelText: copy.accountPasswordLabel, errorText: _error),
+            decoration: InputDecoration(
+              labelText: copy.accountPasswordLabel,
+              errorText: _error,
+            ),
             onSubmitted: (_) => _delete(copy),
           ),
           const SizedBox(height: 16),
@@ -750,10 +852,16 @@ class _DeleteAccountSheetState extends State<_DeleteAccountSheet> {
               const SizedBox(width: 10),
               Expanded(
                 child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.danger,
+                  ),
                   onPressed: _busy ? null : () => _delete(copy),
                   child: _busy
-                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
                       : Text(copy.accountDeleteConfirm),
                 ),
               ),

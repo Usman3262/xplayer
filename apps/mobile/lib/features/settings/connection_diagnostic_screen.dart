@@ -1,11 +1,16 @@
 import 'dart:async';
 
-import 'package:data/data.dart' show SpeedTest, SpeedClass, SpeedTestResult;
+import 'package:data/data.dart'
+    show ConnectionStatus, SpeedTest, SpeedClass, SpeedTestResult;
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/backend.dart';
+import '../../core/panels.dart';
+import '../../core/remote_config.dart';
 import '../../core/session_controller.dart';
+import '../connect/panel_copy.dart';
 import '../../widgets/main_app_bar.dart';
 
 /// C28: Connection diagnostic — internet reachability + API timings.
@@ -39,66 +44,71 @@ class _ConnectionDiagnosticScreenState
       _speedFailed = false;
     });
     try {
-      final api = ref.read(authRepositoryProvider).client;
+      // 1. Onn Player service (Supabase): the tiny "is my config current?" call.
       final sw = Stopwatch()..start();
-      await api.get('/config/app', auth: false);
+      Object? serviceErr;
+      try {
+        final client = Backend.client;
+        if (client == null) throw StateError('offline');
+        await client
+            .rpc(
+              'get_app_config',
+              params: {
+                'p_platform': 'android',
+                'p_app_version': '0',
+                if (RemoteConfigService.current.version > 0)
+                  'p_known_version': RemoteConfigService.current.version,
+              },
+            )
+            .timeout(const Duration(seconds: 15));
+      } catch (e) {
+        serviceErr = e;
+      }
       final configMs = sw.elapsedMilliseconds;
 
-      sw.reset();
-      sw.start();
-      Object? meErr;
-      late final int meMs;
-      try {
-        // Canonical account probe is GET /me (not /auth/me).
-        await api.get('/me', auth: true);
-        meMs = sw.elapsedMilliseconds;
-      } catch (e) {
-        meErr = e;
-        meMs = sw.elapsedMilliseconds;
+      // 2. The user's main panel: one normal panel check (no extra logins
+      //    beyond what the app does on start).
+      final panel = PanelsService.manager.primary;
+      String? panelLabel;
+      Object? panelErr;
+      var panelMs = 0;
+      if (panel != null) {
+        sw
+          ..reset()
+          ..start();
+        final checked = await PanelsService.manager.recheck(panel.id);
+        panelMs = sw.elapsedMilliseconds;
+        if (checked == null || !mounted) {
+          panelErr = 'unavailable';
+        } else {
+          panelLabel =
+              '${checked.name} · ${panelStatusText(checked, AppCopy.ofLanguage(ref.read(sessionProvider).language))}';
+          final ok =
+              checked.status == ConnectionStatus.active ||
+              checked.status == ConnectionStatus.connected;
+          if (!ok) panelErr = checked.status.name;
+        }
       }
-
-      sw.reset();
-      sw.start();
-      Object? catalogErr;
-      late final int catalogMs;
-      try {
-        await api.get('/catalog/version', auth: true);
-        catalogMs = sw.elapsedMilliseconds;
-      } catch (e) {
-        catalogErr = e;
-        catalogMs = sw.elapsedMilliseconds;
-      }
-
-      var kbps = 0.0;
-      try {
-        sw.reset();
-        sw.start();
-        final raw = await api.get('/config/app', auth: false);
-        final bytes = (raw?.toString().length ?? 512).clamp(256, 8192);
-        final sec = (sw.elapsedMilliseconds / 1000).clamp(0.05, 30.0);
-        kbps = (bytes / 1024) / sec;
-      } catch (_) {}
-
       if (!mounted) return;
       final test = _speedTest = SpeedTest();
       try {
-        _speed = await test.run(onProgress: (m) {
-          if (mounted) setState(() => _liveMbps = m);
-        });
-        // Shown to support in the Control Panel (customer details).
-        unawaited(ref.read(authRepositoryProvider).reportSpeed(_speed!.mbps));
+        _speed = await test.run(
+          onProgress: (m) {
+            if (mounted) setState(() => _liveMbps = m);
+          },
+        );
       } catch (_) {
         _speedFailed = true;
       }
       if (!mounted) return;
       setState(() {
         _result = _DiagResult(
-          configMs: configMs,
-          meMs: meMs,
-          meError: meErr?.toString(),
-          catalogMs: catalogMs,
-          catalogError: catalogErr?.toString(),
-          approxKbps: kbps,
+          serviceMs: configMs,
+          serviceError: serviceErr != null,
+          hasPanel: panel != null,
+          panelLabel: panelLabel,
+          panelMs: panelMs,
+          panelError: panelErr != null,
           at: DateTime.now(),
         );
         _running = false;
@@ -119,11 +129,11 @@ class _ConnectionDiagnosticScreenState
   }
 
   String _verdict(AppCopy copy, SpeedClass q) => switch (q) {
-        SpeedClass.uhd => copy.speedUhd,
-        SpeedClass.hd => copy.speedHd,
-        SpeedClass.sd => copy.speedSd,
-        SpeedClass.poor => copy.speedPoor,
-      };
+    SpeedClass.uhd => copy.speedUhd,
+    SpeedClass.hd => copy.speedHd,
+    SpeedClass.sd => copy.speedSd,
+    SpeedClass.poor => copy.speedPoor,
+  };
 
   @override
   void initState() {
@@ -159,8 +169,8 @@ class _ConnectionDiagnosticScreenState
             verdict: _speedFailed
                 ? copy.speedFailed
                 : _speed == null
-                    ? null
-                    : _verdict(copy, _speed!.quality),
+                ? null
+                : _verdict(copy, _speed!.quality),
             verdictColor: _speedFailed || (_speed?.quality == SpeedClass.poor)
                 ? AppColors.live
                 : AppColors.match,
@@ -169,27 +179,27 @@ class _ConnectionDiagnosticScreenState
           if (_error != null)
             Text(_error!, style: TextStyle(color: AppColors.live)),
           if (r != null) ...[
-            _row(copy.diagApiConfig, '${r.configMs} ms'),
             _row(
-              copy.diagApiAccount,
-              r.meError != null
-                  ? '${r.meMs} ms · ${copy.diagUnavailable}'
-                  : '${r.meMs} ms',
-              error: r.meError != null,
+              copy.diagApiConfig,
+              r.serviceError
+                  ? '${r.serviceMs} ms · ${copy.diagUnavailable}'
+                  : '${r.serviceMs} ms',
+              error: r.serviceError,
             ),
             _row(
-              copy.diagApiCatalog,
-              r.catalogError != null
-                  ? '${r.catalogMs} ms · ${copy.diagUnavailable}'
-                  : '${r.catalogMs} ms',
-              error: r.catalogError != null,
+              copy.diagApiAccount,
+              !r.hasPanel
+                  ? copy.diagNoPanel
+                  : '${r.panelLabel ?? copy.diagUnavailable} · ${r.panelMs} ms',
+              error: r.hasPanel && r.panelError,
             ),
             _row(
               copy.diagCheckedAt,
-              r.at.toLocal().toIso8601String().replaceFirst('T', ' ').substring(
-                    0,
-                    19,
-                  ),
+              r.at
+                  .toLocal()
+                  .toIso8601String()
+                  .replaceFirst('T', ' ')
+                  .substring(0, 19),
             ),
           ],
           const SizedBox(height: 24),
@@ -239,19 +249,19 @@ class _ConnectionDiagnosticScreenState
 
 class _DiagResult {
   const _DiagResult({
-    required this.configMs,
-    required this.meMs,
-    required this.meError,
-    required this.catalogMs,
-    required this.catalogError,
-    required this.approxKbps,
+    required this.serviceMs,
+    required this.serviceError,
+    required this.hasPanel,
+    required this.panelLabel,
+    required this.panelMs,
+    required this.panelError,
     required this.at,
   });
-  final int configMs;
-  final int meMs;
-  final String? meError;
-  final int catalogMs;
-  final String? catalogError;
-  final double approxKbps;
+  final int serviceMs;
+  final bool serviceError;
+  final bool hasPanel;
+  final String? panelLabel;
+  final int panelMs;
+  final bool panelError;
   final DateTime at;
 }
