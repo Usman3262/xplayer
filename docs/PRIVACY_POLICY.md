@@ -48,4 +48,4 @@ The user can export or delete the account from the app. Guests keep data on the 
 
 ## Contact
 
-Use Help & Support in the app. A public support email can be set in Admin → Settings (`app.support_email`).
+E-mail **support@onnplayer.com** or use Help & Support in the app. To delete your account, see https://onnplayer.com/delete-account.
