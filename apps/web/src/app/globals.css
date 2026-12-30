@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+:root {
+  /* Overridden per request from admin → Website → Theme (layout.tsx). */
+  --background: #000000;
+  --surface: #141414;
+  --surfaceElevated: #262626;
+  --primary: #e3121f;
+  --text: #ffffff;
+  --muted: #a6a6a6;
+  --border: #2e2e2e;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  background: var(--background);
+  color: var(--text);
+  color-scheme: dark;
+  scroll-behavior: smooth;
+}
+
+body {
+  overflow-x: clip;
+  @apply font-sans antialiased;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--primary) 45%, transparent);
+}
+
+/* Markdown pages (privacy, terms, text blocks). */
+.prose-site {
+  @apply space-y-4 text-[15px] leading-7 text-[var(--muted)];
+}
+.prose-site h1,
+.prose-site h2,
+.prose-site h3 {
+  @apply pt-4 font-semibold text-[var(--text)];
+}
+.prose-site h2 { @apply text-xl; }
+.prose-site h3 { @apply text-lg; }
+.prose-site a { @apply text-[var(--primary)] underline underline-offset-4; }
+.prose-site strong { @apply text-[var(--text)]; }
+.prose-site ul { @apply list-disc space-y-1 pl-6; }
+.prose-site ol { @apply list-decimal space-y-1 pl-6; }
+.prose-site table { @apply w-full border-collapse text-sm; }
+.prose-site th,
+.prose-site td { @apply border border-[var(--border)] px-3 py-2 text-left align-top; }
+.prose-site th { @apply bg-[var(--surface)] text-[var(--text)]; }
+.prose-site code { @apply rounded bg-[var(--surface)] px-1.5 py-0.5 text-[13px]; }

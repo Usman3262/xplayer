@@ -457,6 +457,67 @@ export type Database = {
         }
         Relationships: []
       }
+      app_downloads: {
+        Row: {
+          created_at: string
+          file_url: string | null
+          id: string
+          is_primary: boolean
+          is_published: boolean
+          label: string
+          min_os: string | null
+          platform: string
+          release_notes: string | null
+          sha256: string | null
+          size_bytes: number | null
+          sort_order: number
+          store_url: string | null
+          updated_at: string
+          updated_by: string | null
+          version: string | null
+          version_code: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          file_url?: string | null
+          id?: string
+          is_primary?: boolean
+          is_published?: boolean
+          label: string
+          min_os?: string | null
+          platform: string
+          release_notes?: string | null
+          sha256?: string | null
+          size_bytes?: number | null
+          sort_order?: number
+          store_url?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          version?: string | null
+          version_code?: number | null
+        }
+        Update: {
+          created_at?: string
+          file_url?: string | null
+          id?: string
+          is_primary?: boolean
+          is_published?: boolean
+          label?: string
+          min_os?: string | null
+          platform?: string
+          release_notes?: string | null
+          sha256?: string | null
+          size_bytes?: number | null
+          sort_order?: number
+          store_url?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          version?: string | null
+          version_code?: number | null
+        }
+        Relationships: []
+      }
       app_logs: {
         Row: {
           app_version: string | null
@@ -2054,6 +2115,202 @@ export type Database = {
           },
         ]
       }
+      site_pages: {
+        Row: {
+          body: string
+          created_at: string
+          in_footer: boolean
+          is_published: boolean
+          seo_description: string | null
+          seo_title: string | null
+          slug: string
+          sort_order: number
+          title: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          created_at?: string
+          in_footer?: boolean
+          is_published?: boolean
+          seo_description?: string | null
+          seo_title?: string | null
+          slug: string
+          sort_order?: number
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          in_footer?: boolean
+          is_published?: boolean
+          seo_description?: string | null
+          seo_title?: string | null
+          slug?: string
+          sort_order?: number
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      site_sections: {
+        Row: {
+          body: string | null
+          created_at: string
+          cta_href: string | null
+          cta_label: string | null
+          cta2_href: string | null
+          cta2_label: string | null
+          eyebrow: string | null
+          id: string
+          image_url: string | null
+          is_enabled: boolean
+          items: NonNullable<Json>
+          kind: string
+          page: string
+          sort_order: number
+          subtitle: string | null
+          title: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          created_at?: string
+          cta_href?: string | null
+          cta_label?: string | null
+          cta2_href?: string | null
+          cta2_label?: string | null
+          eyebrow?: string | null
+          id?: string
+          image_url?: string | null
+          is_enabled?: boolean
+          items?: NonNullable<Json>
+          kind: string
+          page?: string
+          sort_order?: number
+          subtitle?: string | null
+          title?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          cta_href?: string | null
+          cta_label?: string | null
+          cta2_href?: string | null
+          cta2_label?: string | null
+          eyebrow?: string | null
+          id?: string
+          image_url?: string | null
+          is_enabled?: boolean
+          items?: NonNullable<Json>
+          kind?: string
+          page?: string
+          sort_order?: number
+          subtitle?: string | null
+          title?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      site_settings: {
+        Row: {
+          announcement: NonNullable<Json>
+          coming_soon: NonNullable<Json>
+          contact_email: string | null
+          created_at: string
+          favicon_url: string | null
+          footer: NonNullable<Json>
+          id: number
+          logo_url: string | null
+          nav: NonNullable<Json>
+          og_image_url: string | null
+          seo: NonNullable<Json>
+          site_name: string
+          socials: NonNullable<Json>
+          status: string
+          tagline: string | null
+          theme: NonNullable<Json>
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          announcement?: NonNullable<Json>
+          coming_soon?: NonNullable<Json>
+          contact_email?: string | null
+          created_at?: string
+          favicon_url?: string | null
+          footer?: NonNullable<Json>
+          id?: number
+          logo_url?: string | null
+          nav?: NonNullable<Json>
+          og_image_url?: string | null
+          seo?: NonNullable<Json>
+          site_name?: string
+          socials?: NonNullable<Json>
+          status?: string
+          tagline?: string | null
+          theme?: NonNullable<Json>
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          announcement?: NonNullable<Json>
+          coming_soon?: NonNullable<Json>
+          contact_email?: string | null
+          created_at?: string
+          favicon_url?: string | null
+          footer?: NonNullable<Json>
+          id?: number
+          logo_url?: string | null
+          nav?: NonNullable<Json>
+          og_image_url?: string | null
+          seo?: NonNullable<Json>
+          site_name?: string
+          socials?: NonNullable<Json>
+          status?: string
+          tagline?: string | null
+          theme?: NonNullable<Json>
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      site_waitlist: {
+        Row: {
+          created_at: string
+          email: string
+          id: number
+          source: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          id?: never
+          source?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: never
+          source?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       sports_competitions: {
         Row: {
           country: string | null
@@ -3362,6 +3619,10 @@ export type Database = {
       }
       has_permission: { Args: { perm: string }; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      join_waitlist: {
+        Args: { p_email: string; p_source?: string }
+        Returns: boolean
+      }
       library_pull: {
         Args: { p_panel: string; p_profile?: string; p_since?: string }
         Returns: Json
