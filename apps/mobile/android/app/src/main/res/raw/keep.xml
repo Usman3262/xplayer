@@ -2,4 +2,4 @@
 <!-- Resources used only by name from Dart (flutter_local_notifications):
      keep them when release builds shrink unused resources. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/ic_notification_app,@drawable/splash_blank" />
+    tools:keep="@drawable/ic_notification_app,@drawable/ic_stat_notification,@drawable/splash_blank" />
