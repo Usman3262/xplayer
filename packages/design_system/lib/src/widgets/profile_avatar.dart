@@ -22,34 +22,25 @@ class ProfileAvatarStyle {
   String get token => '$avatarTokenPrefix$key';
 }
 
-/// Illustrated profile pictures (point 37, 12 Nov): "Lorelei" by Lisa
-/// Wischofsky via DiceBear, CC0 1.0 (assets/avatars/LICENSE.txt). The same
-/// 30 pictures on LG / Samsung (`public/avatars/`). These are the ones the
+/// Illustrated profile pictures: "Notionists" by Zoish via DiceBear, CC0 1.0
+/// (assets/avatars/LICENSE.txt), on Onn Player black / red backgrounds
+/// (30 Dec 2026; replaced the earlier set, same keys). These are the ones the
 /// pickers offer; the older icon avatars still show for profiles that have
 /// one.
 final kProfileFaces = <ProfileAvatarStyle>[
-  for (final (i, c) in _faceBackgrounds.indexed)
-    ProfileAvatarStyle.face('face${(i + 1).toString().padLeft(2, '0')}', c),
+  for (var i = 0; i < 30; i++)
+    ProfileAvatarStyle.face('face${(i + 1).toString().padLeft(2, '0')}', _faceBackground(i)),
 ];
 
-// Background of each face (its gradient), used while the picture loads.
-final _faceBackgrounds = <List<Color>>[
-  [AppColors.cyan, Color(0xFF0057FF)], [AppColors.match, Color(0xFF0E9F6E)],
-  [Color(0xFF7C4DFF), Color(0xFF311B92)], [Color(0xFFFF8A65), Color(0xFFE64A19)],
-  [Color(0xFF4DD0E1), Color(0xFF00838F)], [Color(0xFFF06292), Color(0xFFAD1457)],
-  [AppColors.magenta, Color(0xFF8A2BE2)], [AppColors.gold, Color(0xFFF59E0B)],
-  [AppColors.match, Color(0xFF0E9F6E)], [Color(0xFF7C4DFF), Color(0xFF311B92)],
-  [Color(0xFFFF8A65), Color(0xFFE64A19)], [AppColors.cyan, Color(0xFF0057FF)],
-  [AppColors.magenta, Color(0xFF8A2BE2)], [AppColors.match, Color(0xFF0E9F6E)],
-  [Color(0xFFFF8A65), Color(0xFFE64A19)], [AppColors.cyan, Color(0xFF0057FF)],
-  [AppColors.gold, Color(0xFFF59E0B)], [AppColors.match, Color(0xFF0E9F6E)],
-  [Color(0xFF4DD0E1), Color(0xFF00838F)], [AppColors.gold, Color(0xFFF59E0B)],
-  [Color(0xFF7C4DFF), Color(0xFF311B92)], [Color(0xFFFF8A65), Color(0xFFE64A19)],
-  [Color(0xFF4DD0E1), Color(0xFF00838F)], [AppColors.cyan, Color(0xFF0057FF)],
-  [AppColors.match, Color(0xFF0E9F6E)], [Color(0xFFF06292), Color(0xFFAD1457)],
-  [Color(0xFFFF8A65), Color(0xFFE64A19)], [AppColors.cyan, Color(0xFF0057FF)],
-  [Color(0xFFF06292), Color(0xFFAD1457)], [Color(0xFF4DD0E1), Color(0xFF00838F)],
-];
+// Colour behind each face while its picture loads (matches the picture).
+List<Color> _faceBackground(int i) => switch (i % 6) {
+      0 => [AppColors.primary, AppColors.cyanDim],
+      1 => [AppColors.surfaceElevated, AppColors.surface],
+      2 => [AppColors.secondary, AppColors.background],
+      3 => [AppColors.surface, AppColors.background],
+      4 => [AppColors.cyanDim, AppColors.secondary],
+      _ => [AppColors.border, AppColors.surfaceElevated],
+    };
 
 const avatarTokenPrefix = 'app:avatar/';
 

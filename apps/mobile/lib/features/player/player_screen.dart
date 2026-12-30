@@ -195,6 +195,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   bool _playing = true;
   bool _buffering = false;
 
+  /// Native engine: "ready" is set right after play(), before the first
+  /// picture; the loader stays until video really moves (was ~3 s of black
+  /// screen, user 30 Dec).
+  bool _awaitingFirstFrame = false;
+
   /// Keys: `stream` | `local` | free-form CDN label from open.
   String _sourceLabelKey = 'stream';
   String? _error;
@@ -3016,6 +3021,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         unawaited(_stopLease());
         return;
       }
+      if (_awaitingFirstFrame &&
+          value.isPlaying &&
+          !value.isBuffering &&
+          value.size.width > 0 &&
+          value.position > (_position == Duration.zero ? Duration.zero : _position)) {
+        _diag?.pb('NATIVE_FIRST_FRAME pos=${value.position.inMilliseconds}ms');
+        setState(() => _awaitingFirstFrame = false);
+      }
       final playingChanged = value.isPlaying != _playing;
       final bufferingChanged = value.isBuffering != _buffering;
       _position = value.position;
@@ -3059,7 +3072,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     });
     await controller.play();
     if (!mounted || gen != _openGen) return false;
+    final c0 = controller.value;
     setState(() {
+      _awaitingFirstFrame = !(c0.isPlaying && c0.position > Duration.zero && c0.size.width > 0);
       _ready = true;
       _failed = false;
       _error = null;
@@ -3068,6 +3083,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     });
     _pb.setPhase(PlaybackPhase.playing);
     _ensureProgressTimer();
+    // Audio-only / odd streams may never report a picture: never keep the
+    // loader up forever.
+    if (_awaitingFirstFrame) {
+      Timer(const Duration(seconds: 12), () {
+        if (mounted && gen == _openGen && _awaitingFirstFrame) setState(() => _awaitingFirstFrame = false);
+      });
+    }
     unawaited(() async {
       if (!mounted || gen != _openGen || !identical(_nativePlayer, controller))
         return;
@@ -5169,7 +5191,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                     ),
                   ),
                 ),
-              if (!_ready && !_failed && !_leaving)
+              if ((!_ready || _awaitingFirstFrame) && !_failed && !_leaving)
                 IgnorePointer(
                   child: ColoredBox(
                     color: Colors.black.withValues(alpha: 0.45),
@@ -5193,7 +5215,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                     ),
                   ),
                 ),
-              if (_ready && _buffering && !_failed && !_leaving)
+              if (_ready && !_awaitingFirstFrame && _buffering && !_failed && !_leaving)
                 IgnorePointer(
                   child: ColoredBox(
                     color: Colors.black.withValues(alpha: 0.35),

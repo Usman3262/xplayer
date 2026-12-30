@@ -890,6 +890,18 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-30 — **Player loader, new avatars, notification icon; phone 6.0.39+148.**
+  * Player: the native engine set "ready" right after play(), before the first picture → ~3 s black
+    screen (user). New `_awaitingFirstFrame`: loader stays until video moves (12 s fallback).
+  * Loader art: the old C→4→K "bolt" (previous brand) removed from `AppSplashBrand`; playback loader =
+    Onn mark in a spinning red ring + "Loading…".
+  * Avatars: the 30 "Lorelei" faces (shared with the old LG/Samsung apps) replaced by "Notionists" by Zoish
+    via DiceBear, CC0 1.0 (license in each SVG + `assets/avatars/LICENSE.txt`), black/red backgrounds; same
+    keys face01–30 so saved profiles keep their slot.
+  * Notification icon: the old full-colour XPlayer "X" PNGs were stripped by release resource shrinking
+    (`[Push] local notifications unavailable … ic_notification_app`) → white vector Onn mark +
+    `res/raw/keep.xml`.
+  *Tested:* design_system 36, mobile 64 pass; mobile + TV analyze 0 errors. *Not tested:* on the phone yet.
 - 2026-12-30 — **Device check LE2110 (6.0.38, user "check logs") + Stalker movie start fix.** Logs: no crash;
   stream4k connected in 2.7 s; live plays (~4.5 s); catch-up guide from the epg module (24 programmes, 17
   recorded) and a recorded programme played; movies played but every start paid one failing create_link

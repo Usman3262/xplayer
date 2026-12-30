@@ -194,19 +194,8 @@ class _AppSplashBrandState extends State<AppSplashBrand>
                           color: Colors.transparent,
                           child: _logoImage,
                         ),
-                        RepaintBoundary(
-                          child: AnimatedBuilder(
-                            animation: _bolt,
-                            builder: (context, _) {
-                              return CustomPaint(
-                                painter: _LetterPathBoltPainter(
-                                  progress: _bolt.value,
-                                  power: 1,
-                                ),
-                              );
-                            },
-                          ),
-                        ),
+                        // The old C→4→K bolt overlay belonged to the previous
+                        // brand; the Onn mark is drawn on its own (30 Dec).
                       ],
                     ),
                   ),
