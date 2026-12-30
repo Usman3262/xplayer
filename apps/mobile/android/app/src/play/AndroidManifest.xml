@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Play Store builds (-PplayStore): Play updates the app, so no self-install permission. -->
+<!-- Play Store builds (Gradle PLAY_STORE switch + Dart define PLAY_STORE=true):
+     - Play updates the app → no self-install permission (Play policy).
+     - No camera: only the TV-pairing QR scanner used it, and that screen is
+       not reachable in the panel app (no permission to justify in Play Console). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.CAMERA" tools:node="remove" />
+    <uses-feature android:name="android.hardware.camera" tools:node="remove" />
+    <uses-feature android:name="android.hardware.camera.autofocus" tools:node="remove" />
 </manifest>

@@ -80,7 +80,10 @@ class _ReminderBannerState extends ConsumerState<ReminderBanner> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
-                          TextButton(onPressed: _close, child: Text(copy.cancel)),
+                          TextButton(
+                            onPressed: _close,
+                            child: Text(copy.cancel),
+                          ),
                           FilledButton.icon(
                             onPressed: () {
                               final id = due.channelId;

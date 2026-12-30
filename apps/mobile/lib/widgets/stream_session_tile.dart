@@ -76,8 +76,7 @@ class _StreamSessionTileState extends ConsumerState<StreamSessionTile> {
       title = copy.streamSessionStatus(status.status, status.label);
       if (!status.isActive || status.playback == null) {
         subtitle = copy.streamSessionIdle;
-      } else if (_deviceId != null &&
-          status.playback!.deviceId == _deviceId) {
+      } else if (_deviceId != null && status.playback!.deviceId == _deviceId) {
         subtitle = copy.streamingOnThisDevice;
       } else {
         subtitle = copy.streamingOnOtherDevice;

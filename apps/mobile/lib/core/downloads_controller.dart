@@ -278,6 +278,8 @@ class DownloadsController extends StateNotifier<List<AppDownload>> {
   /// rest (deleted files, reinstalls). Runs at start and on the Downloads
   /// screen.
   Future<void> reconcileWithServer() async {
+    // Old download-grant server retired: only with an old-server login.
+    if (!_ref.read(sessionProvider).isLoggedIn) return;
     try {
       await _media.downloads.reconcile(
         deviceId: await _deviceId(),
@@ -297,6 +299,7 @@ class DownloadsController extends StateNotifier<List<AppDownload>> {
   String? _myDeviceId;
 
   Future<void> refreshProfileDownloads() async {
+    if (!_ref.read(sessionProvider).isLoggedIn) return;
     final profileId = _ref.read(sessionProvider).activeProfileId;
     if (profileId == null || profileId.isEmpty) return;
     List<ProfileDownloadDto> list;
@@ -685,7 +688,7 @@ class DownloadsController extends StateNotifier<List<AppDownload>> {
       if (cur != null) {
         _put(cur.copyWith(
           status: DownloadStatus.failed,
-          message: 'Download failed (${e.runtimeType})',
+          message: 'Download failed. Check your connection and try again.',
         ));
       }
     } finally {
@@ -771,7 +774,7 @@ class DownloadsController extends StateNotifier<List<AppDownload>> {
       Diag.pb('DOWNLOAD failed id=$id ${e.runtimeType}');
       final cur = byId(id);
       if (cur != null) {
-        _put(cur.copyWith(status: DownloadStatus.failed, message: 'Download failed (${e.runtimeType})'));
+        _put(cur.copyWith(status: DownloadStatus.failed, message: 'Download failed. Check your connection and try again.'));
       }
     } finally {
       if (_activeId == id) {

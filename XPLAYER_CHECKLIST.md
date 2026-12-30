@@ -67,7 +67,7 @@ errors; **untested** = not run on a phone/TV yet.
 - [x] `design_system` now depends on `domain` (for `AppBrand`).
 
 ### 2.3 App ID / bundle ID from config (`com.crunch4k.app` removed)
-- [x] Android `applicationId = appId` from `app.config` (`APP_ID = com.xplayer.app`) — phone and TV share it (as before).
+- [x] Android `applicationId = appId` from `app.config` (`APP_ID = com.onnplayer.app`, changed 2026-12-31 for Play) — phone and TV share it (as before).
 - [x] iOS `PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID)"` (Runner); RunnerTests = `com.player.RunnerTests`.
 - [x] iOS `DEVELOPMENT_TEAM = "$(APP_DEVELOPMENT_TEAM)"` (old company team id removed).
 - [x] iOS signing switched to **Automatic** + "Apple Development"; old "CRUNCH4K App Store" provisioning profile removed.

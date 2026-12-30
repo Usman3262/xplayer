@@ -117,7 +117,7 @@ class _ProfileSelectScreenState extends ConsumerState<ProfileSelectScreen> {
                               token: p.avatar,
                               size: 68,
                             ),
-                            if (!p.isKids) ...[
+                            if (p.isKids) ...[
                               const SizedBox(height: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(
@@ -135,8 +135,8 @@ class _ProfileSelectScreenState extends ConsumerState<ProfileSelectScreen> {
                                     ),
                                   ],
                                 ),
-                                child: const Text(
-                                  'VIP',
+                                child: Text(
+                                  copy.kids.toUpperCase(),
                                   style: TextStyle(
                                     color: Colors.black,
                                     fontSize: 9,

@@ -61,9 +61,11 @@ class ContentUpdateBanner extends ConsumerWidget {
                       ),
                     ),
                     TextButton(
-                      onPressed: () => ref
-                          .read(contentUpdatePendingProvider.notifier)
-                          .state = false,
+                      onPressed: () =>
+                          ref
+                                  .read(contentUpdatePendingProvider.notifier)
+                                  .state =
+                              false,
                       child: Text(copy.contentUpdateLater),
                     ),
                     FilledButton(

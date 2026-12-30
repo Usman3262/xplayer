@@ -42,6 +42,8 @@ class DownloadsScreen extends ConsumerWidget {
           _StorageLine(
             copy: copy,
             extras: ref.read(mediaRepositoryProvider).extras,
+            // Old download-grant server retired: only with an old-server login.
+            useServer: ref.read(sessionProvider).isLoggedIn,
             reconcile: notifier.reconcileWithServer,
           ),
         ],
@@ -101,10 +103,11 @@ class DownloadsScreen extends ConsumerWidget {
 
 /// Free space on the device, refreshed every 10 s while the screen is open.
 class _StorageLine extends StatefulWidget {
-  const _StorageLine({required this.copy, required this.extras, this.reconcile});
+  const _StorageLine({required this.copy, required this.extras, this.useServer = false, this.reconcile});
 
   final AppCopy copy;
   final ExtrasApi extras;
+  final bool useServer;
   final Future<void> Function()? reconcile;
 
   @override
@@ -127,6 +130,7 @@ class _StorageLineState extends State<_StorageLine> {
   Future<void> _read() async {
     final s = await DeviceStorage.read();
     if (mounted) setState(() => _storage = s);
+    if (!widget.useServer) return;
     await widget.reconcile?.call();
     final q = await widget.extras.downloadQuota();
     if (mounted) setState(() => _quota = q);

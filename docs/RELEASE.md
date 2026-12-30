@@ -50,3 +50,24 @@ Play upload wants an app bundle: `flutter build appbundle --release`.
 4. In admin, confirm the new version row if you changed update rules
 
 Low-end TV performance measurement waits until TV work resumes.
+
+
+## Google Play build (Onn Player, from 2026-12-31)
+
+Package: `com.onnplayer.app` (`APP_ID` in `app.config`; permanent once on Play).
+
+Upload key: `~/Keys/onnplayer/upload-keystore.jks` (alias `upload`), password in `~/Keys/onnplayer/README.txt`
+and in the git-ignored `apps/mobile/android/key.properties`. Back the folder up; never commit it.
+Upload certificate SHA-256: `BE:0E:A8:46:7C:ED:73:CC:0A:D4:20:E2:54:3E:E6:03:FC:C7:01:AC:21:14:F8:AE:5A:42:D4:7A:99:90:89:EC`.
+
+```bash
+cd apps/mobile
+# Play bundle: no self-update path, no REQUEST_INSTALL_PACKAGES, no CAMERA
+PLAY_STORE=true flutter build appbundle --release --dart-define=PLAY_STORE=true
+# Sideload APK (website): self-update allowed
+flutter build apk --release
+```
+
+Play Console declarations to expect: foreground services (media playback = background playback / PiP,
+data sync = catalog download with a progress notification), cleartext HTTP (users' IPTV panels are often
+http), no ads SDK, account deletion URL https://onnplayer.com/delete-account, privacy https://onnplayer.com/privacy.

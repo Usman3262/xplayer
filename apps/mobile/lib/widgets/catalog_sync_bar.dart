@@ -11,9 +11,14 @@ import '../core/panels.dart';
 /// How many titles the main panel has on this device. Refreshes with the
 /// catalog revision, and every 2 s while a sync runs, so the number climbs
 /// as titles arrive (one small count query, not per saved page).
-final _catalogCountsProvider = FutureProvider.autoDispose<CatalogCounts?>((ref) async {
+final _catalogCountsProvider = FutureProvider.autoDispose<CatalogCounts?>((
+  ref,
+) async {
   ref.watch(catalogRevisionProvider);
-  final panel = ref.watch(panelsProvider).where((c) => c.isPrimary && c.enabled).firstOrNull;
+  final panel = ref
+      .watch(panelsProvider)
+      .where((c) => c.isPrimary && c.enabled)
+      .firstOrNull;
   if (panel == null) return null;
   final counts = await CatalogService.store.counts(panel.id);
   if (ref.read(catalogSyncProvider)[panel.id]?.running ?? false) {
@@ -32,19 +37,29 @@ class CatalogSyncBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final panel = ref.watch(panelsProvider).where((c) => c.isPrimary && c.enabled).firstOrNull;
+    final panel = ref
+        .watch(panelsProvider)
+        .where((c) => c.isPrimary && c.enabled)
+        .firstOrNull;
     if (panel == null) return const SizedBox.shrink();
     final copy = AppCopy.ofLanguage(ref.watch(panelUiLanguageProvider));
     final p = ref.watch(catalogSyncProvider)[panel.id];
     final counts = ref.watch(_catalogCountsProvider).valueOrNull;
-    final titles = counts == null ? 0 : counts.movies + counts.series + counts.live;
+    final titles = counts == null
+        ? 0
+        : counts.movies + counts.series + counts.live;
     final running = p?.running ?? false;
-    final pct = running && p!.phase == SyncPhase.items && p.total > 0 ? (p.done / p.total).clamp(0.0, 1.0) : null;
+    final pct = running && p!.phase == SyncPhase.items && p.total > 0
+        ? (p.done / p.total).clamp(0.0, 1.0)
+        : null;
 
     final String label;
     if (running) {
-      label = pct == null ? copy.syncPreparing : copy.syncLoading((pct * 100).round(), titles);
-    } else if (p?.phase == SyncPhase.failed || (p?.phase == SyncPhase.stopped && (p?.failedCategories ?? 0) > 0)) {
+      label = pct == null
+          ? copy.syncPreparing
+          : copy.syncLoading((pct * 100).round(), titles);
+    } else if (p?.phase == SyncPhase.failed ||
+        (p?.phase == SyncPhase.stopped && (p?.failedCategories ?? 0) > 0)) {
       label = copy.syncPanelNotAnswering;
     } else {
       label = copy.syncUpToDate(titles);
@@ -59,14 +74,25 @@ class CatalogSyncBar extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(running ? Icons.cloud_download_outlined : Icons.check_circle_outline_rounded,
-                  size: 15, color: running ? AppColors.primary : AppColors.textSecondary),
+              Icon(
+                running
+                    ? Icons.cloud_download_outlined
+                    : Icons.check_circle_outline_rounded,
+                size: 15,
+                color: running ? AppColors.primary : AppColors.textSecondary,
+              ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: AppColors.textSecondary, fontSize: 11.5, fontWeight: FontWeight.w600)),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
               IconButton(
                 key: const Key('catalog-refresh'),
@@ -81,23 +107,41 @@ class CatalogSyncBar extends ConsumerWidget {
                         final wait = await CatalogService.waitLeft(panel.id);
                         if (!context.mounted) return;
                         if (wait != null) {
-                          Diag.event('SYNC', 'refresh tapped: panel wait ${wait.inMinutes + 1} min, nothing sent');
+                          Diag.event(
+                            'SYNC',
+                            'refresh tapped: panel wait ${wait.inMinutes + 1} min, nothing sent',
+                          );
                           ScaffoldMessenger.of(context)
                             ..hideCurrentSnackBar()
-                            ..showSnackBar(SnackBar(content: Text(copy.syncWaitMinutes(wait.inMinutes + 1))));
+                            ..showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  copy.syncWaitMinutes(wait.inMinutes + 1),
+                                ),
+                              ),
+                            );
                           return;
                         }
-                        if (CatalogService.refreshCooldownLeft(panel.id) != null) {
-                          Diag.event('SYNC', 'refresh tapped: refreshed moments ago, nothing downloaded');
+                        if (CatalogService.refreshCooldownLeft(panel.id) !=
+                            null) {
+                          Diag.event(
+                            'SYNC',
+                            'refresh tapped: refreshed moments ago, nothing downloaded',
+                          );
                           ScaffoldMessenger.of(context)
                             ..hideCurrentSnackBar()
-                            ..showSnackBar(SnackBar(content: Text(copy.syncJustRefreshed)));
+                            ..showSnackBar(
+                              SnackBar(content: Text(copy.syncJustRefreshed)),
+                            );
                           return;
                         }
                         Diag.event('SYNC', 'refresh tapped by the user');
                         CatalogService.syncPanel(panel.id, force: true);
                       },
-                icon: Icon(Icons.refresh_rounded, color: running ? AppColors.textSecondary : AppColors.primary),
+                icon: Icon(
+                  Icons.refresh_rounded,
+                  color: running ? AppColors.textSecondary : AppColors.primary,
+                ),
               ),
             ],
           ),

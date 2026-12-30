@@ -3,11 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:data/data.dart' show Entitlements;
-
-import '../core/entitlements.dart';
 import '../core/account.dart';
 import '../core/profile_nav.dart';
+import 'user_avatar.dart';
 import '../core/app_log.dart';
 import '../core/demo_mode.dart';
 import '../core/design_preview.dart';
@@ -149,90 +147,7 @@ class MainAppBar extends ConsumerWidget implements PreferredSizeWidget {
               AppLog.tap('app_bar.profiles');
               openProfilePicker(context, ref);
             },
-            child: ValueListenableBuilder<Entitlements>(
-              valueListenable: EntitlementsService.current,
-              builder: (context, plan, _) {
-                final key = plan.planKey.toLowerCase();
-                final paid = signedIn && key.isNotEmpty && key != 'free';
-                final pill = demo && !isDesignPreview
-                    ? 'DEMO'
-                    : (paid ? key.toUpperCase() : null);
-                return SizedBox(
-                  width: 40,
-                  height: pill != null ? 42 : 34,
-                  child: Stack(
-                    alignment: Alignment.topCenter,
-                    clipBehavior: Clip.none,
-                    children: [
-                      if (signedIn && avatarStyleFor(profile?.avatar) != null)
-                        ProfileAvatar(
-                          initials: initials,
-                          token: profile?.avatar,
-                          size: 34,
-                        )
-                      else
-                        Container(
-                          width: 34,
-                          height: 34,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppColors.surfaceElevated,
-                            border: Border.all(
-                              color: signedIn
-                                  ? AppColors.primary
-                                  : AppColors.border,
-                              width: 1.4,
-                            ),
-                          ),
-                          child: signedIn && initials.isNotEmpty
-                              ? Text(
-                                  initials,
-                                  style: TextStyle(
-                                    color: AppColors.textPrimary,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                )
-                              : Icon(
-                                  Icons.person_rounded,
-                                  size: 20,
-                                  color: AppColors.textSecondary,
-                                ),
-                        ),
-                      if (pill != null)
-                        Positioned(
-                          bottom: 0,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 5,
-                              vertical: 1,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.primary,
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(
-                                color: AppColors.background,
-                                width: 1,
-                              ),
-                            ),
-                            child: Text(
-                              pill.length > 7 ? pill.substring(0, 7) : pill,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 7.5,
-                                fontWeight: FontWeight.w900,
-                                height: 1.1,
-                                letterSpacing: 0.3,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                );
-              },
-            ),
+            child: const UserAvatar(size: 34),
           ),
         ),
       ],

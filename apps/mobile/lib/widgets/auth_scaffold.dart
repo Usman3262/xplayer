@@ -43,10 +43,13 @@ class AuthScaffold extends StatelessWidget {
                           child: IconButton(
                             // Opened with go() (e.g. from the account offer)
                             // there is nothing to pop: fall back to Home.
-                            onPressed: () => context.canPop() ? context.pop() : context.go('/home'),
+                            onPressed: () => context.canPop()
+                                ? context.pop()
+                                : context.go('/home'),
                             style: IconButton.styleFrom(
-                              backgroundColor:
-                                  AppColors.surface.withValues(alpha: 0.7),
+                              backgroundColor: AppColors.surface.withValues(
+                                alpha: 0.7,
+                              ),
                               side: BorderSide(color: AppColors.border),
                             ),
                             icon: const AppBackIcon(size: 16),
@@ -69,16 +72,19 @@ class AuthScaffold extends StatelessWidget {
                         const SizedBox(height: 14),
                       ],
                       NeonGlowText(
-                        title,
-                        color: AppColors.cyan,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 34,
-                          height: 1.1,
-                          color: AppColors.textPrimary,
-                          letterSpacing: -0.5,
-                        ),
-                      ).animate().fadeIn(duration: 350.ms).slideY(begin: 0.08, end: 0),
+                            title,
+                            color: AppColors.cyan,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 34,
+                              height: 1.1,
+                              color: AppColors.textPrimary,
+                              letterSpacing: -0.5,
+                            ),
+                          )
+                          .animate()
+                          .fadeIn(duration: 350.ms)
+                          .slideY(begin: 0.08, end: 0),
                       const SizedBox(height: 10),
                       Text(
                         subtitle,
@@ -89,9 +95,10 @@ class AuthScaffold extends StatelessWidget {
                         ),
                       ).animate().fadeIn(delay: 80.ms),
                       const SizedBox(height: 28),
-                      _GlassPanel(
-                        child: child,
-                      ).animate().fadeIn(delay: 120.ms).slideY(begin: 0.06, end: 0),
+                      _GlassPanel(child: child)
+                          .animate()
+                          .fadeIn(delay: 120.ms)
+                          .slideY(begin: 0.06, end: 0),
                     ],
                   ),
                 ),

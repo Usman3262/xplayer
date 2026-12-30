@@ -77,7 +77,7 @@ Supabase: cloud sync of favorites/history, devices/sessions — replaces the old
   files (migrations, functions, seed, tests) live in `apps/admin/supabase/`**.
 - Q3 TMDB key → you add it as a Supabase secret.
 - Q4 Name stays **XPlayer**. (Superseded 2026-12-24.)
-- Q4b (2026-12-24) Display name is **Onn Player**. App ID stays `com.xplayer.app`. Logo later.
+- Q4b (2026-12-24) Display name is **Onn Player**. App ID changed to **`com.onnplayer.app`** on 2026-12-31 (user, before the first Play upload).
 - Q5 Build FCM push but **disabled by a feature flag** in admin; in-app inbox for now.
 - Q6 Sports (matches & lineups) from an **external API** (provider to choose).
 
@@ -892,6 +892,20 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-31 — **Play Store readiness pass; phone 6.0.45+154 (AAB + APK, upload-key signed).** User: speed test said
+  "server not configured", profile still showed "CK", "check everything". Speed Test rebuilt (old /config/app,
+  /me, /catalog/version probes → Supabase config RPC + main panel check + Cloudflare download). Shared `UserAvatar`
+  (top bar, Settings, My account): no CK / fake VIP. Read-only sweep (subagent) → fixed: fake VIP on every profile
+  (now KIDS label on kids profiles), fixed "4K ULTRA HD • VIP" on login, admin wording ("Control Panel messages"
+  channel, "stopped from the control panel", "when backend is live"), push tap now marks read via the Supabase inbox
+  (payload key `campaign`), History falls back to the local library, Downloads stops polling the old grant
+  server, raw "Download failed (Type)" text. Play: package **com.onnplayer.app** (Firebase app re-registered, env
+  updated), upload keystore created (outside the repo), `PLAY_STORE` Dart define + Gradle env switch → Play build
+  has no self-update path, no REQUEST_INSTALL_PACKAGES, no CAMERA (verified in the merged release manifest).
+  Files: `dist/onn-player-6.0.45-play.aab`, `dist/onn-player-6.0.45.apk` (git-ignored). *Tested:* data 524 +
+  mobile 64 tests, analyze 0 errors, signer + package + permissions checked. *Not tested:* on a device (phone not
+  connected) — new package installs as a separate app (old com.xplayer.app stays until uninstalled).
+  Still open: TV app ("CK" in tv_shell; TV paused), reminders / package order sync only on the device.
 - 2026-12-31 — **Support e-mail everywhere + account deletion verified end to end.** The website privacy page's
   Contact line showed an admin hint (copied from docs/PRIVACY_POLICY.md) → real address + delete-account link
   (page + doc). `app.support_email` = support@onnplayer.com, published as config **v55** (migration

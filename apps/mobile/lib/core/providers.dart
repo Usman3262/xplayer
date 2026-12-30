@@ -660,7 +660,11 @@ final sportsEnabledProvider = FutureProvider<bool>(
 final historyProvider = FutureProvider<List<MediaItem>>((ref) async {
   final session = ref.watch(sessionProvider);
   final pid = session.activeProfileId;
-  if (!session.isLoggedIn || pid == null || pid.isEmpty) return const [];
+  // Panel mode / guests (the old history server is retired): what was
+  // watched on this device / account library, newest first.
+  if (!session.isLoggedIn || pid == null || pid.isEmpty) {
+    return _dedupeHistory(ref.watch(libraryProvider).continueWatching);
+  }
   try {
     final list = await ref.watch(mediaRepositoryProvider).history(pid);
     final mapped = list.map(AppMediaRepository.mediaFromContinue).toList();

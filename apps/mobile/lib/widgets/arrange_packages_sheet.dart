@@ -18,11 +18,8 @@ Future<List<String>?> showArrangePackagesSheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
-    builder: (_) => _ArrangeSheet(
-      categories: categories,
-      label: label,
-      copy: copy,
-    ),
+    builder: (_) =>
+        _ArrangeSheet(categories: categories, label: label, copy: copy),
   );
 }
 
@@ -160,10 +157,8 @@ class _ArrangeSheetState extends State<_ArrangeSheet> {
                   ),
                   const SizedBox(width: 8),
                   FilledButton(
-                    onPressed: () => Navigator.pop(
-                      context,
-                      [for (final c in _items) c.id],
-                    ),
+                    onPressed: () =>
+                        Navigator.pop(context, [for (final c in _items) c.id]),
                     child: Text(copy.save),
                   ),
                 ],

@@ -22,6 +22,10 @@ enum AppUpdateOutcome {
 /// In-app update without a browser: Play installs go to Play, sideloaded
 /// installs (Downloader code, Fire TV, Control Panel links) download the APK,
 /// verify its sha256 and open the system installer.
+
+/// Compile-time: this binary is the Google Play build (see docs/RELEASE.md).
+const bool playStoreBuild = bool.fromEnvironment('PLAY_STORE');
+
 class ApkUpdater {
   static const _ch = MethodChannel('app/app_update');
   static const playStorePackage = 'com.android.vending';
@@ -55,7 +59,9 @@ class ApkUpdater {
   }) async {
     if (!Platform.isAndroid) return AppUpdateOutcome.failed;
     try {
-      if (await installedFromPlay()) {
+      // Play Store builds (--dart-define=PLAY_STORE=true): Play is the only
+      // update path (Play policy: no self-update). The APK path is never used.
+      if (playStoreBuild || await installedFromPlay()) {
         final ok = await _ch.invokeMethod<bool>('openStore') ?? false;
         return ok ? AppUpdateOutcome.openedStore : AppUpdateOutcome.failed;
       }

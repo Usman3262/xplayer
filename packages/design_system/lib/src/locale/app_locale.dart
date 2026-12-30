@@ -793,16 +793,18 @@ class AppCopy {
   String get connectionDiagnostic =>
       _t('Speed Test', 'اختبار السرعة', 'Speed Test');
   String get connectionDiagnosticHint => _t(
-    'Measures how fast ${AppBrand.name} servers respond on this network.',
-    'يقيس سرعة استجابة خوادم ${AppBrand.name} على هذه الشبكة.',
-    'اس نیٹ ورک پر ${AppBrand.name} سرورز کی رفتار ناپتا ہے۔',
+    'Measures your internet speed and how fast ${AppBrand.name} and your panel answer on this network.',
+    'يقيس سرعة الإنترنت وسرعة استجابة ${AppBrand.name} ولوحتك على هذه الشبكة.',
+    'اس نیٹ ورک پر انٹرنیٹ کی رفتار اور ${AppBrand.name} اور آپ کے پینل کے جواب کی رفتار ناپتا ہے۔',
   );
   String get diagApiConfig =>
-      _t('App config', 'إعدادات التطبيق', 'ایپ کنفگ');
+      _t('${AppBrand.name} service', 'خدمة ${AppBrand.name}', '${AppBrand.name} سروس');
   String get diagApiAccount =>
-      _t('Account', 'الحساب', 'اکاؤنٹ');
+      _t('Your panel', 'لوحتك', 'آپ کا پینل');
   String get diagApiCatalog =>
       _t('Catalog', 'الكتالوج', 'کیٹلاگ');
+  String get diagNoPanel =>
+      _t('No panel connected', 'لا توجد لوحة متصلة', 'کوئی پینل منسلک نہیں');
   String get diagApproxSpeed =>
       _t('Approx. transfer', 'تقريب سرعة النقل', 'تقریبی منتقلی');
   String get diagCheckedAt =>
@@ -1104,14 +1106,14 @@ class AppCopy {
   );
   /// Control Panel stop — neutral title (not "another device").
   String get playbackStoppedByOperatorTitle => _t(
-    'Playback stopped by the operator',
-    'أوقف المشغّل التشغيل',
-    'آپریٹر نے پلے بیک روک دیا',
+    'Playback was stopped',
+    'تم إيقاف التشغيل',
+    'پلے بیک روک دیا گیا',
   );
   String get playbackStoppedByOperatorBody => _t(
-    'Streaming was stopped from the control panel. Try again in a moment.',
-    'تم إيقاف البث من لوحة التحكم. حاول مرة أخرى بعد لحظات.',
-    'کنٹرول پینل سے سٹریمنگ روک دی گئی۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔',
+    'The stream was stopped by the service. Try again in a moment.',
+    'أوقفت الخدمة البث. حاول مرة أخرى بعد لحظات.',
+    'سروس نے سٹریم روک دیا۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔',
   );
   String get deviceCouldNotBeVerified => _t(
     'This device could not be verified. Sign in again.',
@@ -2220,9 +2222,9 @@ class AppCopy {
 
   // ── Customize home ───────────────────────────────────────────────
   String get customizeHomeHint => _t(
-    'Drag to reorder sections. Sports rows hide automatically without Sports package (when backend is live).',
-    'اسحب لإعادة ترتيب الأقسام. صفوف الرياضة تُخفى تلقائياً بدون باقة الرياضة (عند تفعيل الخادم).',
-    'سیکشنز دوبارہ ترتیب دینے کے لیے کھینچیں۔ سپورٹس پیکج کے بغیر سپورٹس قطاریں خود چھپ جاتی ہیں (جب بیک اینڈ لائیو ہو)۔',
+    'Drag to reorder sections. Sports rows hide automatically when your panel has no sports channels.',
+    'اسحب لإعادة ترتيب الأقسام. صفوف الرياضة تُخفى تلقائياً عندما لا تحتوي لوحتك على قنوات رياضية.',
+    'سیکشنز دوبارہ ترتیب دینے کے لیے کھینچیں۔ اگر آپ کے پینل میں سپورٹس چینلز نہ ہوں تو سپورٹس قطاریں خود چھپ جاتی ہیں۔',
   );
   String priorityN(int n) => _t('Priority $n', 'الأولوية $n', 'ترجیح $n');
   String get saveHomeLayout =>
