@@ -71,3 +71,13 @@ flutter build apk --release
 Play Console declarations to expect: foreground services (media playback = background playback / PiP,
 data sync = catalog download with a progress notification), cleartext HTTP (users' IPTV panels are often
 http), no ads SDK, account deletion URL https://onnplayer.com/delete-account, privacy https://onnplayer.com/privacy.
+
+### Upload from the command line (after the first manual upload)
+
+Service account `play-publisher@onnplayer-192fa.iam.gserviceaccount.com` (key: `~/Keys/onnplayer/play-publisher.json`,
+never in git). Play Console → Users and permissions → invite it with release permissions for Onn Player.
+
+```bash
+python3 tool/release/play_upload.py --check dist/onn-player-6.0.45-play.aab   # access check
+python3 tool/release/play_upload.py dist/onn-player-6.0.46-play.aab --track internal --notes "What's new…"
+```

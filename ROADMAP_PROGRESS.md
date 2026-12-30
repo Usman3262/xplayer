@@ -892,6 +892,12 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-31 — **Play Console CLI publishing prepared.** User has a personal Play developer account ("Devithon";
+  personal ⇒ 12 testers × 14 days closed test before production). Enabled `androidpublisher` API on
+  `onnplayer-192fa`, created service account `play-publisher@onnplayer-192fa.iam.gserviceaccount.com`, key in
+  `~/Keys/onnplayer/play-publisher.json`. `tool/release/play_upload.py` (no extra packages; openssl-signed JWT):
+  upload .aab → track → notes → commit. *Tested:* token works (API answers "Package not found" until the app is
+  created). Waiting on the user: create the app, first manual upload, invite the service account.
 - 2026-12-31 — **Play Store readiness pass; phone 6.0.45+154 (AAB + APK, upload-key signed).** User: speed test said
   "server not configured", profile still showed "CK", "check everything". Speed Test rebuilt (old /config/app,
   /me, /catalog/version probes → Supabase config RPC + main panel check + Cloudflare download). Shared `UserAvatar`
