@@ -791,7 +791,9 @@ own data (library, devices, settings). Every module has its admin page in the sa
   `app_downloads` (APK version / file / size / SHA-256, store links) — admin **Website** module with
   preview + publish; the APK file in a public Storage bucket (or an external link).
 - [ ] 11.3 The app's own "update available" uses the same `app_downloads` row (one source).
-- [ ] 11.4 Deploy (Vercel, its own project) + domain — **needs your domain**.
+- [x] 11.4 Deployed: Vercel `onnplayer-web` (GitHub, root apps/web) on https://onnplayer.com, www → 308 apex,
+  https://download.onnplayer.com → Download page. Cloudflare DNS (DNS-only): apex A 216.198.79.1 / 64.29.17.1,
+  www + download CNAME → project vercel-dns host.
 
 ## Phase 12 — Admin panel UI refresh
 - [ ] 12.1 One look for every page: page header (title, description, actions), cards, empty / loading
@@ -890,6 +892,13 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-31 — **Website live on onnplayer.com.** Vercel project `onnplayer-web` connected to GitHub; domains
+  onnplayer.com / www (308 → apex) / download.onnplayer.com added; Cloudflare records created with the `cf` CLI.
+  APK 6.0.41 published as GitHub Release `v6.0.41` (public asset, SHA-256 a4dca991…e601) and listed via
+  migration `20261231000002_first_app_download`. *Tested (live, public DNS):* apex 200, www 308, download 200
+  (Download page), robots/sitemap/manifest/OG image/icons 200, legal pages 200, 404 page, canonical + OG tags;
+  revalidate after a DB change updated /download at once; admin /website/* deployed (redirect to sign-in).
+  *Not tested:* the admin Website screens signed in; your router may still cache old DNS for a while.
 - 2026-12-31 — **Phase 11 website (user: reference nowseen.app, 100% admin-controlled, Vercel, onnplayer.com +
   download.onnplayer.com, SEO).** Migration `20261231000001_website` (live): `site_settings` (status
   live/coming_soon/maintenance, brand, theme, nav, footer, socials, SEO, coming-soon screen, announcement),
