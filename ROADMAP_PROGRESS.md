@@ -892,6 +892,14 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-31 — **Support e-mail everywhere + account deletion verified end to end.** The website privacy page's
+  Contact line showed an admin hint (copied from docs/PRIVACY_POLICY.md) → real address + delete-account link
+  (page + doc). `app.support_email` = support@onnplayer.com, published as config **v55** (migration
+  `20261231000008`, audit row). In-app path checked in code (Settings → Account → Onn Player account → Delete
+  account → password → Delete for good → `account-delete`). Live test with a throwaway account
+  (support+deltest…@onnplayer.com, confirmed via SQL): sign in 200; wrong password → 403 `wrong_password`; right
+  password → 200 `{ok:true}`; sign in afterwards → 400 invalid_credentials; 0 rows left in auth.users; audit row
+  `account_self_delete`. Test credentials deleted. *Not tested:* the same tap-through on a phone.
 - 2026-12-31 — **Store links: privacy + account deletion.** Privacy: https://onnplayer.com/privacy. New page
   https://onnplayer.com/delete-account (migration `20261231000007`, admin-editable, footer, stays open in
   coming-soon mode): in-app steps (Settings → Account → Onn Player account → Delete account, password re-check,
