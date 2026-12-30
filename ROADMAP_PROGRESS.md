@@ -10,6 +10,8 @@ Spec: `new-platform.md` · Rules: `CLAUDE.md` · App "where to change": `XPLAYER
 ---
 
 ## ▶ NEXT
+**Status 2026-12-30.** Phase 13: 13.1–13.4 implemented; 13.5–13.8 first pass implemented (design, logo, trailers, admin card). Nothing verified on a device. Left: generate `onn_intro.webp` (ffmpeg), push migration `20261230000001`, activate the Onn theme in admin, restyle details/player/settings, phone build + device test, commit.
+
 **Status 2026-12-24.** 9.1–9.5 and 10.1–10.6 implemented. **9.2 = manual grants only**. Next unchecked: **11.1 website**. Domain `onnplayer.com` is on Cloudflare; admin is live at https://admin.onnplayer.com. Open Phase 3 leftovers: 3.2b, 3.11, 3.12, 3.13.
 Phone Live TV 18+ + channel search and the **Onn Player** display name are implemented. Phone APK **6.0.37+146** built and signed with the local debug certificate; not installed on a device yet. Logo unchanged.
 10.6 texts and version-bump flow are in the repo. Release signing still waits on your keystore. Store screenshots wait on a real phone/TV build. Low-end TV performance waits until TV work resumes.
@@ -130,6 +132,9 @@ Supabase: cloud sync of favorites/history, devices/sessions — replaces the old
 | D28 | **9.3 = own promo images only** (no ad SDK, no splash / interstitial). Slots: existing home hero carousel (`home_banner`) and a poster rail under it (`home_rail`). Ads go live via `get_ads` with no publish. Frequency cap is counted on the device (max shows per day). Impression analytics stay in Phase 10 | Roadmap + D17: keep the current home layout |
 | D29 | **9.4 coupons grant a plan; they are not checkout.** A signed-in account redeems a code for N days. Same active plan extends; a different active plan is refused (admin grant still switches plans). Referral codes are optional and off until admin turns them on. One personal referral code per account | Payments stay manual (D27) |
 | D30 | **10.1 analytics = batched aggregates, no stream URLs.** Apps send app open / play / error. Admin flag `analytics` (server stops ingest immediately; apps pick the flag up on the next config publish). Watch-stat Top 10 matches titles to the user's panel and falls back to newest if empty | Roadmap 10.1 + no credentials in logs |
+| D31 | **New phone design (user 2026-12-30) replaces D17 "keep the current UI"** for the Android phone. Reference image: black/red, rounded cards, bottom bar. TV keeps its UI for now. Colours stay in `AppThemeConfig` tokens (admin-controlled) | User asked for a complete redesign |
+| D32 | **Banner trailers = YouTube embed, minimal chrome** (no controls, muted, looping, cropped to the hero). YouTube's terms do not allow removing its attribution entirely, so the small mark it shows on tap/pause stays. Trailer key from TMDB metadata (server-side) | User request + YouTube API terms |
+| D33 | **Downloads straight from the panel** (no grant server). HLS → one `.ts` file. No download quota until an admin control exists | Old server retired; video never through our backend |
 
 ---
 
@@ -794,6 +799,41 @@ own data (library, devices, settings). Every module has its admin page in the sa
   plays, errors) once 10.1 exists. Follow the user's "taste" skill once installed.
 - [ ] 12.2 Every "Soon" module in the sidebar becomes real (done by the steps above) — none left greyed.
 
+## Phase 13 — User request 2026-12-30 (Android phone first)
+- [x] 13.1 Fix: red screen on the profile switch. Cause (device log 28 Dec, Pixel 8): guest pushed
+  `/profiles` → router redirected that page to `/home` while `/home` was on the stack → duplicate page
+  key assertion. Now one helper (`core/profile_nav.dart`) opens the picker only when profiles exist,
+  otherwise the account offer. Also fixed: Parental controls changed the session during build (crash
+  log 28 Dec) and the player loader overflow in small windows (29 Dec).
+- [x] 13.2 Fix: downloads did nothing. Cause: they still asked the retired old XPlayer server for a
+  "download grant". Now the file comes straight from the panel (link resolved per run); HLS (`.m3u8`)
+  links are saved as one `.ts` file with resume (`HlsDownloader`). Offline play counts a successful
+  panel check as the check-in (the old `/me` never runs any more).
+- [x] 13.3 Fix: expired panel + Reconnect. Device log: the Xtream line itself answers `status=Expired`
+  (exp 28 Dec), so no reconnect can work. Check now logs in fresh (cached session dropped) and says
+  why (expired / refused / unreachable); new **Update login** (same panel id, history kept).
+- [x] 13.4 EPG (Stalker test portal stream4k, MAC in `env/test_panels.json` only): live probe 10,523
+  channels, 10,060 with guide id, 4,019 with archive (4–5 days); guide + catch-up links play (m3u8).
+  Live TV: **EPG** toggle (only channels with a guide, filtered in SQLite), Replay badge + guide button
+  on channel cards; from the guide: now → live channel, recorded → catch-up player.
+- [~] 13.5 New phone design (implemented, first pass): new default tokens (pure black, grey cards, red,
+  yellow stars), flat chips/glass, icon-only bottom bar with red dot, top bar = menu · search pill ·
+  profile, 16:10 hero with dots (no arrows), red pill chips under the hero, plain section headers,
+  posters with title + ★ under the art, Continue cards with play mark + thin red line, My List as
+  WatchList cards (Play + Download), splash black→deep red, welcome = poster collage + Get Started.
+  Inactive "Onn Player" theme preset in migration `20261230000001` (live theme in Supabase is blue —
+  activate the preset in admin Theme + publish). Not yet: details page, player, settings, Live TV
+  layout restyle beyond tokens.
+- [~] 13.6 New logo (power ring + play, "ONN PLAYER") in all brand PNGs + launcher icons regenerated.
+  Start animation: `tool/branding/make_onn_intro.sh` (ffmpeg → `onn_intro.webp`), splash plays it
+  once (falls back to the old animated mark if the file is missing). WebP not generated yet (ffmpeg
+  was still installing).
+- [~] 13.7 Home banner: admin Banners that point at a title are now resolved in the user's panel and
+  slide first (`HomeFeed.bannerTitles`). Movie trailer (TMDB YouTube key) fades in muted after 2 s
+  (`HeroTrailer`, webview_flutter, no controls, touches go to the banner; slides wait 12 s).
+- [~] 13.8 Admin: Banners page has a "Banner trailers" card (`home.hero_trailer`,
+  `home.hero_trailer_delay_s`). Migration written, **not pushed yet**.
+
 ---
 
 ## Feature → admin control map (every app feature must be controllable)
@@ -849,6 +889,19 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-30 — **13.1–13.4 implemented (phone).** Read the Pixel 8 device logs (`app_logs`, 6.0.37 debug):
+  red screen = duplicate page key on `/profiles` as guest; downloads = old grant server; "token expired"
+  = Xtream line expired at the provider. Fixed as in Phase 13. EPG: live probe on stream4k (opt-in test
+  `packages/data/test/live_probe/`), `MediaItem.hasGuide/catchupDays`, `guideView()`, EPG toggle,
+  guide sheet from the channel list.
+  *Tested:* domain 159, data 519 (+ new HLS / update-login / EPG filter tests), design_system 35, mobile 64
+  — all pass; mobile + TV analyze 0 errors; live probe passes. *Not tested:* on a phone (no device here):
+  profile switch, a real download, Update login, EPG toggle and catch-up from the list.
+- 2026-12-30 — **13.5–13.8 first pass.** New tokens + components, Home/My List/splash/welcome redesign,
+  new logo + launcher icons, ffmpeg intro script, banner titles first + muted trailers, admin trailer
+  card + migration (not pushed). Design checked in a web preview (`--dart-define=XP_PREVIEW_ROUTE=/home`,
+  demo catalog, headless Chrome screenshots) — not on a phone. *Tested:* analyze 0 errors on touched
+  files, admin `tsc`. Trailers cannot run in the web preview (webview) — untested.
 - 2026-12-23 — **10.1 Analytics (implemented; DB live on xplayer; phone not rebuilt).**
   Migrations `20261223000007_analytics` + `20261223000008_analytics_day` + `20261223000009_analytics_vars`
   pushed. Tables `analytics_events`, `analytics_daily`, `analytics_device_days`, `analytics_title_daily`
@@ -942,6 +995,18 @@ own data (library, devices, settings). Every module has its admin page in the sa
   *Tested:* `flutter analyze` on touched phone files (infos only); `flutter test` adult (6 pass,
   includes live 18+); admin `tsc`. *Not tested:* phone rebuild / device Live TV with a real panel;
   live admin after redeploy.
+- 2026-12-24 — **Checked admin `zeeshan@gmail.com` (no new temp password).** Auth account was
+  created 2026-11-15 via Add admin. Last sign-in 2026-11-15. Tonight it was re-added as Super Admin
+  (active). Add admin on an existing email only grants the role, so the one-time password dialog
+  does not appear. Password was not stored in readable form.
+- 2026-12-24 — **admin.onnplayer.com: app is up; this Mac’s router still caches old Hostinger NS.**
+  Registry and `1.1.1.1` / `8.8.8.8` delegate `onnplayer.com` to Cloudflare. Vercel production
+  `xplayer-mx5zbcwcy` is Ready and aliased to `https://admin.onnplayer.com`. Login HTML loads
+  when DNS is resolved via Cloudflare (`Sign in · Onn Player`). This LAN resolver `192.168.1.1`
+  still answers NS `lunar/solar.dns-parking.com` (TTL ~22h), so local browsers get
+  `ERR_NAME_NOT_RESOLVED`. Workaround: open `https://xplayer-sigma.vercel.app` or use DNS `1.1.1.1`.
+  *Tested:* dig registry / public / router; curl login via public IP; Vercel inspect aliases.
+  *Not tested:* the same URL from a network whose resolver already has the Cloudflare NS.
 - 2026-12-24 — **Pushed Live TV / Onn Player; phone APK 6.0.37+146 built (not installed).**
   Commit `c1bf669` on `main`. `flutter build apk --release` in `apps/mobile`.
   APK: `apps/mobile/build/app/outputs/flutter-apk/app-release.apk` (120 MB).

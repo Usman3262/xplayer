@@ -94,6 +94,21 @@ String panelStatusText(PanelConnection c, AppCopy copy) => switch (c.status) {
       ConnectionStatus.invalidConfiguration => copy.panelStatusCheckDetails,
     };
 
+/// One sentence for the result of "Check / Reconnect".
+String panelStatusMessage(PanelConnection c, AppCopy copy) => switch (c.status) {
+      ConnectionStatus.active || ConnectionStatus.connected || ConnectionStatus.synchronizing => copy.panelCheckOk,
+      ConnectionStatus.expired => copy.panelErrExpired,
+      ConnectionStatus.unauthorized || ConnectionStatus.invalidConfiguration => copy.panelErrUnauthorized,
+      ConnectionStatus.temporarilyUnavailable => copy.panelErrNetwork,
+      _ => panelStatusText(c, copy),
+    };
+
+/// True when the panel needs a new login (expired / refused / bad details).
+bool panelNeedsLogin(PanelConnection c) =>
+    c.status == ConnectionStatus.expired ||
+    c.status == ConnectionStatus.unauthorized ||
+    c.status == ConnectionStatus.invalidConfiguration;
+
 /// Field-level message for a local validation problem.
 String panelInputErrorText(ProviderInputError e, AppCopy copy) => switch (e) {
       ProviderInputError.required => copy.errFieldRequired,

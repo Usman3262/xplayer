@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/profile_nav.dart';
 import '../core/app_log.dart';
 import '../core/demo_mode.dart';
 import '../core/push_notifications.dart';
@@ -40,11 +41,31 @@ class MainAppBar extends ConsumerWidget implements PreferredSizeWidget {
     // Demo: the same pill reads DEMO instead of VIP
     final demo = ref.watch(demoModeProvider);
 
+    final searchOn = ref.watch(featureEnabledProvider('search'));
+    void openSearch() {
+      playUiTap(ref);
+      AppLog.tap('app_bar.search');
+      // Search stays inside the section it is opened from; Home and
+      // pages outside the tabs search everything.
+      final tab = StatefulNavigationShell.maybeOf(context)?.currentIndex;
+      final scope = switch (tab) {
+        1 => 'movie',
+        2 => 'series',
+        3 => 'live',
+        4 => 'sports',
+        _ => null,
+      };
+      _goOnce(context, scope == null ? '/search' : '/search?scope=$scope');
+    }
+
+    // Onn Player top bar (design 2026-12-30): menu · search pill · profile.
+    // Inner pages keep Back + logo.
     return AppBar(
       toolbarHeight: 78,
       centerTitle: false,
-      // Task #143 #11: visible Back control on details (icon only).
-      leadingWidth: showBack ? 56 : 0,
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      leadingWidth: 56,
       leading: showBack
           ? IconButton(
               tooltip: copy.playbackBack,
@@ -58,13 +79,24 @@ class MainAppBar extends ConsumerWidget implements PreferredSizeWidget {
               },
               icon: const AppBackIcon(size: 22),
             )
-          : const SizedBox.shrink(),
-      titleSpacing: showBack ? 0 : 12,
-      title: const Align(
-        alignment: AlignmentDirectional.centerStart,
-        widthFactor: 1,
-        child: AppLogo(height: 32, alignToStart: true),
-      ),
+          : IconButton(
+              key: const Key('app-bar-menu'),
+              tooltip: copy.menu,
+              onPressed: () {
+                playUiTap(ref);
+                AppLog.tap('app_bar.menu');
+                _goOnce(context, '/settings');
+              },
+              icon: const Icon(Icons.menu_rounded, size: 28),
+            ),
+      titleSpacing: 4,
+      title: showBack || !searchOn
+          ? const Align(
+              alignment: AlignmentDirectional.centerStart,
+              widthFactor: 1,
+              child: AppLogo(height: 30, alignToStart: true),
+            )
+          : _SearchPill(label: copy.searchAnything, onTap: openSearch),
       actions: [
         if (session.isLoggedIn &&
             ref.watch(featureEnabledProvider('notification_inbox')))
@@ -84,44 +116,12 @@ class MainAppBar extends ConsumerWidget implements PreferredSizeWidget {
               child: const Icon(Icons.notifications_none_rounded),
             ),
           ),
-        if (ref.watch(featureEnabledProvider('search')))
+        if (showBack && searchOn)
           IconButton(
             tooltip: copy.search,
-            onPressed: () {
-              playUiTap(ref);
-              AppLog.tap('app_bar.search');
-              // Search stays inside the section it is opened from; Home and
-              // pages outside the tabs search everything.
-              final tab = StatefulNavigationShell.maybeOf(context)
-                  ?.currentIndex;
-              final scope = switch (tab) {
-                1 => 'movie',
-                2 => 'series',
-                3 => 'live',
-                4 => 'sports',
-                _ => null,
-              };
-              _goOnce(
-                context,
-                scope == null ? '/search' : '/search?scope=$scope',
-              );
-            },
+            onPressed: openSearch,
             icon: const Icon(Icons.search_rounded),
           ),
-        Padding(
-          padding: const EdgeInsetsDirectional.symmetric(horizontal: 2),
-          child: Center(
-            child: AppLanguageToggle(
-              language: session.language,
-              minimal: true,
-              onChanged: (v) {
-                playUiTap(ref);
-                AppLog.tap('app_bar.language');
-                ref.read(sessionProvider.notifier).setLanguage(v);
-              },
-            ),
-          ),
-        ),
         Padding(
           padding: const EdgeInsetsDirectional.only(
             start: 4,
@@ -138,7 +138,7 @@ class MainAppBar extends ConsumerWidget implements PreferredSizeWidget {
             onLongPress: () {
               playUiTap(ref);
               AppLog.tap('app_bar.profiles');
-              _goOnce(context, '/profiles');
+              openProfilePicker(context, ref);
             },
             // VIP pill on the lower edge of the circle, as on TV (client 21
             // Oct: "inside the circle, exactly as on the TV version").
@@ -212,6 +212,50 @@ class MainAppBar extends ConsumerWidget implements PreferredSizeWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+
+/// Outlined "Search …" pill in the top bar (design 2026-12-30).
+class _SearchPill extends StatelessWidget {
+  const _SearchPill({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: InkWell(
+        key: const Key('app-bar-search'),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          height: 42,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.textSecondary.withValues(alpha: 0.7)),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.search_rounded, size: 20, color: AppColors.textSecondary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: AppColors.textSecondary, fontSize: 14, fontWeight: FontWeight.w500),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

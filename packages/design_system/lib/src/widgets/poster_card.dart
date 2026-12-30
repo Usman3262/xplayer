@@ -71,32 +71,13 @@ class PosterCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
+                  // Onn Player poster (design 2026-12-30): rounded art that
+                  // fills the card, no glow; title + rating sit under it.
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(emphasized ? 14 : 12),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color: emphasized
-                              ? AppColors.cyan.withValues(alpha: 0.85)
-                              : AppColors.border,
-                          width: emphasized ? 1.6 : 1,
-                        ),
-                        borderRadius:
-                            BorderRadius.circular(emphasized ? 14 : 12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.cyan
-                                .withValues(alpha: emphasized ? 0.32 : 0.18),
-                            blurRadius: emphasized ? 22 : 16,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
-                      ),
-                      child: RemoteImage(
-                        url: imageUrl,
-                        fit: BoxFit.contain,
-                        // Portrait ~2:3 server posterUrl — contain, no crop.
-                      ),
+                    borderRadius: BorderRadius.circular(10),
+                    child: ColoredBox(
+                      color: AppColors.surfaceElevated,
+                      child: RemoteImage(url: imageUrl, fit: BoxFit.cover),
                     ),
                   ),
                   // Weekly Picks number (client 17 Oct #3): bottom-right of
@@ -114,9 +95,7 @@ class PosterCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: Colors.black.withValues(alpha: 0.72),
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: AppColors.cyan.withValues(alpha: 0.8),
-                          ),
+                          border: Border.all(color: AppColors.primary),
                         ),
                         child: Text(
                           '$rank',
@@ -136,15 +115,6 @@ class PosterCard extends StatelessWidget {
                       top: 8,
                       right: 8,
                       child: TechBadge(badges.first, compact: true),
-                    ),
-                  // Client 23 Oct round 3 #11: the rating on the poster, in
-                  // the TV design and corner (top-left; the badge keeps the
-                  // other corner).
-                  if (PosterRatingBadge.label(rating) != null)
-                    Positioned(
-                      top: 8,
-                      left: 8,
-                      child: PosterRatingBadge(rating: rating!),
                     ),
                   // Client 20 Oct I5: minutes on their own line over a dark
                   // scrim, then a full-width bar, so both read at a glance.
@@ -191,7 +161,7 @@ class PosterCard extends StatelessWidget {
                                   value: progress!.clamp(0, 1),
                                   minHeight: emphasized ? 5 : 4,
                                   backgroundColor: Colors.white30,
-                                  color: AppColors.cyan,
+                                  color: AppColors.primary,
                                 ),
                               ),
                             ],
@@ -210,17 +180,32 @@ class PosterCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      cleanDisplayName(title),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12,
-                        height: 1.15,
-                        color: AppColors.textPrimary,
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            cleanDisplayName(title),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w500,
+                              fontSize: 11.5,
+                              height: 1.15,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                        if (PosterRatingBadge.label(rating) case final r?) ...[
+                          const SizedBox(width: 4),
+                          Text(
+                            r,
+                            textDirection: TextDirection.ltr,
+                            style: TextStyle(color: AppColors.textSecondary, fontSize: 10.5, fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(width: 2),
+                          Icon(Icons.star_rounded, size: 12, color: AppColors.gold),
+                        ],
+                      ],
                     ),
                     if (subtitle != null || matchPercent != null)
                       Text(
@@ -230,7 +215,6 @@ class PosterCard extends StatelessWidget {
                         ].join(' · '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 10,
                           height: 1.2,

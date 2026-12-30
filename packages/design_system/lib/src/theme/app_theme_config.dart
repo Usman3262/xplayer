@@ -59,20 +59,21 @@ class AppThemeConfig {
   final Color border;
   final Color danger;
 
-  /// Built-in XPlayer palette: black + red (admin can change it remotely).
+  /// Onn Player look (design 2026-12-30): pure black, neutral greys, red
+  /// actions, yellow rating stars. Admin themes override any token.
   static const defaults = AppThemeConfig(
-    background: Color(0xFF0D0607),
-    surface: Color(0xFF1A0B0D),
-    surfaceElevated: Color(0xFF2A1013),
-    primary: Color(0xFFE11D2E),
-    primaryDim: Color(0xFFA3111D),
-    secondary: Color(0xFF7A0C14),
-    gold: Color(0xFFF5B301),
+    background: Color(0xFF000000),
+    surface: Color(0xFF141414),
+    surfaceElevated: Color(0xFF262626),
+    primary: Color(0xFFE3121F),
+    primaryDim: Color(0xFFA50E17),
+    secondary: Color(0xFF5C0A10),
+    gold: Color(0xFFF5C518),
     live: Color(0xFFFF3B30),
     success: Color(0xFF22C55E),
     textPrimary: Color(0xFFFFFFFF),
-    textSecondary: Color(0xFFBFAFB1),
-    border: Color(0xFF3A1A1E),
+    textSecondary: Color(0xFFA6A6A6),
+    border: Color(0xFF2E2E2E),
     danger: Color(0xFFFF6B6B),
   );
 

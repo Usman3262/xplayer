@@ -30,6 +30,7 @@ class PanelCatalogRepository implements CatalogRepository {
     this.onMetadataArrived,
     this.adultOnly = false,
     this.includeAdult = false,
+    this.guideOnly = false,
     this.metadataInLists = false,
     this.emptyCategoryKeep = const Duration(hours: 24),
     DateTime Function()? clock,
@@ -65,6 +66,31 @@ class PanelCatalogRepository implements CatalogRepository {
 
   /// How many titles of a list to send for metadata (0 = cached only).
   int _listFetch(int n) => metadataInLists ? n : 0;
+
+  /// "EPG only" view of Live TV: categories / channels / search limited to
+  /// channels with a programme guide.
+  final bool guideOnly;
+
+  /// The same repository limited to channels with a programme guide (Live TV
+  /// "EPG" filter). Keeps this view's 18+ rule.
+  PanelCatalogRepository guideView() => guideOnly
+      ? this
+      : (_guideView ??= PanelCatalogRepository(
+          store: store,
+          panelId: panelId,
+          adapter: _adapter,
+          layout: _layout,
+          metadata: metadata,
+          artwork: artwork,
+          onMetadataArrived: onMetadataArrived,
+          adultOnly: adultOnly,
+          includeAdult: includeAdult,
+          guideOnly: true,
+          metadataInLists: metadataInLists,
+          emptyCategoryKeep: emptyCategoryKeep,
+          watchStats: _watchStats,
+        ));
+  PanelCatalogRepository? _guideView;
 
   /// Store filter: false = hide 18+, true = only 18+, null = everything.
   bool? get _adult => adultOnly ? true : (includeAdult ? null : false);
@@ -127,6 +153,8 @@ class PanelCatalogRepository implements CatalogRepository {
         posterUrl: c.logoUrl,
         categoryId: c.categoryId,
         addedSec: c.addedSec,
+        hasGuide: c.epgId != null,
+        catchupDays: c.catchupDays,
       );
 
   MetadataQuery? _query(MediaItem m) {
@@ -177,6 +205,10 @@ class PanelCatalogRepository implements CatalogRepository {
       _home.newest(ContentKind.series, limit: 40),
     ]);
     final channels = [for (final r in await store.channels(panelId, limit: CatalogPaging.pageSize)) r.$1];
+    // Admin Banners that point at a title: matched in this panel (by panel
+    // item id / TMDB id / title), admin order, first in the hero slider.
+    final bannerRefs = [for (final b in layout.banners) if (b.content case final c?) c];
+    final bannerTitles = bannerRefs.isEmpty ? const <MediaItem>[] : await _enrich(await _home.refs(bannerRefs, limit: 10), fetchFirst: 10);
     final rawTop = results[0].isNotEmpty ? results[0] : [...results[1].take(20), ...results[2].take(20)];
     // One enrichment pass (one background fetch, one reload) for the rails
     // that show artwork first: top list, then the series rail.
@@ -188,8 +220,10 @@ class PanelCatalogRepository implements CatalogRepository {
     _prefetchDetailsOnce([...top, ...series.take(10)]);
     Diag.event('HOME', 'home from panel in ${sw.elapsedMilliseconds}ms: top ${top.length}'
         '${top10List != null ? ' (admin list "${top10List.title}", ${top10List.source.wire})' : ' (newest)'}, '
-        'movies ${movies.length}, series ${series.length}, live ${channels.length}');
+        'movies ${movies.length}, series ${series.length}, live ${channels.length}, '
+        'banner titles ${bannerTitles.length}/${bannerRefs.length}');
     return HomeFeed(
+      bannerTitles: bannerTitles,
       hero: hero,
       matches: const [],
       continueWatching: const [], // library (Phase 7.7)
@@ -278,7 +312,11 @@ class PanelCatalogRepository implements CatalogRepository {
   Future<List<CatalogCategory>> getCategories(MediaKind kind) async {
     final cats = await store.categories(panelId, _kind(kind), adult: _adult);
     final empty = await store.emptyPagedCategories(panelId, _kind(kind), _clock().subtract(emptyCategoryKeep));
-    return [for (final c in cats) if (!empty.contains(c.id)) providerCategoryToDomain(c)];
+    final guide = guideOnly && _kind(kind) == CatalogKind.live ? await store.guideCategoryIds(panelId, adult: _adult) : null;
+    return [
+      for (final c in cats)
+        if (!empty.contains(c.id) && (guide == null || guide.contains(c.id))) providerCategoryToDomain(c),
+    ];
   }
 
   static CatalogKind _kind(MediaKind k) => switch (k) {
@@ -400,7 +438,7 @@ class PanelCatalogRepository implements CatalogRepository {
           for (final r in await store.series(panelId, categoryId: categoryId, limit: limit, afterSort: after, adult: _adult)) (_series(r.$1), r.$2),
         ],
       MediaKind.live || MediaKind.sports => [
-          for (final r in await store.channels(panelId, categoryId: categoryId, limit: limit, afterSort: after, adult: _adult)) (_channelItem(r.$1), r.$2),
+          for (final r in await store.channels(panelId, categoryId: categoryId, limit: limit, afterSort: after, adult: _adult, guideOnly: guideOnly)) (_channelItem(r.$1), r.$2),
         ],
     };
     final items = await _enrich([for (final r in rows) r.$1], fetchFirst: _listFetch(limit));
@@ -423,7 +461,7 @@ class PanelCatalogRepository implements CatalogRepository {
       if (kind == null || kind == MediaKind.series)
         ...(await store.searchSeries(panelId, query, limit: per, offset: offset, categoryId: categoryId, adult: _adult)).map(_series),
       if (kind == null || kind == MediaKind.live || kind == MediaKind.sports)
-        ...(await store.searchChannels(panelId, query, limit: per, offset: offset, categoryId: categoryId, adult: _adult)).map(_channelItem),
+        ...(await store.searchChannels(panelId, query, limit: per, offset: offset, categoryId: categoryId, adult: _adult, guideOnly: guideOnly)).map(_channelItem),
     ];
     return CatalogPage(items: await _enrich(items, fetchFirst: _listFetch(10)), nextCursor: items.length < per ? null : '${offset + per}');
   }

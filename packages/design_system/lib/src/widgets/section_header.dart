@@ -19,25 +19,22 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+      // Onn Player header (design 2026-12-30): plain bold white title, no
+      // accent bar or glow.
+      padding: const EdgeInsets.fromLTRB(16, 14, 12, 10),
       child: Row(
         children: [
-          Container(
-            width: 3,
-            height: 16,
-            decoration: BoxDecoration(
-              color: accent,
-              borderRadius: BorderRadius.circular(2),
-              boxShadow: [
-                BoxShadow(color: accent.withValues(alpha: 0.55), blurRadius: 8),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
           Expanded(
             child: Text(
               title,
-              style: Theme.of(context).textTheme.titleMedium,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.2,
+              ),
             ),
           ),
           if (actionLabel != null)
@@ -54,16 +51,16 @@ class SectionHeader extends StatelessWidget {
                   Text(
                     actionLabel!,
                     style: TextStyle(
-                      color: AppColors.cyan,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12.5,
                     ),
                   ),
                   const SizedBox(width: 2),
                   Icon(
                     Icons.arrow_forward_ios_rounded,
                     size: 11,
-                    color: AppColors.cyan,
+                    color: AppColors.textSecondary,
                     textDirection: Directionality.of(context),
                   ),
                 ],

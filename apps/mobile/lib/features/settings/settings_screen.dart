@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 
 import '../auth/login_screen.dart' show showSupportHelpSheet;
 
+import '../../core/profile_nav.dart';
 import '../../core/demo_mode.dart';
 import '../../core/remote_config.dart';
 import '../../core/providers.dart';
@@ -76,7 +77,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             NeonTap(
               onTap: () {
                 playUiTap(ref);
-                context.push('/profiles');
+                openProfilePicker(context, ref);
               },
               child: Container(
                 padding: const EdgeInsets.all(14),

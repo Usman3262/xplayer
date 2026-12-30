@@ -28,6 +28,29 @@ void main() {
   setUp(() => store = CatalogStore(CatalogDb(NativeDatabase.memory())));
   tearDown(() => store.close());
 
+  test('EPG-only filter: channels, search and categories with a guide', () async {
+    ProviderChannel g(String id, String cat, String? epg, {int days = 0}) => ProviderChannel(
+          id: id,
+          name: 'News $id',
+          stream: StreamRef(kind: MediaKind.live, id: id),
+          categoryId: cat,
+          epgId: epg,
+          catchupDays: days,
+        );
+    await store.saveCategories('p1', CatalogKind.live, const [
+      ProviderCategory(id: 'a', name: 'News'),
+      ProviderCategory(id: 'b', name: 'Local'),
+    ]);
+    await store.saveChannels('p1', 'a', [g('1', 'a', 'cnn.us', days: 5), g('2', 'a', null), g('3', 'a', '')]);
+    await store.saveChannels('p1', 'b', [g('4', 'b', null)]);
+    expect((await store.channels('p1', categoryId: 'a', guideOnly: true)).map((r) => r.$1.id), ['1']);
+    expect((await store.channels('p1', categoryId: 'a')).length, 3);
+    expect((await store.searchChannels('p1', 'news', guideOnly: true)).map((c) => c.id), ['1']);
+    expect(await store.guideCategoryIds('p1'), {'a'});
+    final c1 = (await store.channels('p1', categoryId: 'a', guideOnly: true)).single.$1;
+    expect(c1.catchupDays, 5);
+  });
+
   test('categories: replaced per kind, panel order kept', () async {
     await store.saveCategories('p1', CatalogKind.movie, const [
       ProviderCategory(id: '9', name: 'Action'),

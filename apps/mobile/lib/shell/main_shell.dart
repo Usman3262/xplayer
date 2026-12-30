@@ -1,7 +1,5 @@
 import 'package:design_system/design_system.dart';
 
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,7 +34,9 @@ class _MainShellState extends ConsumerState<MainShell> {
   void initState() {
     super.initState();
     ref.listenManual<AppUpdateInfo?>(optionalUpdateProvider, (_, next) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _maybeOfferUpdate(next));
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _maybeOfferUpdate(next),
+      );
     }, fireImmediately: true);
   }
 
@@ -58,13 +58,26 @@ class _MainShellState extends ConsumerState<MainShell> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF1A1F2A),
-        title: Text(copy.updateAvailableTitle,
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-        content: Text(copy.updateAvailableBody(info.latestVersion),
-            style: TextStyle(color: AppColors.textSecondary)),
+        title: Text(
+          copy.updateAvailableTitle,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        content: Text(
+          copy.updateAvailableBody(info.latestVersion),
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(copy.updateLater)),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(copy.updateNow)),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(copy.updateLater),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(copy.updateNow),
+          ),
         ],
       ),
     );
@@ -160,30 +173,25 @@ class _MainShellState extends ConsumerState<MainShell> {
         ),
         // Frosted glass bar (client 17 Oct, same style as TV).
         bottomNavigationBar: ClipRect(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-            child: DecoratedBox(
-              decoration: AppGlass.bar,
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 6,
-                  ),
-                  child: Row(
-                    children: [
-                      _NavItem(
-                        icon: Icons.home_outlined,
-                        activeIcon: Icons.home_rounded,
-                        label: copy.home,
-                        selected: idx == 0,
-                        onTap: () {
-                          if (idx == 0) return;
-                          widget.navigationShell.goBranch(0);
-                        },
-                      ),
-                      if (moviesOn)
+          child: DecoratedBox(
+            decoration: AppGlass.bar,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                child: Row(
+                  children: [
+                    _NavItem(
+                      icon: Icons.home_outlined,
+                      activeIcon: Icons.home_rounded,
+                      label: copy.home,
+                      selected: idx == 0,
+                      onTap: () {
+                        if (idx == 0) return;
+                        widget.navigationShell.goBranch(0);
+                      },
+                    ),
+                    if (moviesOn)
                       _NavItem(
                         icon: Icons.movie_outlined,
                         activeIcon: Icons.movie_filter_rounded,
@@ -194,7 +202,7 @@ class _MainShellState extends ConsumerState<MainShell> {
                           widget.navigationShell.goBranch(1);
                         },
                       ),
-                      if (seriesOn)
+                    if (seriesOn)
                       _NavItem(
                         icon: Icons.live_tv_outlined,
                         activeIcon: Icons.live_tv_rounded,
@@ -205,7 +213,7 @@ class _MainShellState extends ConsumerState<MainShell> {
                           widget.navigationShell.goBranch(2);
                         },
                       ),
-                      if (liveOn)
+                    if (liveOn)
                       _NavItem(
                         icon: Icons.tv_outlined,
                         activeIcon: Icons.tv_rounded,
@@ -216,9 +224,9 @@ class _MainShellState extends ConsumerState<MainShell> {
                           widget.navigationShell.goBranch(3);
                         },
                       ),
-                      // Sports when entitled; otherwise Kids in that slot
-                      // (client 20 Oct).
-                      if (sportsOn || kidsOn)
+                    // Sports when entitled; otherwise Kids in that slot
+                    // (client 20 Oct).
+                    if (sportsOn || kidsOn)
                       _NavItem(
                         icon: sportsOn
                             ? Icons.sports_soccer_outlined
@@ -233,8 +241,7 @@ class _MainShellState extends ConsumerState<MainShell> {
                           widget.navigationShell.goBranch(4);
                         },
                       ),
-                    ],
-                  ),
+                  ],
                 ),
               ),
             ),
@@ -262,46 +269,38 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.cyan : AppColors.textSecondary;
+    // Onn Player bar (design 2026-12-30): icon only, red when active, a
+    // small red dot under it. The label stays for screen readers / tooltip.
+    final color = selected ? AppColors.primary : AppColors.textSecondary;
     return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Selected tab: glass pill behind the icon.
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 3,
-                ),
-                decoration: selected
-                    ? AppGlass.surface(radius: BorderRadius.circular(999))
-                    : const BoxDecoration(),
-                child: Icon(
-                  selected ? activeIcon : icon,
-                  color: color,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 10,
-                  fontWeight: AppFonts.control(
-                    selected ? FontWeight.w800 : FontWeight.w600,
+      child: Semantics(
+        label: label,
+        selected: selected,
+        button: true,
+        child: Tooltip(
+          message: label,
+          child: InkResponse(
+            onTap: onTap,
+            radius: 30,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(selected ? activeIcon : icon, color: color, size: 27),
+                  const SizedBox(height: 5),
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    width: selected ? 5 : 0,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      shape: BoxShape.circle,
+                    ),
                   ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

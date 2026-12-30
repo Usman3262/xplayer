@@ -10,9 +10,11 @@ import 'package:go_router/go_router.dart';
 import '../../core/account.dart';
 import '../../core/ads.dart';
 import '../../core/providers.dart';
+import '../../core/remote_config.dart';
 import '../../core/session_controller.dart';
 import '../../core/library_controller.dart';
 import '../../core/media_nav.dart';
+import '../../widgets/hero_trailer.dart';
 import '../../widgets/main_app_bar.dart';
 import '../../widgets/nav_loader.dart';
 import '../browse/catalog_view_all_screen.dart' show catalogNewestRoute;
@@ -278,6 +280,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                 ),
+              const SliverToBoxAdapter(child: SizedBox(height: 8)),
+              SliverToBoxAdapter(
+                child: HomeHeroCarousel(
+                  items: _heroCarouselItems(data),
+                  promos: ref.watch(homeBannerAdsProvider),
+                  copy: copy,
+                ),
+              ),
+              SliverToBoxAdapter(child: HomePromoRail(copy: copy)),
+              const SliverToBoxAdapter(child: SizedBox(height: 14)),
               SliverToBoxAdapter(
                 child: _TopChips(
                   copy: copy,
@@ -307,15 +319,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   },
                 ),
               ),
-              const SliverToBoxAdapter(child: SizedBox(height: 8)),
-              SliverToBoxAdapter(
-                child: HomeHeroCarousel(
-                  items: _heroCarouselItems(data),
-                  promos: ref.watch(homeBannerAdsProvider),
-                  copy: copy,
-                ),
-              ),
-              SliverToBoxAdapter(child: HomePromoRail(copy: copy)),
               // Retest #12: honor Customize Home order (same ids as TV).
               ..._homeSectionSlivers(
                 sections: sections,
@@ -798,7 +801,9 @@ class _HomeHeroCarouselState extends ConsumerState<HomeHeroCarousel> {
   void _armAuto() {
     _auto?.cancel();
     if (_n < 2) return;
-    _auto = Timer.periodic(_autoInterval, (_) {
+    // With banner trailers on, each slide stays long enough to watch a bit.
+    final every = ref.read(remoteConfigProvider).boolSetting(kHeroTrailerKey, true) ? const Duration(seconds: 12) : _autoInterval;
+    _auto = Timer.periodic(every, (_) {
       if (!mounted || _userHolding || !_page.hasClients) return;
       final cur = _page.page?.round() ?? _loopStart;
       _page.animateToPage(
@@ -839,13 +844,13 @@ class _HomeHeroCarouselState extends ConsumerState<HomeHeroCarousel> {
             AnimatedContainer(
               duration: const Duration(milliseconds: 220),
               margin: const EdgeInsets.symmetric(horizontal: 3),
-              width: i == _index ? 16 : 6,
+              width: i == _index ? 18 : 6,
               height: 6,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(99),
                 color: i == _index
-                    ? AppColors.cyan
-                    : Colors.white.withValues(alpha: 0.35),
+                    ? AppColors.primary
+                    : Colors.white.withValues(alpha: 0.28),
               ),
             ),
         ],
@@ -864,15 +869,17 @@ class _HomeHeroCarouselState extends ConsumerState<HomeHeroCarousel> {
       });
     }
 
+    // Onn Player hero (design 2026-12-30): a landscape rounded banner that
+    // slides by itself (or by swipe), dots underneath. No arrows.
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(14),
             child: AspectRatio(
-              aspectRatio: 0.92,
+              aspectRatio: 16 / 10,
               child: Listener(
                 onPointerDown: (_) {
                   _userHolding = true;
@@ -894,191 +901,7 @@ class _HomeHeroCarouselState extends ConsumerState<HomeHeroCarousel> {
                     if (logical < widget.promos.length) {
                       return _promoSlide(widget.promos[logical], copy);
                     }
-                    final item = items[logical - widget.promos.length];
-                    return Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        RemoteImage(
-                          url: pickWideArt([item.backdropUrl], poster: item.posterUrl),
-                        ),
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.black.withValues(alpha: 0.15),
-                                Colors.black.withValues(alpha: 0.55),
-                                Colors.black.withValues(alpha: 0.92),
-                              ],
-                            ),
-                          ),
-                        ),
-                        // Client design: VIP + quality (e.g. 4K ULTRA) top-end.
-                        PositionedDirectional(
-                          top: 12,
-                          end: 12,
-                          child: const _HeroCornerBadges(),
-                        ),
-                        if (_n > 1) ...[
-                          PositionedDirectional(
-                            start: 8,
-                            top: 0,
-                            bottom: 0,
-                            child: Center(
-                              child: _HeroArrowButton(
-                                icon: Icons.chevron_left_rounded,
-                                onTap: () {
-                                  if (!_page.hasClients) return;
-                                  final cur =
-                                      _page.page?.round() ?? _loopStart;
-                                  _page.animateToPage(
-                                    cur - 1,
-                                    duration:
-                                        const Duration(milliseconds: 360),
-                                    curve: Curves.easeInOutCubic,
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
-                          PositionedDirectional(
-                            end: 8,
-                            top: 0,
-                            bottom: 0,
-                            child: Center(
-                              child: _HeroArrowButton(
-                                icon: Icons.chevron_right_rounded,
-                                onTap: () {
-                                  if (!_page.hasClients) return;
-                                  final cur =
-                                      _page.page?.round() ?? _loopStart;
-                                  _page.animateToPage(
-                                    cur + 1,
-                                    duration:
-                                        const Duration(milliseconds: 360),
-                                    curve: Curves.easeInOutCubic,
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
-                        ],
-                        Positioned(
-                          left: 16,
-                          right: 16,
-                          bottom: 16,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // Only badges the catalog reports ("Top 10
-                              // #n" was the slide position; there is no
-                              // ranking data — removed on TV too).
-                              Text(
-                                item.displayTitle.toUpperCase(),
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .headlineMedium
-                                    ?.copyWith(
-                                      fontWeight: FontWeight.w900,
-                                      letterSpacing: 0.4,
-                                    ),
-                              ),
-                              if (item.subtitle != null)
-                                Text(
-                                  item.subtitle!.toUpperCase(),
-                                  style: TextStyle(
-                                    color: AppColors.cyan,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 1.2,
-                                  ),
-                                ),
-                              if (item.titleArabic != null)
-                                Text(
-                                  item.titleArabic!,
-                                  style: TextStyle(
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                              const SizedBox(height: 8),
-                              Text(
-                                // Real metadata only (the fixed 4K Ultra
-                                // HD / Dolby Atmos / 18+ were not data).
-                                [
-                                  if (item.year != null) '${item.year}',
-                                  if (item.durationLabel != null)
-                                    item.durationLabel!,
-                                  ...copy.genres(item.genres).take(2),
-                                ].join(' • '),
-                                style: TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontSize: 12,
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              // Client 20 Oct #8 (Strong app): Watch Now and
-                              // Details as two separate boxes side by side.
-                              Row(
-                                children: [
-                                  Expanded(
-                                    flex: 3,
-                                    child: DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(12),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: AppColors.cyan
-                                                .withValues(alpha: 0.35),
-                                            blurRadius: 12,
-                                          ),
-                                        ],
-                                      ),
-                                      child: PrimaryButton(
-                                        label: copy.watchNow,
-                                        onPressed: () => _watch(item),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    flex: 2,
-                                    child: SizedBox(
-                                      height: 52,
-                                      child: OutlinedButton.icon(
-                                        style: OutlinedButton.styleFrom(
-                                          foregroundColor: Colors.white,
-                                          backgroundColor:
-                                              Colors.white.withValues(alpha: 0.08),
-                                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                                          side: const BorderSide(color: Colors.white24),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(12),
-                                          ),
-                                        ),
-                                        onPressed: () =>
-                                            openMediaBrowse(context, item),
-                                        icon: const Icon(Icons.info_outline_rounded, size: 20),
-                                        // One line in every language (Arabic
-                                        // "التفاصيل" wrapped on narrow phones).
-                                        label: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text(
-                                            copy.details,
-                                            maxLines: 1,
-                                            softWrap: false,
-                                            style: const TextStyle(fontWeight: FontWeight.w800),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    );
+                    return _titleSlide(items[logical - widget.promos.length], copy, active: logical == _index);
                   },
                   onPageChanged: (i) {
                     setState(() => _index = _n < 2 ? i : i % _n);
@@ -1094,86 +917,131 @@ class _HomeHeroCarouselState extends ConsumerState<HomeHeroCarousel> {
     );
   }
 
+  static const _scrim = BoxDecoration(
+    gradient: LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      stops: [0.35, 1],
+      colors: [Colors.transparent, Color(0xE6000000)],
+    ),
+  );
+
+  Widget _heroTitle(String text) => Text(
+        text,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 22,
+          height: 1.1,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.3,
+          shadows: [Shadow(blurRadius: 8, color: Colors.black54)],
+        ),
+      );
+
+  Widget _playPill(String label, VoidCallback onTap) => Material(
+        color: AppColors.primary,
+        borderRadius: BorderRadius.circular(8),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 16, 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 20),
+                const SizedBox(width: 4),
+                Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13.5)),
+              ],
+            ),
+          ),
+        ),
+      );
+
+  Widget _titleSlide(MediaItem item, AppCopy copy, {required bool active}) {
+    final meta = [
+      if (item.year != null) '${item.year}',
+      if (item.durationLabel != null) item.durationLabel!,
+      ...copy.genres(item.genres).take(2),
+    ].join('  •  ');
+    return GestureDetector(
+      onTap: () => openMediaBrowse(context, item),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ColoredBox(
+            color: AppColors.surfaceElevated,
+            child: RemoteImage(url: pickWideArt([item.backdropUrl], poster: item.posterUrl), fit: BoxFit.cover),
+          ),
+          // 13.7: the movie's trailer fades in over the still (admin switch).
+          if (item.kind == MediaKind.movie)
+            Consumer(builder: (context, ref, _) {
+              final id = youtubeVideoId(ref.watch(vodInfoProvider(item.id)).valueOrNull?.trailer);
+              return id == null ? const SizedBox.shrink() : HeroTrailer(videoId: id, active: active);
+            }),
+          const DecoratedBox(decoration: _scrim),
+          Positioned(
+            left: 14,
+            right: 14,
+            bottom: 14,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _heroTitle(item.displayTitle),
+                if (meta.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                ],
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    _playPill(copy.watchNow, () => _watch(item)),
+                    const SizedBox(width: 8),
+                    IconButton.filledTonal(
+                      tooltip: copy.details,
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.white.withValues(alpha: 0.16),
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(38, 38),
+                        fixedSize: const Size(38, 38),
+                        padding: EdgeInsets.zero,
+                      ),
+                      onPressed: () => openMediaBrowse(context, item),
+                      icon: const Icon(Icons.info_outline_rounded, size: 20),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _promoSlide(PromoAd ad, AppCopy copy) {
     return GestureDetector(
       onTap: ad.action == BannerAction.none ? null : () => openPromo(context, ref, ad),
       child: Stack(
         fit: StackFit.expand,
         children: [
-          RemoteImage(url: ad.imageUrl),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.black.withValues(alpha: 0.15),
-                  Colors.black.withValues(alpha: 0.55),
-                  Colors.black.withValues(alpha: 0.92),
-                ],
-              ),
-            ),
-          ),
-          if (_n > 1) ...[
-            PositionedDirectional(
-              start: 8,
-              top: 0,
-              bottom: 0,
-              child: Center(
-                child: _HeroArrowButton(
-                  icon: Icons.chevron_left_rounded,
-                  onTap: () {
-                    if (!_page.hasClients) return;
-                    final cur = _page.page?.round() ?? _loopStart;
-                    _page.animateToPage(
-                      cur - 1,
-                      duration: const Duration(milliseconds: 360),
-                      curve: Curves.easeInOutCubic,
-                    );
-                  },
-                ),
-              ),
-            ),
-            PositionedDirectional(
-              end: 8,
-              top: 0,
-              bottom: 0,
-              child: Center(
-                child: _HeroArrowButton(
-                  icon: Icons.chevron_right_rounded,
-                  onTap: () {
-                    if (!_page.hasClients) return;
-                    final cur = _page.page?.round() ?? _loopStart;
-                    _page.animateToPage(
-                      cur + 1,
-                      duration: const Duration(milliseconds: 360),
-                      curve: Curves.easeInOutCubic,
-                    );
-                  },
-                ),
-              ),
-            ),
-          ],
+          ColoredBox(color: AppColors.surfaceElevated, child: RemoteImage(url: ad.imageUrl, fit: BoxFit.cover)),
+          const DecoratedBox(decoration: _scrim),
           Positioned(
-            left: 16,
-            right: 16,
-            bottom: 16,
+            left: 14,
+            right: 14,
+            bottom: 14,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  ad.title.toUpperCase(),
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.4,
-                      ),
-                ),
+                _heroTitle(ad.title),
                 if (ad.action != BannerAction.none) ...[
-                  const SizedBox(height: 14),
-                  PrimaryButton(
-                    label: (ad.cta == null || ad.cta!.isEmpty) ? copy.openPromo : ad.cta!,
-                    onPressed: () => openPromo(context, ref, ad),
-                  ),
+                  const SizedBox(height: 10),
+                  _playPill((ad.cta == null || ad.cta!.isEmpty) ? copy.openPromo : ad.cta!, () => openPromo(context, ref, ad)),
                 ],
               ],
             ),
@@ -1195,6 +1063,14 @@ List<MediaItem> _heroCarouselItems(HomeFeed data) {
       if (m.kind == MediaKind.series) m,
   ];
   final picks = pickHeroCarousel(movies: movies, series: series);
+  // Admin Banners (titles from the user's panel) slide first, then the picks.
+  if (data.bannerTitles.isNotEmpty) {
+    final seen = <String>{};
+    return [
+      for (final m in [...data.bannerTitles, ...picks])
+        if (seen.add('${m.kind.name}:${m.id}')) m,
+    ];
+  }
   if (picks.isNotEmpty) return picks;
   final art = pickWideArt([data.hero.backdropUrl], poster: data.hero.posterUrl);
   if (art != null && art.isNotEmpty) return [data.hero];

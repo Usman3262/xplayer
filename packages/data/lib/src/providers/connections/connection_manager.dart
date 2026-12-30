@@ -101,10 +101,19 @@ class ConnectionManager {
   /// server+user / playlist / portal+MAC) updates the saved one instead of
   /// making a duplicate. First panel becomes primary. Throws
   /// [ProviderFailure] and saves nothing when the login fails.
-  Future<PanelConnection> connect(ProviderCredentials credentials, {String? name, bool makePrimary = false}) async {
+  ///
+  /// [replaceId]: "Update login" for a saved panel (renewed / changed line).
+  /// The new login replaces that panel's credentials and keeps its id, so its
+  /// history, favorites and sync state stay attached.
+  Future<PanelConnection> connect(ProviderCredentials credentials,
+      {String? name, bool makePrimary = false, String? replaceId}) async {
     await load();
     _checkAllowed(credentials);
-    final existing = await _findSame(credentials);
+    final replacing = replaceId == null ? null : _byId(replaceId);
+    if (replacing != null && replacing.kind != credentials.kind) {
+      throw ProviderFailure(ProviderFailureKind.invalidInput, 'panel type differs');
+    }
+    final existing = replacing ?? await _findSame(credentials);
     if (existing == null && connections.value.length >= maxPanels) {
       throw ProviderFailure(ProviderFailureKind.invalidInput, 'max panels $maxPanels');
     }
@@ -168,11 +177,16 @@ class ConnectionManager {
 
   /// Re-check one panel (app start, pull to refresh). Never throws: the
   /// result is the panel's new status.
-  Future<PanelConnection?> recheck(String id) async {
+  ///
+  /// [fresh]: drop the cached adapter first, so the panel is logged in again
+  /// from scratch (new Stalker token / Xtream session). Used by the user's
+  /// "Check / Reconnect" action — a stale cached session must not decide.
+  Future<PanelConnection?> recheck(String id, {bool fresh = false}) async {
     await load();
     final c = _byId(id);
     if (c == null) return null;
     if (!c.enabled) return c;
+    if (fresh) _adapters.remove(id)?.dispose();
     final now = _clock();
     PanelConnection next;
     try {
@@ -213,6 +227,10 @@ class ConnectionManager {
     if (creds == null) return null;
     return _adapters[id] = _create(creds);
   }
+
+  /// The saved login of a panel, for the "Update login" form (pre-fills the
+  /// server / username / MAC; device-only, never logged).
+  Future<ProviderCredentials?> savedCredentials(String id) => _store.loadCredentials(id);
 
   /// Which panel a library row belongs to across devices: panel type +
   /// host (never the username, password or MAC). Title ids only mean

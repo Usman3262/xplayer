@@ -6,59 +6,30 @@ import 'app_colors.dart';
 /// 17 Oct: "modern glass-style treatment" on every platform). The TV used
 /// this from 15 Oct; the phone apps use the same surfaces.
 abstract final class AppGlass {
+  /// Flat Onn Player surfaces (design 2026-12-30): solid red when selected,
+  /// a quiet grey pill otherwise. No glow, no gradient. Colours = tokens.
   static BoxDecoration surface({
     required BorderRadius radius,
     bool selected = false,
     bool circle = false,
     bool pressed = false,
   }) {
-    final top = Color.fromRGBO(255, 255, 255, pressed ? 0.26 : 0.17);
-    final bottom = Color.fromRGBO(255, 255, 255, pressed ? 0.10 : 0.05);
     return BoxDecoration(
       shape: circle ? BoxShape.circle : BoxShape.rectangle,
       borderRadius: circle ? null : radius,
-      gradient: selected
-          ? LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFF5BEBFF), AppColors.cyan],
-            )
-          : LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [top, bottom],
-            ),
+      color: selected
+          ? (pressed ? AppColors.cyanDim : AppColors.primary)
+          : (pressed ? AppColors.border : AppColors.surfaceElevated),
       border: Border.all(
-        color: selected
-            ? AppColors.cyan
-            : const Color.fromRGBO(255, 255, 255, 0.22),
+        color: selected ? AppColors.primary : AppColors.border,
         width: 1,
       ),
-      boxShadow: [
-        if (selected)
-          BoxShadow(
-            color: AppColors.cyan.withValues(alpha: 0.35),
-            blurRadius: 12,
-          )
-        else
-          const BoxShadow(
-            color: Color.fromRGBO(0, 0, 0, 0.35),
-            blurRadius: 10,
-            offset: Offset(0, 3),
-          ),
-      ],
     );
   }
 
-  /// Frosted bar (bottom navigation): translucent with a light top edge.
-  static const BoxDecoration bar = BoxDecoration(
-    gradient: LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: [Color.fromRGBO(255, 255, 255, 0.10), Color.fromRGBO(10, 14, 22, 0.86)],
-    ),
-    border: Border(
-      top: BorderSide(color: Color.fromRGBO(255, 255, 255, 0.18)),
-    ),
-  );
+  /// Bottom navigation bar: the page colour with a hairline on top.
+  static BoxDecoration get bar => BoxDecoration(
+        color: AppColors.background,
+        border: Border(top: BorderSide(color: AppColors.border)),
+      );
 }

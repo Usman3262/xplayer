@@ -29,6 +29,8 @@ class MediaItem {
     this.seriesId,
     this.resumePositionSec,
     this.addedSec,
+    this.hasGuide = false,
+    this.catchupDays = 0,
   });
 
   final String id;
@@ -65,6 +67,8 @@ class MediaItem {
         seriesId: seriesId,
         resumePositionSec: resumePositionSec,
         addedSec: addedSec,
+        hasGuide: hasGuide,
+        catchupDays: catchupDays,
       );
 
   /// Customer-facing title (symbols / language codes stripped).
@@ -115,6 +119,13 @@ class MediaItem {
   /// weekly Top 10 and banner (titles added this week wait until Friday).
   final int? addedSec;
 
+  /// Live channel: the panel has a programme guide (EPG) for it.
+  final bool hasGuide;
+
+  /// Live channel: days of recorded programmes the panel keeps (catch-up);
+  /// 0 = no archive.
+  final int catchupDays;
+
   /// Same item with its wide scene image (episode still / movie backdrop).
   MediaItem withScene(String scene) => MediaItem(
     id: id,
@@ -142,6 +153,8 @@ class MediaItem {
     seriesId: seriesId,
     resumePositionSec: resumePositionSec,
     addedSec: addedSec,
+    hasGuide: hasGuide,
+    catchupDays: catchupDays,
   );
 
   /// Same item with catalog art filled in (Continue Watching rows saved
@@ -172,6 +185,8 @@ class MediaItem {
     seriesId: seriesId,
     resumePositionSec: resumePositionSec,
     addedSec: addedSec,
+    hasGuide: hasGuide,
+    catchupDays: catchupDays,
   );
 
   /// Player route. Series episodes keep the parent series id in the query.

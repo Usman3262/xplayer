@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/player/live_guide_sheet.dart';
 import '../core/adult.dart';
 import '../core/catalog.dart';
 import '../core/library_controller.dart';
@@ -31,6 +32,7 @@ class CategoryChannelTrailsScreen extends ConsumerStatefulWidget {
     this.header,
     this.showAppBar = true,
     this.adultSection = false,
+    this.guideFilter = false,
   });
 
   final MediaKind kind;
@@ -52,6 +54,9 @@ class CategoryChannelTrailsScreen extends ConsumerStatefulWidget {
   /// Live TV: after the 18+ PIN, list only adult live packages (same as Movies).
   final bool adultSection;
 
+  /// Live TV: shows the "EPG" toggle (only channels with a programme guide).
+  final bool guideFilter;
+
   @override
   ConsumerState<CategoryChannelTrailsScreen> createState() =>
       _CategoryChannelTrailsScreenState();
@@ -62,6 +67,8 @@ class _CategoryChannelTrailsScreenState
   final _scroll = ScrollController();
   Timer? _searchDebounce;
   String _query = '';
+  /// "EPG" toggle on: only channels with a programme guide.
+  bool _guideOnly = false;
   List<MediaItem>? _searchHits;
   bool _searching = false;
   List<CatalogCategory> _categories = const [];
@@ -129,13 +136,21 @@ class _CategoryChannelTrailsScreenState
 
   /// After the PIN, Live TV lists only 18+ packages (Movies/Series do the same).
   CatalogRepository _repo() {
-    final repo = ref.read(catalogRepositoryProvider);
+    var repo = ref.read(catalogRepositoryProvider);
     if (widget.adultSection &&
         ref.read(adultUnlockedProvider) &&
         repo is PanelCatalogRepository) {
-      return repo.adultView();
+      repo = repo.adultView();
     }
+    if (_guideOnly && repo is PanelCatalogRepository) repo = repo.guideView();
     return repo;
+  }
+
+  void _toggleGuide() {
+    playUiTap(ref);
+    setState(() => _guideOnly = !_guideOnly);
+    unawaited(_boot(resetForAdult: true));
+    if (_query.isNotEmpty) unawaited(_runSearch(_query));
   }
 
   Future<void> _boot({bool resetForAdult = false}) async {
@@ -602,8 +617,20 @@ class _CategoryChannelTrailsScreenState
                         : AppColors.live,
                   ),
                 ),
+                if (widget.guideFilter) ...[
+                  Tooltip(
+                    message: copy.epgFilterHint,
+                    child: CategoryChip(
+                      key: const Key('live-epg-filter'),
+                      label: copy.epgFilter,
+                      selected: _guideOnly,
+                      onTap: _toggleGuide,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
                 // Total channels in this section (client 23 Oct #4).
-                Builder(builder: (context) {
+                if (!_guideOnly) Builder(builder: (context) {
                   final counts =
                       ref.watch(catalogCountsProvider).valueOrNull?.live.byCategory;
                   var total = 0;
@@ -1086,6 +1113,30 @@ class _ChannelCard extends ConsumerWidget {
                       ),
                     ),
                   ),
+                  if (item.hasGuide || item.catchupDays > 0)
+                    PositionedDirectional(
+                      end: 4,
+                      top: 4,
+                      child: GestureDetector(
+                        key: Key('channel-guide-${item.id}'),
+                        onTap: () {
+                          playUiTap(ref);
+                          unawaited(showLiveGuideSheet(context, item, fromList: true));
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.55),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Icon(
+                            item.catchupDays > 0 ? Icons.history_rounded : Icons.event_note_rounded,
+                            size: 16,
+                            color: item.catchupDays > 0 ? AppColors.primary : Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
                   PositionedDirectional(
                     start: 6,
                     top: 6,
@@ -1130,14 +1181,19 @@ class _ChannelCard extends ConsumerWidget {
               ),
             ),
             // Task #143 #9: quality / variant badges (beIN A/F, HD…).
-            if (item.badges.isNotEmpty) ...[
+            if (item.badges.isNotEmpty || item.catchupDays > 0) ...[
               const SizedBox(height: 4),
               Wrap(
                 alignment: WrapAlignment.center,
                 spacing: 4,
                 runSpacing: 2,
                 children: [
-                  for (final b in item.badges.take(2))
+                  if (item.catchupDays > 0)
+                    TechBadge(
+                      AppCopy.ofLanguage(ref.watch(sessionProvider.select((s) => s.language))).catchupBadge,
+                      compact: true,
+                    ),
+                  for (final b in item.badges.take(item.catchupDays > 0 ? 1 : 2))
                     TechBadge(b, compact: true),
                 ],
               ),

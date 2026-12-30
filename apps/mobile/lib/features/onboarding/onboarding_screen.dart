@@ -1,3 +1,5 @@
+import 'package:domain/domain.dart' show AppBrand;
+import 'package:data/data.dart' show DemoContent;
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -75,157 +77,180 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final language = ref.watch(sessionProvider.select((s) => s.language));
     final copy = AppCopy.ofLanguage(language);
     final pages = _pages(copy);
-    final page = pages[_index];
+    // Onn Player welcome (design 2026-12-30): poster collage fading into
+    // black, the app name in red, a short line per page, red Get Started.
+    final posters = [for (final m in DemoContent.movies) m.posterUrl].whereType<String>().toList();
+    final last = _index == _pageCount - 1;
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF071018), Color(0xFF000000), Color(0xFF160814)],
+      backgroundColor: AppColors.background,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: MediaQuery.sizeOf(context).height * 0.62,
+            child: _PosterCollage(posters: posters),
           ),
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: Padding(
+          SafeArea(
+            child: Column(
+              children: [
+                Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Row(
                     children: [
                       AppLanguageToggle(
                         language: language,
-                        onChanged: (v) {
-                          ref.read(sessionProvider.notifier).setLanguage(v);
-                        },
+                        onChanged: (v) => ref.read(sessionProvider.notifier).setLanguage(v),
                       ),
                       const Spacer(),
                       TextButton(
                         onPressed: _finish,
-                        child: Text(
-                          copy.skip,
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
+                        child: Text(copy.skip, style: const TextStyle(color: Colors.white70)),
                       ),
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(height: 48),
-              const Center(
-                child: AppLogo(height: 48, alignToStart: false),
-              ),
-              const SizedBox(height: 28),
-              Expanded(
-                child: PageView.builder(
-                  controller: _page,
-                  itemCount: _pageCount,
-                  onPageChanged: (i) => setState(() => _index = i),
-                  itemBuilder: (context, i) {
-                    final p = pages[i];
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 28),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          NeonGlowCircle(
-                            size: 120,
-                            color: p.accent,
-                            child: NeonGlowIcon(
-                              p.icon,
-                              size: 46,
-                              color: p.accent,
+                const Spacer(flex: 5),
+                Text(
+                  AppBrand.name,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: AppColors.primary,
+                    fontSize: 44,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                    shadows: const [Shadow(blurRadius: 18, color: Colors.black)],
+                  ),
+                ).animate().fadeIn(duration: 500.ms).slideY(begin: 0.15, end: 0),
+                const Spacer(flex: 2),
+                SizedBox(
+                  height: 120,
+                  child: PageView.builder(
+                    controller: _page,
+                    itemCount: _pageCount,
+                    onPageChanged: (i) => setState(() => _index = i),
+                    itemBuilder: (context, i) {
+                      final p = pages[i];
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 32),
+                        child: Column(
+                          children: [
+                            Text(
+                              p.title,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w500),
                             ),
-                          )
-                              .animate()
-                              .fadeIn(duration: 400.ms)
-                              .scale(begin: const Offset(0.88, 0.88)),
-                          const SizedBox(height: 28),
-                          NeonGlowText(
-                            p.title,
-                            color: p.accent,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w900,
-                              fontSize: 26,
-                              color: AppColors.textPrimary,
+                            const SizedBox(height: 8),
+                            Text(
+                              p.body,
+                              textAlign: TextAlign.center,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: AppColors.textSecondary, height: 1.4, fontSize: 14),
                             ),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            p.body,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: AppColors.textSecondary,
-                              height: 1.45,
-                              fontSize: 15,
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(_pageCount, (i) {
+                    final active = i == _index;
+                    return AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      width: active ? 18 : 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(99),
+                        color: active ? AppColors.primary : Colors.white24,
                       ),
                     );
-                  },
+                  }),
                 ),
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(_pageCount, (i) {
-                  final active = i == _index;
-                  return AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    width: active ? 22 : 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(99),
-                      color: active ? page.accent : AppColors.border,
-                      boxShadow: active
-                          ? [
-                              BoxShadow(
-                                color: page.accent.withValues(alpha: 0.7),
-                                blurRadius: 8,
-                                spreadRadius: 0,
-                              ),
-                            ]
-                          : null,
-                    ),
-                  );
-                }),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 280),
-                  child: NeonGlowBorder(
-                    key: ValueKey(_index),
-                    color: page.accent,
-                    radius: 12,
-                    child: PrimaryButton(
-                      label: _index == _pageCount - 1
-                          ? copy.getStarted
-                          : copy.next,
-                      color: page.accent,
-                      icon: _index == _pageCount - 1
-                          ? Icons.rocket_launch_rounded
-                          : Icons.arrow_forward_rounded,
+                const Spacer(flex: 2),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(48, 0, 48, 36),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: FilledButton(
+                      key: const Key('onboarding-next'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      ),
                       onPressed: () {
-                        if (_index == _pageCount - 1) {
+                        if (last) {
                           _finish();
                         } else {
-                          _page.nextPage(
-                            duration: const Duration(milliseconds: 280),
-                            curve: Curves.easeOutCubic,
-                          );
+                          _page.nextPage(duration: const Duration(milliseconds: 280), curve: Curves.easeOutCubic);
                         }
                       },
+                      child: Text(
+                        last ? copy.getStarted : copy.next,
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                      ),
                     ),
                   ),
                 ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+/// Tilted grid of posters that fades into the page colour at the bottom.
+class _PosterCollage extends StatelessWidget {
+  const _PosterCollage({required this.posters});
+
+  final List<String> posters;
+
+  @override
+  Widget build(BuildContext context) {
+    if (posters.isEmpty) return const SizedBox.shrink();
+    return ShaderMask(
+      shaderCallback: (r) => const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        stops: [0, 0.55, 1],
+        colors: [Colors.white, Colors.white, Colors.transparent],
+      ).createShader(r),
+      blendMode: BlendMode.dstIn,
+      child: Opacity(
+        opacity: 0.55,
+        child: OverflowBox(
+          maxWidth: double.infinity,
+          maxHeight: double.infinity,
+          child: Transform.rotate(
+            angle: -0.08,
+            child: SizedBox(
+              width: 560,
+              child: GridView.count(
+                crossAxisCount: 4,
+                childAspectRatio: 2 / 3,
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                children: [
+                  for (var i = 0; i < 16; i++)
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: RemoteImage(url: posters[(i * 3 + i ~/ 4) % posters.length], fit: BoxFit.cover),
+                    ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

@@ -170,6 +170,8 @@ class AppCopy {
       );
   String get sports => _t('Sports', 'رياضة', 'سپورٹس');
   String get settings => _t('Settings', 'الإعدادات', 'ترتیبات');
+  String get searchAnything => _t('Search movies, series, channels', 'ابحث عن أفلام ومسلسلات وقنوات', 'فلمیں، سیریز، چینل تلاش کریں');
+  String get menu => _t('Menu', 'القائمة', 'مینو');
   String get search => _t('Search', 'بحث', 'تلاش');
   String get all => _t('All', 'الكل', 'سب');
   String get allMovies => _t('All Movies', 'كل الأفلام', 'تمام فلمیں');
@@ -1847,6 +1849,10 @@ class AppCopy {
   String get epgNow => _t('Now', 'الآن', 'اب');
   String get epgNext => _t('Next', 'التالي', 'اگلا');
   // Catch-up / TV guide (watch past programmes).
+  String get epgFilter => _t('EPG', 'الدليل', 'EPG');
+  String get epgFilterHint => _t('Only channels with a TV guide', 'القنوات التي لها دليل برامج فقط', 'صرف وہ چینل جن کی ٹی وی گائیڈ ہے');
+  String get catchupBadge => _t('Replay', 'إعادة', 'ری پلے');
+  String get epgNoGuideChannels => _t('No channels with a TV guide here yet', 'لا توجد قنوات بدليل برامج هنا بعد', 'یہاں ابھی گائیڈ والے چینل نہیں');
   String get tvGuide => _t('TV guide', 'دليل البرامج', 'ٹی وی گائیڈ');
   String get guideToday => _t('Today', 'اليوم', 'آج');
   String get guideYesterday => _t('Yesterday', 'أمس', 'کل');
@@ -3000,6 +3006,9 @@ class AppCopy {
   String get panelTurnOff => _t('Turn off', 'إيقاف', 'Turn off');
   String get panelTurnOn => _t('Turn on', 'تشغيل', 'Turn on');
   String get removePanelConfirm => _t('Remove this panel and its login from this device?', 'حذف هذه اللوحة وبيانات دخولها من هذا الجهاز؟', 'Remove this panel and its login from this device?');
+  String get panelCheckOk => _t('Panel is working.', 'اللوحة تعمل.', 'پینل کام کر رہا ہے۔');
+  String get panelUpdateLogin => _t('Update login', 'تحديث بيانات الدخول', 'لاگ اِن اپ ڈیٹ کریں');
+  String get panelUpdateLoginHint => _t('Enter the new login from your provider. History and favorites stay with this panel.', 'أدخل بيانات الدخول الجديدة من مزودك. يبقى السجل والمفضلة مع هذه اللوحة.', 'اپنے پرووائیڈر کا نیا لاگ اِن درج کریں۔ ہسٹری اور فیورٹس اسی پینل کے ساتھ رہیں گے۔');
   String get panelStatusActive => _t('Active', 'نشط', 'Active');
   String get panelStatusExpired => _t('Expired', 'منتهي', 'Expired');
   String get panelStatusRefused => _t('Login refused', 'الدخول مرفوض', 'Login refused');
@@ -3014,6 +3023,7 @@ class AppCopy {
   // ── Optional app account (Supabase Auth, Phase 5.7) ──
   String get accountOfferTitle => _t('Save your stuff across devices', 'احفظ بياناتك على كل أجهزتك', 'Save your stuff across devices');
   String get accountOfferBody => _t('Create a free ${AppBrand.name} account to keep favorites, watch history and settings when you change phone. Optional: your panel works without it.', 'أنشئ حساب ${AppBrand.name} مجانيًا لتحتفظ بالمفضلة وسجل المشاهدة والإعدادات عند تغيير هاتفك. اختياري: لوحتك تعمل بدونه.', 'Create a free ${AppBrand.name} account to keep favorites, watch history and settings when you change phone. Optional: your panel works without it.');
+  String get profilesNeedAccount => _t('Profiles come with an account. Create one or sign in to add profiles.', 'الملفات الشخصية تأتي مع الحساب. أنشئ حسابًا أو سجّل الدخول لإضافة ملفات.', 'پروفائلز اکاؤنٹ کے ساتھ آتے ہیں۔ پروفائل بنانے کے لیے اکاؤنٹ بنائیں یا سائن اِن کریں۔');
   String get accountCreate => _t('Create account', 'إنشاء حساب', 'Create account');
   String get accountNotNow => _t('Not now', 'ليس الآن', 'Not now');
   String get accountSignInLink => _t('Already have an account? Sign in', 'لديك حساب؟ سجّل الدخول', 'Already have an account? Sign in');

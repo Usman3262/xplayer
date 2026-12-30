@@ -20,6 +20,7 @@ class LiveTvScreen extends ConsumerWidget {
       searchHint: copy.searchLive,
       sportsOnly: false,
       adultSection: true,
+      guideFilter: true,
       header: const AdultButton(kind: MediaKind.live),
     );
   }

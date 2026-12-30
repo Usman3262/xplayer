@@ -165,7 +165,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         redirect: (_, state) =>
             ProviderKind.fromKey(state.pathParameters['kind']) == null ? '/connect' : null,
         builder: (_, state) =>
-            PanelFormScreen(kind: ProviderKind.fromKey(state.pathParameters['kind'])!),
+            PanelFormScreen(
+          kind: ProviderKind.fromKey(state.pathParameters['kind'])!,
+          replaceId: state.uri.queryParameters['replace'],
+        ),
       ),
       GoRoute(path: '/account-offer', builder: (_, _) => const AccountOfferScreen()),
       GoRoute(path: '/auth/welcome', builder: (_, _) => const WelcomeScreen()),

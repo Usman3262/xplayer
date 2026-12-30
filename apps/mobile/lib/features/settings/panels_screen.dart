@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/app_log.dart';
 import '../../core/panels.dart';
-import '../../core/session_controller.dart';
 import '../../widgets/main_app_bar.dart';
 import '../connect/panel_copy.dart';
 
@@ -24,11 +23,27 @@ class _PanelsScreenState extends ConsumerState<PanelsScreen> {
 
   ConnectionManager get _m => PanelsService.manager;
 
-  Future<void> _recheck(String id) async {
+  /// Check / Reconnect: a fresh login (cached session dropped), then the
+  /// result in words — "expired" must say so, not look like nothing happened.
+  Future<void> _recheck(String id, AppCopy copy) async {
     setState(() => _checking.add(id));
-    await _m.recheck(id);
-    if (mounted) setState(() => _checking.remove(id));
+    final c = await _m.recheck(id, fresh: true);
+    if (!mounted) return;
+    setState(() => _checking.remove(id));
+    if (c == null) return;
+    final needsLogin = panelNeedsLogin(c);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(panelStatusMessage(c, copy)),
+        duration: Duration(seconds: needsLogin ? 8 : 3),
+        action: needsLogin
+            ? SnackBarAction(label: copy.panelUpdateLogin, onPressed: () => _updateLogin(c))
+            : null,
+      ));
   }
+
+  void _updateLogin(PanelConnection c) => context.push('/connect/${c.kind.name}?replace=${c.id}');
 
   Future<void> _rename(PanelConnection c, AppCopy copy) async {
     final ctl = TextEditingController(text: c.name);
@@ -118,7 +133,9 @@ class _PanelsScreenState extends ConsumerState<PanelsScreen> {
                       case _PanelAction.primary:
                         await _m.setPrimary(c.id);
                       case _PanelAction.check:
-                        await _recheck(c.id);
+                        await _recheck(c.id, copy);
+                      case _PanelAction.updateLogin:
+                        _updateLogin(c);
                       case _PanelAction.toggle:
                         await _m.setEnabled(c.id, !c.enabled);
                         if (!context.mounted) return;
@@ -138,7 +155,7 @@ class _PanelsScreenState extends ConsumerState<PanelsScreen> {
   }
 }
 
-enum _PanelAction { primary, check, toggle, rename, remove }
+enum _PanelAction { primary, check, updateLogin, toggle, rename, remove }
 
 class _PanelCard extends StatelessWidget {
   const _PanelCard({
@@ -244,6 +261,7 @@ class _PanelCard extends StatelessWidget {
                 if (panel.enabled && !panel.isPrimary)
                   PopupMenuItem(value: _PanelAction.primary, child: Text(copy.makeMainPanel)),
                 if (panel.enabled) PopupMenuItem(value: _PanelAction.check, child: Text(copy.checkPanelNow)),
+                PopupMenuItem(value: _PanelAction.updateLogin, child: Text(copy.panelUpdateLogin)),
                 PopupMenuItem(
                   value: _PanelAction.toggle,
                   child: Text(panel.enabled ? copy.panelTurnOff : copy.panelTurnOn),

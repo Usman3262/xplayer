@@ -22,6 +22,11 @@ abstract final class AppAssets {
   static const logoLockupRtl = 'assets/branding/xplayer_lockup_rtl.png';
 
   /// UI sounds.
+  /// Start animation (made with ffmpeg from the mark layers, tool/branding/make_onn_intro.sh):
+  /// animated WebP with transparency, ~2.4 s, played once on the splash.
+  static const introAnimation = 'assets/branding/onn_intro.webp';
+  static const introDuration = Duration(milliseconds: 2500);
+
   static const chime = 'assets/audio/chime.mp3';
   static const unlock = 'assets/audio/unlock.mp3';
 
