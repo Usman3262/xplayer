@@ -6,6 +6,7 @@ import 'package:domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'live_panel.dart';
 
@@ -487,4 +488,50 @@ void main() {
     expect(liveLink, startsWith('HTTP 200'));
     a.dispose();
   }, skip: live == null ? liveSkip : false, timeout: const Timeout(Duration(minutes: 3)));
+  group('portal address (device log 30 Dec: Cloudflare 429)', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      ProviderHttp.clearPauses();
+    });
+
+    StalkerAdapter adapter(List<Uri> calls, http.Response Function(http.Request) reply) => StalkerAdapter(
+          const StalkerCredentials(portal: 'http://tv.example', mac: '00:1A:79:00:00:01'),
+          http: ProviderHttp(client: MockClient((r) async {
+            calls.add(r.url);
+            return reply(r);
+          }), backoffBase: Duration.zero, limits: const ProviderLimits(retries: 0)),
+        );
+
+    http.Response portal(http.Request r) {
+      if (r.url.path != '/stalker_portal/server/load.php') return _res('Not found', 404);
+      final q = r.url.queryParameters;
+      return switch ('${q['type']}/${q['action']}') {
+        'stb/handshake' => _res(jsonEncode({'js': {'token': 'T'}}), 200),
+        'stb/get_profile' => _res(jsonEncode(fx('get_profile')), 200),
+        _ => _res(jsonEncode({'js': {'phone': ''}}), 200),
+      };
+    }
+
+    test('the working address is remembered and tried first next time', () async {
+      final first = <Uri>[];
+      await adapter(first, portal).authenticate();
+      expect(first.where((u) => u.queryParameters['action'] == 'handshake').map((u) => u.path),
+          ['/portal.php', '/server/load.php', '/stalker_portal/server/load.php']);
+      await Future<void>.delayed(Duration.zero); // prefs write
+      final second = <Uri>[];
+      await adapter(second, portal).authenticate();
+      expect(second.where((u) => u.queryParameters['action'] == 'handshake').map((u) => u.path),
+          ['/stalker_portal/server/load.php']);
+    });
+
+    test('429 stops the address search (no more paths, no more logins)', () async {
+      final calls = <Uri>[];
+      final a = adapter(calls, (_) => _res('error code: 1015', 429));
+      await expectLater(a.authenticate(),
+          throwsA(isA<ProviderFailure>().having((f) => f.kind, 'kind', ProviderFailureKind.rateLimited)));
+      expect(calls, hasLength(1));
+      await expectLater(a.authenticate(), throwsA(isA<ProviderFailure>()));
+      expect(calls, hasLength(1), reason: 'paused host: nothing sent');
+    });
+  });
 }

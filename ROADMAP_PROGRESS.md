@@ -890,6 +890,15 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-30 — **"Unreachable" = Cloudflare rate limit on stream4k; fix + phone 6.0.40+149 (installed LE2110).**
+  Logs 17:48+: every request to tv.stream4k.cc → HTTP 429 "error code: 1015" (Cloudflare limit on this
+  network's IP; the Mac on the same network gets 429 too). Likely tripped by today's full catalog sync + live
+  probes. The app made it worse: login checks ignored the 429 pause, every login tried 3 paths (2 always 404),
+  and it said "Unreachable". Fixes: 429 pause now also holds login checks (403 still lets them through);
+  handshake stops at 429/banned; working API path remembered per portal (`.api` pref, tried first); status
+  "Busy (rate limit)" + clear message in panels / Check / player. No more probes sent to the portal.
+  *Tested:* new tests (429 holds logins; path remembered; 429 stops search); data 522, design_system 36,
+  mobile 64 pass; analyze 0 errors. *Not tested:* on the phone after the limit clears.
 - 2026-12-30 — **Player loader, new avatars, notification icon; phone 6.0.39+148.**
   * Player: the native engine set "ready" right after play(), before the first picture → ~3 s black
     screen (user). New `_awaitingFirstFrame`: loader stays until video moves (12 s fallback).

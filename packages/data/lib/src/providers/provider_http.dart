@@ -167,7 +167,10 @@ class ProviderHttp {
     var attempt = 0;
     while (true) {
       final pause = _paused[uri.host];
-      if (!auth && pause != null) {
+      // Login checks may go through a 403 pause (a good one lifts it), but
+      // never through a 429: the panel asked us to slow down, and a login
+      // every few seconds kept its rate limit going (device log 30 Dec).
+      if (pause != null && (!auth || pause.failure.kind == ProviderFailureKind.rateLimited)) {
         if (clock().isBefore(pause.until)) throw pause.failure;
         _paused.remove(uri.host);
       }

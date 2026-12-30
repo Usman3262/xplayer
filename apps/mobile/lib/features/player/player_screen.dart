@@ -1670,8 +1670,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             ProviderFailureKind.server => _copy.playbackPanelNotAnswering,
             ProviderFailureKind.unauthorized ||
             ProviderFailureKind.expired ||
-            ProviderFailureKind.banned ||
-            ProviderFailureKind.rateLimited => _copy.playbackPanelRefused,
+            ProviderFailureKind.banned => _copy.playbackPanelRefused,
+            // Cloudflare / panel rate limit: say so (it clears by itself).
+            ProviderFailureKind.rateLimited => _copy.panelErrRateLimited,
             _ => _copy.playbackUnavailable,
           };
         });

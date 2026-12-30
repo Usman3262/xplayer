@@ -3009,6 +3009,8 @@ class AppCopy {
   String get panelCheckOk => _t('Panel is working.', 'اللوحة تعمل.', 'پینل کام کر رہا ہے۔');
   String get panelUpdateLogin => _t('Update login', 'تحديث بيانات الدخول', 'لاگ اِن اپ ڈیٹ کریں');
   String get panelUpdateLoginHint => _t('Enter the new login from your provider. History and favorites stay with this panel.', 'أدخل بيانات الدخول الجديدة من مزودك. يبقى السجل والمفضلة مع هذه اللوحة.', 'اپنے پرووائیڈر کا نیا لاگ اِن درج کریں۔ ہسٹری اور فیورٹس اسی پینل کے ساتھ رہیں گے۔');
+  String get panelStatusBusy => _t('Busy (rate limit)', 'مشغول (حد الطلبات)', 'مصروف (ریٹ لمٹ)');
+  String get panelErrRateLimited => _t('Your panel is limiting requests from this network right now. It usually clears in about 10 minutes; the app waits and tries again by itself.', 'لوحتك تحدّ من الطلبات من هذه الشبكة الآن. يزول ذلك عادةً خلال 10 دقائق تقريبًا؛ سيعيد التطبيق المحاولة تلقائيًا.', 'آپ کا پینل ابھی اس نیٹ ورک سے آنے والی درخواستیں محدود کر رہا ہے۔ عموماً تقریباً 10 منٹ میں ٹھیک ہو جاتا ہے؛ ایپ خود دوبارہ کوشش کرے گی۔');
   String get panelStatusActive => _t('Active', 'نشط', 'Active');
   String get panelStatusExpired => _t('Expired', 'منتهي', 'Expired');
   String get panelStatusRefused => _t('Login refused', 'الدخول مرفوض', 'Login refused');
