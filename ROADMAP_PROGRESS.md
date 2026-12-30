@@ -10,7 +10,7 @@ Spec: `new-platform.md` · Rules: `CLAUDE.md` · App "where to change": `XPLAYER
 ---
 
 ## ▶ NEXT
-**Status 2026-12-30.** Phase 13: 13.1–13.4 implemented; 13.5–13.8 first pass implemented (design, logo, trailers, admin card). Nothing verified on a device. Left: push migration `20261230000001`, activate the Onn theme in admin, restyle details/player/settings, phone build + device test, commit.
+**Status 2026-12-30.** Phase 13: 13.1–13.4 implemented; 13.5–13.8 first pass implemented (design, logo, trailers, admin card). Nothing verified on a device. Left: activate the Onn theme in admin (Theme → publish; live theme is blue), phone build + device test.
 
 **Status 2026-12-24.** 9.1–9.5 and 10.1–10.6 implemented. **9.2 = manual grants only**. Next unchecked: **11.1 website**. Domain `onnplayer.com` is on Cloudflare; admin is live at https://admin.onnplayer.com. Open Phase 3 leftovers: 3.2b, 3.11, 3.12, 3.13.
 Phone Live TV 18+ + channel search and the **Onn Player** display name are implemented. Phone APK **6.0.37+146** built and signed with the local debug certificate; not installed on a device yet. Logo unchanged.
@@ -832,7 +832,8 @@ own data (library, devices, settings). Every module has its admin page in the sa
   slide first (`HomeFeed.bannerTitles`). Movie trailer (TMDB YouTube key) fades in muted after 2 s
   (`HeroTrailer`, webview_flutter, no controls, touches go to the banner; slides wait 12 s).
 - [~] 13.8 Admin: Banners page has a "Banner trailers" card (`home.hero_trailer`,
-  `home.hero_trailer_delay_s`). Migration written, **not pushed yet**.
+  `home.hero_trailer_delay_s`). Migration `20261230000001` **pushed to production 2026-12-30**
+  (checked: both settings rows present; "Onn Player (black & red)" theme row present, inactive).
 
 ---
 
@@ -889,6 +890,11 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-30 — **Migration pushed; remaining screens restyled.** `supabase db push --remote` applied
+  `20261230000001` (dry run first: only that file). Details / Settings / Live TV tiles / shared button +
+  badges restyled; hard-coded colours → tokens. Poster tests rewritten for the new layout.
+  *Tested:* design_system 36, mobile 64, TV 51 pass; mobile + TV analyze 0 errors; web preview screenshots
+  of Home, Live TV, details, Settings. *Not tested:* on a phone.
 - 2026-12-30 — **13.1–13.4 implemented (phone).** Read the Pixel 8 device logs (`app_logs`, 6.0.37 debug):
   red screen = duplicate page key on `/profiles` as guest; downloads = old grant server; "token expired"
   = Xtream line expired at the provider. Fixed as in Phase 13. EPG: live probe on stream4k (opt-in test

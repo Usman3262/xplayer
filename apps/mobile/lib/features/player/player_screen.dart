@@ -141,7 +141,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     final copy = _copy;
     final picked = await showModalBottomSheet<VideoScreenMode>(
       context: context,
-      backgroundColor: const Color(0xFF141414),
+      backgroundColor: AppColors.surface,
       builder: (ctx) => SafeArea(
         child: ListView(
           shrinkWrap: true,
@@ -1798,7 +1798,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     final exit = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF141A26),
+        backgroundColor: AppColors.surface,
         title: Text(copy.playerExitTitle),
         content: Text(copy.playerExitMessage),
         actions: [
@@ -4048,7 +4048,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     return showModalBottomSheet<T>(
       context: context,
       barrierColor: keepVideoVisible ? Colors.black26 : null,
-      backgroundColor: const Color(0xFF141414),
+      backgroundColor: AppColors.surface,
       isScrollControlled: true,
       constraints: BoxConstraints(maxHeight: maxH),
       shape: const RoundedRectangleBorder(
@@ -4509,7 +4509,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     if (!mounted) return;
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFF111622),
+      backgroundColor: AppColors.surface,
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -4539,18 +4539,18 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               if (isLive) ...[
                 Text(
                   _copy.playbackLiveNoSeek,
-                  style: const TextStyle(color: Color(0xFF94A3B8)),
+                  style: TextStyle(color: AppColors.textSecondary),
                 ),
                 if (categoryName.isNotEmpty)
                   Text(
                     _copy.infoCategory(categoryName),
-                    style: const TextStyle(color: Color(0xFF94A3B8)),
+                    style: TextStyle(color: AppColors.textSecondary),
                   ),
               ],
               if (isSeries && episodeLine.isNotEmpty)
                 Text(
                   _copy.infoEpisode(episodeLine),
-                  style: const TextStyle(color: Color(0xFF94A3B8)),
+                  style: TextStyle(color: AppColors.textSecondary),
                 ),
               // Playback log at any time (also while it is still loading):
               // it was only reachable from the error screen.
@@ -4572,17 +4572,17 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               if (m?.year != null)
                 Text(
                   _copy.infoYear('${m!.year}'),
-                  style: const TextStyle(color: Color(0xFF94A3B8)),
+                  style: TextStyle(color: AppColors.textSecondary),
                 ),
               if (m?.durationLabel != null)
                 Text(
                   _copy.infoDuration(m!.durationLabel!),
-                  style: const TextStyle(color: Color(0xFF94A3B8)),
+                  style: TextStyle(color: AppColors.textSecondary),
                 ),
               if (badges.isNotEmpty)
                 Text(
                   _copy.infoQuality(badges.map(badgeText).join(' · ')),
-                  style: const TextStyle(color: Color(0xFF94A3B8)),
+                  style: TextStyle(color: AppColors.textSecondary),
                 ),
               if (m?.synopsis != null && m!.synopsis!.trim().isNotEmpty) ...[
                 const SizedBox(height: 12),

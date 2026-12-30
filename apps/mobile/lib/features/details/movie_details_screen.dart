@@ -132,9 +132,11 @@ class MovieDetailsScreen extends ConsumerWidget {
                             );
                           },
                           style: IconButton.styleFrom(
-                            backgroundColor: AppColors.cyan,
-                            foregroundColor: Colors.black,
-                            padding: const EdgeInsets.all(14),
+                            // Onn design: dark disc with a white ring.
+                            backgroundColor: Colors.black.withValues(alpha: 0.45),
+                            foregroundColor: Colors.white,
+                            side: const BorderSide(color: Colors.white, width: 1.6),
+                            padding: const EdgeInsets.all(12),
                           ),
                           icon: const Icon(Icons.play_arrow_rounded, size: 32),
                         ),
@@ -147,16 +149,17 @@ class MovieDetailsScreen extends ConsumerWidget {
               Text(
                 resolved.title.trim().isEmpty
                     ? ''
-                    : resolved.displayTitle.toUpperCase(),
+                    : resolved.displayTitle,
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
                     ),
               ),
               if (resolved.subtitle != null)
                 Text(
                   resolved.subtitle!,
                   style: TextStyle(
-                    color: AppColors.cyan,
+                    color: AppColors.textSecondary,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1,
                   ),
@@ -175,7 +178,22 @@ class MovieDetailsScreen extends ConsumerWidget {
                 style: TextStyle(color: AppColors.textSecondary),
               ),
               const SizedBox(height: 8),
-              if (genres.isNotEmpty) Text(copy.genres(genres).join(' • ')),
+              if (genres.isNotEmpty)
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final g in copy.genres(genres).take(4))
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: AppColors.primary, width: 1.2),
+                        ),
+                        child: Text(g, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                      ),
+                  ],
+                ),
               const SizedBox(height: 10),
               Wrap(
                 spacing: 6,
@@ -420,7 +438,7 @@ class _Action extends StatelessWidget {
             icon,
             color: onTap == null
                 ? AppColors.textSecondary
-                : AppColors.cyan,
+                : AppColors.textPrimary,
           ),
           const SizedBox(height: 4),
           Text(label, style: const TextStyle(fontSize: 11)),
@@ -454,7 +472,7 @@ class _Meta extends StatelessWidget {
             child: Text(
               value,
               style: TextStyle(
-                color: highlight ? AppColors.cyan : AppColors.textPrimary,
+                color: highlight ? AppColors.primary : AppColors.textPrimary,
                 fontWeight: FontWeight.w600,
               ),
             ),

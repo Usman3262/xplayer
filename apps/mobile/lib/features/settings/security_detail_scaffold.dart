@@ -30,7 +30,7 @@ class SecurityDetailScaffold extends ConsumerWidget {
   void _showHelp(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFF111622),
+      backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
@@ -186,9 +186,9 @@ class _SecurityAtmosphere extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                Color(0xFF050B12),
+                AppColors.background,
                 Color(0xFF000000),
-                Color(0xFF140816),
+                AppColors.background,
               ],
             ),
           ),
@@ -296,7 +296,7 @@ class SecurityNavTile extends StatelessWidget {
           child: Ink(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xCC111622),
+              color: AppColors.surface.withValues(alpha: 0.8),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
             ),

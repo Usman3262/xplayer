@@ -129,7 +129,7 @@ class _ScreenRecordGuardState extends ConsumerState<ScreenRecordGuard>
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF141414),
+        backgroundColor: AppColors.surface,
         title: Text(copy.screenRecordBlockTitle),
         content: Text(copy.screenRecordBlockMessage),
         actions: [

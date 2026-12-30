@@ -57,7 +57,7 @@ class _MainShellState extends ConsumerState<MainShell> {
     final go = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1F2A),
+        backgroundColor: AppColors.surfaceElevated,
         title: Text(
           copy.updateAvailableTitle,
           style: const TextStyle(
@@ -106,7 +106,7 @@ class _MainShellState extends ConsumerState<MainShell> {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1F2A),
+        backgroundColor: AppColors.surfaceElevated,
         title: Text(
           copy.exitAppTitle,
           style: const TextStyle(

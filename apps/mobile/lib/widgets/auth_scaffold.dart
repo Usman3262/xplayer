@@ -118,9 +118,9 @@ class _AuthAtmosphere extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                Color(0xFF050B12),
+                AppColors.background,
                 Color(0xFF000000),
-                Color(0xFF140816),
+                AppColors.background,
               ],
             ),
           ),

@@ -217,7 +217,7 @@ class _MfaSetupScreenState extends ConsumerState<MfaSetupScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0C101A),
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.circular(12),
                   border:
                       Border.all(color: Colors.white.withValues(alpha: 0.1)),
@@ -305,7 +305,7 @@ class _MfaSetupScreenState extends ConsumerState<MfaSetupScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFF0C101A),
+                color: AppColors.surface,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
               ),

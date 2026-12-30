@@ -127,10 +127,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 fontSize: 10,
                               ),
                             ),
-                            const Text(
+                            Text(
                               'VIP',
                               style: TextStyle(
-                                color: Color(0xFFCBD5E1),
+                                color: AppColors.textPrimary.withValues(alpha: 0.85),
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -171,7 +171,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           child: Container(
                             padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
                             decoration: BoxDecoration(
-                              color: const Color(0xCC111622),
+                              color: AppColors.surface.withValues(alpha: 0.8),
                               borderRadius: BorderRadius.circular(24),
                               border: Border.all(
                                 color: Colors.white.withValues(alpha: 0.1),
@@ -199,8 +199,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 const SizedBox(height: 4),
                                 Text(
                                   copy.signInContinue,
-                                  style: const TextStyle(
-                                    color: Color(0xFF94A3B8),
+                                  style: TextStyle(
+                                    color: AppColors.textSecondary,
                                     fontSize: 14,
                                     height: 1.4,
                                   ),
@@ -231,7 +231,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                           ? Icons.visibility_off_outlined
                                           : Icons.visibility_outlined,
                                       size: 18,
-                                      color: const Color(0xFF94A3B8),
+                                      color: AppColors.textSecondary,
                                     ),
                                   ),
                                 ),
@@ -258,8 +258,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     const SizedBox(width: 8),
                                     Text(
                                       copy.rememberMe,
-                                      style: const TextStyle(
-                                        color: Color(0xFFCBD5E1),
+                                      style: TextStyle(
+                                        color: AppColors.textPrimary.withValues(alpha: 0.85),
                                         fontSize: 12,
                                       ),
                                     ),
@@ -381,8 +381,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             Flexible(
                               child: Text(
                                 copy.sslBadge,
-                                style: const TextStyle(
-                                  color: Color(0xFF94A3B8),
+                                style: TextStyle(
+                                  color: AppColors.textSecondary,
                                   fontSize: 10,
                                 ),
                               ),
@@ -467,8 +467,8 @@ class LoginFieldLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: const TextStyle(
-        color: Color(0xFFCBD5E1),
+      style: TextStyle(
+        color: AppColors.textPrimary.withValues(alpha: 0.85),
         fontSize: 12,
         fontWeight: FontWeight.w800,
         letterSpacing: 0.6,
@@ -539,10 +539,10 @@ class LoginField extends StatelessWidget {
         ),
         prefixIcon: prefix == null
             ? null
-            : Icon(prefix, size: 18, color: const Color(0xFF94A3B8)),
+            : Icon(prefix, size: 18, color: AppColors.textSecondary),
         suffixIcon: suffix,
         filled: true,
-        fillColor: const Color(0xFF0C101A),
+        fillColor: AppColors.surface,
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
         enabledBorder: OutlineInputBorder(
@@ -887,7 +887,7 @@ void showSupportHelpSheet(
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: const Color(0xFF111622),
+    backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
     ),

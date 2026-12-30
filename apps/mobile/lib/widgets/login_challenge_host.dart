@@ -190,7 +190,7 @@ class _LoginChallengeHostState extends ConsumerState<LoginChallengeHost>
         context: nav,
         barrierDismissible: false,
         builder: (ctx) => AlertDialog(
-          backgroundColor: const Color(0xFF111622),
+          backgroundColor: AppColors.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
             side: BorderSide(color: Colors.white.withValues(alpha: 0.1)),

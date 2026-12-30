@@ -1092,21 +1092,12 @@ class _ChannelCard extends ConsumerWidget {
                 children: [
                   DecoratedBox(
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.10),
-                      ),
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Colors.white.withValues(alpha: 0.08),
-                          AppColors.surfaceElevated,
-                        ],
-                      ),
+                      // Onn design: flat grey tile.
+                      borderRadius: BorderRadius.circular(10),
+                      color: AppColors.surfaceElevated,
                     ),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(10),
                       child: RemoteImage(
                         url: item.posterUrl ?? item.backdropUrl,
                         fit: BoxFit.contain,
