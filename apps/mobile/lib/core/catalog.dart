@@ -84,6 +84,24 @@ class CatalogService {
     return left.isNegative || left == Duration.zero ? null : left;
   }
 
+  /// How long this panel must be left alone: the sync cool-down after a
+  /// block, or the panel host's rate-limit pause. Null = may sync now.
+  static Future<Duration?> waitLeft(String panelId) async {
+    final cool = await syncer.cooldownLeft(panelId);
+    Duration? pause;
+    final creds = await PanelsService.manager.savedCredentials(panelId);
+    final host = switch (creds) {
+      XtreamCredentials x => x.baseUri?.host,
+      StalkerCredentials st => st.portalUri?.host,
+      M3uCredentials m => m.playlistUri?.host,
+      null => null,
+    };
+    if (host != null) pause = ProviderHttp.pausedFor(host);
+    if (cool == null) return pause;
+    if (pause == null) return cool;
+    return cool > pause ? cool : pause;
+  }
+
   static Set<String> _knownPanels = {};
   static bool _paused = false;
 

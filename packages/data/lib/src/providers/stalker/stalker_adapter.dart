@@ -208,7 +208,10 @@ class StalkerAdapter implements ProviderAdapter, PagedLists, CatchupSource {
       // Session expired: one new login for all requests that hit it (4 at
       // once logged in 4 times, device log 4 Dec); a request whose token
       // was already replaced just retries.
-      if (_token == used) await _login();
+      if (_token == used) {
+        _noteSessionLost();
+        await _login();
+      }
       return _get(_api!, params, priority: priority);
     }
   }
@@ -223,7 +226,47 @@ class StalkerAdapter implements ProviderAdapter, PagedLists, CatchupSource {
   Future<Map<String, dynamic>> _login() =>
       _loginRunning ??= _doLogin().whenComplete(() => _loginRunning = null);
 
+  // ── Login limits (device log 30 Dec: 5 logins in 60 s → Cloudflare 429) ──
+  //
+  // Portals allow one session per MAC. Another device (or a second app) on
+  // the same MAC throws our session out; logging straight back in throws
+  // theirs out, and the two keep logging in until the portal blocks the
+  // network. Two lost sessions within 2 minutes ⇒ "MAC in use elsewhere":
+  // no login for 2 minutes. Any portal: at most 3 logins a minute.
+  static const macInUseDetail = 'mac in use';
+  final _sessionLost = <DateTime>[];
+  final _logins = <DateTime>[];
+  DateTime? _holdLoginsUntil;
+
+  void _noteSessionLost() {
+    final now = ProviderHttp.clock();
+    _sessionLost
+      ..removeWhere((t) => now.difference(t) > const Duration(minutes: 2))
+      ..add(now);
+    if (_sessionLost.length >= 2) {
+      _holdLoginsUntil = now.add(const Duration(minutes: 2));
+      _sessionLost.clear();
+      Diag.panel('stalker: session thrown out twice in 2 min — this MAC is in use on another device; '
+          'no login for 2 min');
+    }
+  }
+
+  void _checkLoginAllowed() {
+    final now = ProviderHttp.clock();
+    final hold = _holdLoginsUntil;
+    if (hold != null && now.isBefore(hold)) {
+      throw const ProviderFailure(ProviderFailureKind.unauthorized, macInUseDetail);
+    }
+    _logins.removeWhere((t) => now.difference(t) > const Duration(minutes: 1));
+    if (_logins.length >= 3) {
+      Diag.panel('stalker: 3 logins in the last minute — waiting before the next one');
+      throw const ProviderFailure(ProviderFailureKind.rateLimited, 'login limit (3 a minute)');
+    }
+    _logins.add(now);
+  }
+
   Future<Map<String, dynamic>> _doLogin() async {
+    _checkLoginAllowed();
     await _handshake();
     final p = await _profile();
     final pin = jsonStr(p['parent_password'])?.trim();

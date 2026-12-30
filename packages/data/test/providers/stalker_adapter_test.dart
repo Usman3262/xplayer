@@ -524,6 +524,26 @@ void main() {
           ['/stalker_portal/server/load.php']);
     });
 
+    test('session thrown out twice (same MAC elsewhere) → "MAC in use", logins stop', () async {
+      final calls = <Uri>[];
+      var handshakes = 0;
+      final a = adapter(calls, (r) {
+        if (r.url.queryParameters['action'] == 'handshake') handshakes++;
+        if (r.url.queryParameters['type'] == 'itv') return _res('Authorization failed.', 200); // kicked every time
+        return portal(r);
+      });
+      await a.authenticate();
+      await expectLater(a.liveCategories(), throwsA(isA<ProviderFailure>()));
+      await expectLater(
+        a.liveCategories(),
+        throwsA(isA<ProviderFailure>().having((f) => f.detail, 'detail', StalkerAdapter.macInUseDetail)),
+      );
+      final before = handshakes;
+      await expectLater(a.authenticate(), throwsA(isA<ProviderFailure>()));
+      await expectLater(a.liveCategories(), throwsA(isA<ProviderFailure>()));
+      expect(handshakes, before, reason: 'no logins while the MAC is in use elsewhere');
+    });
+
     test('429 stops the address search (no more paths, no more logins)', () async {
       final calls = <Uri>[];
       final a = adapter(calls, (_) => _res('error code: 1015', 429));

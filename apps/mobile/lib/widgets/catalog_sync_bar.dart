@@ -75,7 +75,18 @@ class CatalogSyncBar extends ConsumerWidget {
                 iconSize: 18,
                 onPressed: running
                     ? null
-                    : () {
+                    : () async {
+                        // Panel blocked / rate-limiting: say how long, sync nothing
+                        // (each refresh restarted the download into the block, 30 Dec).
+                        final wait = await CatalogService.waitLeft(panel.id);
+                        if (!context.mounted) return;
+                        if (wait != null) {
+                          Diag.event('SYNC', 'refresh tapped: panel wait ${wait.inMinutes + 1} min, nothing sent');
+                          ScaffoldMessenger.of(context)
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(SnackBar(content: Text(copy.syncWaitMinutes(wait.inMinutes + 1))));
+                          return;
+                        }
                         if (CatalogService.refreshCooldownLeft(panel.id) != null) {
                           Diag.event('SYNC', 'refresh tapped: refreshed moments ago, nothing downloaded');
                           ScaffoldMessenger.of(context)

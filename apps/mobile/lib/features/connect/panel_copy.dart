@@ -69,7 +69,8 @@ const _icons = <String, IconData>{
 
 /// User-facing message for a failed connect / check.
 String panelFailureText(ProviderFailure f, AppCopy copy, {int maxPanels = 5}) => switch (f.kind) {
-      ProviderFailureKind.unauthorized => copy.panelErrUnauthorized,
+      ProviderFailureKind.unauthorized =>
+        f.detail == StalkerAdapter.macInUseDetail ? copy.panelErrMacInUse : copy.panelErrUnauthorized,
       ProviderFailureKind.expired => copy.panelErrExpired,
       ProviderFailureKind.banned => copy.panelErrBanned,
       ProviderFailureKind.network => copy.panelErrNetwork,
@@ -89,7 +90,9 @@ String panelStatusText(PanelConnection c, AppCopy copy) => switch (c.status) {
       ConnectionStatus.expired => copy.panelStatusExpired,
       ConnectionStatus.unauthorized => copy.panelStatusRefused,
       ConnectionStatus.temporarilyUnavailable =>
-        c.lastFailure == ProviderFailureKind.rateLimited.name ? copy.panelStatusBusy : copy.panelStatusUnreachable,
+        c.lastFailure == 'macInUse'
+            ? copy.panelStatusInUse
+            : c.lastFailure == ProviderFailureKind.rateLimited.name ? copy.panelStatusBusy : copy.panelStatusUnreachable,
       ConnectionStatus.disabled || ConnectionStatus.removed => copy.panelStatusOff,
       ConnectionStatus.pending || ConnectionStatus.connecting => copy.panelStatusChecking,
       ConnectionStatus.invalidConfiguration => copy.panelStatusCheckDetails,
@@ -101,7 +104,9 @@ String panelStatusMessage(PanelConnection c, AppCopy copy) => switch (c.status) 
       ConnectionStatus.expired => copy.panelErrExpired,
       ConnectionStatus.unauthorized || ConnectionStatus.invalidConfiguration => copy.panelErrUnauthorized,
       ConnectionStatus.temporarilyUnavailable =>
-        c.lastFailure == ProviderFailureKind.rateLimited.name ? copy.panelErrRateLimited : copy.panelErrNetwork,
+        c.lastFailure == 'macInUse'
+            ? copy.panelErrMacInUse
+            : c.lastFailure == ProviderFailureKind.rateLimited.name ? copy.panelErrRateLimited : copy.panelErrNetwork,
       _ => panelStatusText(c, copy),
     };
 

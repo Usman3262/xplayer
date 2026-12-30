@@ -1664,7 +1664,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       if (mounted) {
         setState(() {
           _failed = true;
-          _error = switch (e.kind) {
+          _error = e.detail == StalkerAdapter.macInUseDetail ? _copy.panelErrMacInUse : switch (e.kind) {
             ProviderFailureKind.network ||
             ProviderFailureKind.timeout ||
             ProviderFailureKind.server => _copy.playbackPanelNotAnswering,

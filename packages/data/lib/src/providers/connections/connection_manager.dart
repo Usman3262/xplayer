@@ -201,7 +201,13 @@ class ConnectionManager {
       );
     } on ProviderFailure catch (f) {
       Diag.panel('recheck ${c.kind.name} "${c.name}" → ${f.status.name} (${f.kind.name}: ${f.detail})');
-      next = c.copyWith(status: f.status, lastCheckedAt: now, lastFailure: f.kind.name);
+      // Same MAC on another device: not a bad login — a temporary state.
+      final inUse = f.detail == StalkerAdapter.macInUseDetail;
+      next = c.copyWith(
+        status: inUse ? ConnectionStatus.temporarilyUnavailable : f.status,
+        lastCheckedAt: now,
+        lastFailure: inUse ? 'macInUse' : f.kind.name,
+      );
     } catch (_) {
       next = c.copyWith(
         status: ConnectionStatus.invalidConfiguration,
