@@ -586,6 +586,12 @@ class StalkerAdapter implements ProviderAdapter, PagedLists, CatchupSource {
   /// usual commands work never set it.
   bool _filesFirst = false;
   bool _liveClassicFirst = false;
+
+  /// Set once a file row's own cmd answered nothing and the
+  /// `/media/file_<id>.mpg` form gave the link (stream4k, device log 30 Dec:
+  /// every movie paid one failing create_link ≈ 3 s). Later files try that
+  /// form first.
+  bool _fileIdFirst = false;
   bool _filesFirstLoaded = false;
 
   /// Remembered across app restarts per portal (each restart paid three
@@ -606,19 +612,22 @@ class StalkerAdapter implements ProviderAdapter, PagedLists, CatchupSource {
       final prefs = await SharedPreferences.getInstance();
       if (prefs.getBool(_filesFirstKey) == true) _filesFirst = true;
       if (prefs.getBool('$_filesFirstKey.live') == true) _liveClassicFirst = true;
+      if (prefs.getBool('$_filesFirstKey.fileid') == true) _fileIdFirst = true;
     } catch (_) {} // tests / no plugin: learn again this session
   }
 
   void _learnFilesFirst() => _learn(classicLive: false);
 
   /// Remembers a learned link route for this portal (in memory + prefs).
-  void _learn({required bool classicLive}) {
-    if (classicLive) {
+  void _learn({required bool classicLive, bool fileId = false}) {
+    if (fileId) {
+      _fileIdFirst = true;
+    } else if (classicLive) {
       _liveClassicFirst = true;
     } else {
       _filesFirst = true;
     }
-    final key = classicLive ? '$_filesFirstKey.live' : _filesFirstKey;
+    final key = fileId ? '$_filesFirstKey.fileid' : classicLive ? '$_filesFirstKey.live' : _filesFirstKey;
     unawaited(() async {
       try {
         await (await SharedPreferences.getInstance()).setBool(key, true);
@@ -690,10 +699,19 @@ class StalkerAdapter implements ProviderAdapter, PagedLists, CatchupSource {
       // File rows (newer Ministra) have no cmd: the file command is
       // "/media/file_<id>.mpg"; some portals give a direct url as well.
       final fileId = _id(f['id']);
-      for (final cmd in [_nonEmpty(f['cmd']), if (fileId != null) '/media/file_$fileId.mpg']) {
-        if (cmd == null) continue;
+      final own = _nonEmpty(f['cmd']);
+      final byId = fileId == null ? null : '/media/file_$fileId.mpg';
+      final tried = <String>{};
+      for (final cmd in _fileIdFirst ? [byId, own] : [own, byId]) {
+        if (cmd == null || !tried.add(cmd)) continue;
         final url = await _createLink('vod', cmd, series: series);
-        if (url != null) return url;
+        if (url != null) {
+          if (cmd == byId && own != null && own != byId && !_fileIdFirst) {
+            _learn(classicLive: false, fileId: true);
+            Diag.panel('stalker: file links use the file id form on this portal → tried first from now on');
+          }
+          return url;
+        }
       }
       final direct = cleanLink(_nonEmpty(f['url']));
       if (direct != null && !hasEmptyStreamParam(direct)) {
