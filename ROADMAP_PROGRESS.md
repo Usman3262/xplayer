@@ -892,6 +892,11 @@ own data (library, devices, settings). Every module has its admin page in the sa
   check auth + permission inside every server action, roles in `app_metadata`/tables.
 
 ## Log
+- 2026-12-31 — **Push verified on the LE2110.** 6.0.42 installed → "PUSH registered (guest)", token in
+  `push_tokens` (only device). Test campaign (Android, guests) via the `push-due` cron → FCM: targeted 1, sent 1,
+  failed 0; notification on the phone ("Test notification — push is working"). Its status-bar icon was the old
+  XPlayer "X" (`ic_stat_notification.png`, FCM default + playback/sync services) → replaced by the white Onn vector
+  (+ keep.xml); phone **6.0.43+152** built and installed; second test push: sent 1 / failed 0, status bar shows the new Onn ring + play icon (verified on the device).
 - 2026-12-31 — **Firebase push set up (Android).** Firebase project `onnplayer-192fa`; Android app
   `com.xplayer.app` registered with the Firebase CLI; public ids in `env/app.json` (git-ignored). Service-account
   key creation was blocked by the org policies `iam.managed.disableServiceAccountKeyCreation` (user turned it off

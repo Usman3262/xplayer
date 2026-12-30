@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notification tray icon (Onn Player mark: power ring + play), white
+     silhouette as Android requires. Status-bar icon: FCM default (AndroidManifest), playback + sync services. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <path
+        android:pathData="M347,226 A330,330 0 1,0 677,226"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="104"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M430,352 Q430,318 460,334 L690,480 Q718,498 690,516 L460,662 Q430,678 430,644 Z"
+        android:fillColor="#FFFFFFFF" />
+</vector>
