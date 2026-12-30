@@ -10,7 +10,7 @@ Spec: `new-platform.md` · Rules: `CLAUDE.md` · App "where to change": `XPLAYER
 ---
 
 ## ▶ NEXT
-**Status 2026-12-30.** Phase 13: 13.1–13.4 implemented; 13.5–13.8 first pass implemented (design, logo, trailers, admin card). Nothing verified on a device. Left: generate `onn_intro.webp` (ffmpeg), push migration `20261230000001`, activate the Onn theme in admin, restyle details/player/settings, phone build + device test, commit.
+**Status 2026-12-30.** Phase 13: 13.1–13.4 implemented; 13.5–13.8 first pass implemented (design, logo, trailers, admin card). Nothing verified on a device. Left: push migration `20261230000001`, activate the Onn theme in admin, restyle details/player/settings, phone build + device test, commit.
 
 **Status 2026-12-24.** 9.1–9.5 and 10.1–10.6 implemented. **9.2 = manual grants only**. Next unchecked: **11.1 website**. Domain `onnplayer.com` is on Cloudflare; admin is live at https://admin.onnplayer.com. Open Phase 3 leftovers: 3.2b, 3.11, 3.12, 3.13.
 Phone Live TV 18+ + channel search and the **Onn Player** display name are implemented. Phone APK **6.0.37+146** built and signed with the local debug certificate; not installed on a device yet. Logo unchanged.
@@ -826,8 +826,8 @@ own data (library, devices, settings). Every module has its admin page in the sa
   layout restyle beyond tokens.
 - [~] 13.6 New logo (power ring + play, "ONN PLAYER") in all brand PNGs + launcher icons regenerated.
   Start animation: `tool/branding/make_onn_intro.sh` (ffmpeg → `onn_intro.webp`), splash plays it
-  once (falls back to the old animated mark if the file is missing). WebP not generated yet (ffmpeg
-  was still installing).
+  once (falls back to the old animated mark if the file is missing). Generated: ffmpeg renders 72 frames,
+  img2webp packs them (Homebrew ffmpeg has no WebP encoder) → 296 KB, 2.4 s. Frames checked on a contact sheet.
 - [~] 13.7 Home banner: admin Banners that point at a title are now resolved in the user's panel and
   slide first (`HomeFeed.bannerTitles`). Movie trailer (TMDB YouTube key) fades in muted after 2 s
   (`HeroTrailer`, webview_flutter, no controls, touches go to the banner; slides wait 12 s).
