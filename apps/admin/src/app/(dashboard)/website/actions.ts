@@ -320,6 +320,31 @@ export async function deleteDownload(id: string): Promise<ActionResult> {
   return { ok: true };
 }
 
+// ── Downloader code (Fire TV / Android TV installs) ─────────────────────────
+
+const downloaderSchema = z.object({
+  enabled: z.boolean(),
+  code: z.string().trim().regex(/^\d{0,10}$/, "The Downloader code is digits only"),
+  url: z.string().trim().max(200).refine((v) => v === "" || /^https?:\/\//.test(v), "Short link must start with http:// or https://"),
+});
+export type DownloaderInput = z.input<typeof downloaderSchema>;
+
+export async function saveDownloader(input: DownloaderInput): Promise<ActionResult> {
+  const guard = await actionGuard(PERM);
+  if ("error" in guard) return guard.error;
+  const parsed = downloaderSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the form." };
+  if (parsed.data.enabled && !parsed.data.code) return { ok: false, error: "Enter the code or turn the box off." };
+  const { error, count } = await (await createClient())
+    .from("site_settings")
+    .update({ downloader: parsed.data, updated_by: guard.admin.userId }, { count: "exact" })
+    .eq("id", 1);
+  if (error) return { ok: false, error: dbMessage(error) };
+  if (!count) return { ok: false, error: "Website settings row is missing." };
+  await done(["/website/downloads"]);
+  return { ok: true };
+}
+
 // ── Waitlist ────────────────────────────────────────────────────────────────
 
 export async function deleteWaitlistEntry(id: number): Promise<ActionResult> {
